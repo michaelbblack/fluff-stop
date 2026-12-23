@@ -1,7 +1,7 @@
 // Terrace shape, heightfield, cliffs and the painted ground (baked once on the GPU).
 import * as THREE from 'three';
 import { LEVEL, onLevel } from './level.js';
-import { U, DOM, DOM_GLSL, clamp, lerp, sstep, fbm, noise3, getNoiseTex, KIND, season } from './env-core.js';
+import { U, DOM, DOM_GLSL, clamp, lerp, sstep, fbm, noise3, KIND, season } from './env-core.js';
 import { cityLoop, cityH, cityShader, WET } from './city-ground.js';
 
 const LOOP_PTS = [
@@ -272,8 +272,7 @@ export function bake(renderer, quality) {
     q.frustumCulled = false;
     s.add(q);
     const old = renderer.getRenderTarget(),
-      tm = renderer.toneMapping,
-      ar = renderer.shadowMap.autoUpdate;
+      tm = renderer.toneMapping;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.setRenderTarget(rt);
     renderer.render(s, new THREE.Camera());

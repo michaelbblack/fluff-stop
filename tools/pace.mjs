@@ -8,8 +8,7 @@ const day = (think, book, roles) => {
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
     S = createSim({ roles, book }),
     b = [0, 1].map(i => createBot(i)),
-    hold = [0, 0],
-    was = ['', ''];
+    hold = [0, 0];
   const here = [],
     lost = [];
   let hearts = 0;

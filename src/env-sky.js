@@ -1,7 +1,7 @@
 // Sky dome, sea of clouds, drifting puffs, misty peaks.
 import * as THREE from 'three';
 import { LEVEL } from './level.js';
-import { U, rng, noise3, fbm, clamp, lerp, sstep } from './env-core.js';
+import { U, rng, noise3, clamp, lerp } from './env-core.js';
 const u = (...k) => Object.fromEntries(k.map(n => [n, U[n]]));
 const HAZE = `vec3 skyCol(vec3 d){ float y=d.y; vec3 c=mix(uSkyHor,uSkyMid,smoothstep(-.02,.22,y)); c=mix(c,uSkyTop,smoothstep(.09,.46,y)); float g=max(dot(normalize(d),uGlowDir),0.); c+=uGlowCol*(pow(g,7.)*.13+pow(g,60.)*.2); return c; }`;
 export const SEA_Y = -7.6;
@@ -112,8 +112,7 @@ export function createSky(quality) {
     const n = [18, 24, 30][quality],
       p = [],
       a = [],
-      ix = [],
-      nv = new THREE.Vector3();
+      ix = [];
     PK.forEach(([X, Z, R, Hh, rug, sn, hz], k) => {
       const far = R > 20,
         b0 = p.length / 3,

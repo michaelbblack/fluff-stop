@@ -1,6 +1,6 @@
 // Pupils who only do what the garden try-outs point at, in every garden. Nobody may get stuck, alone or together, mashing buttons or not.
 import { createLesson } from '../src/lessons.js';
-import { createSim, step, TRAITS, ROLES } from '../src/sim.js';
+import { step, TRAITS, ROLES } from '../src/sim.js';
 import { student } from './student.mjs';
 import { ORDER, setLevel, LEVEL as L } from '../src/level.js';
 let f = 0;

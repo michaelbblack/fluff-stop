@@ -15,12 +15,7 @@ p.on('pageerror', x => {
 p.on('console', m => !/GPU stall|GL Driver/.test(m.text()) && console.log('[page]', m.text().slice(0, 300)));
 await p.goto('file://' + path.resolve('dist/fluff-stop.html') + '?day=6&bot=1&quality=0');
 await p.waitForFunction('window.__ready', null, { timeout: 60000 });
-const k = async c => {
-  await p.keyboard.down(c);
-  await p.waitForTimeout(260);
-  await p.keyboard.up(c);
-  await p.waitForTimeout(400);
-};
+
 const m = () => p.evaluate(() => __game.mode);
 const until = async (key, want, n = 12) => {
   for (let i = 0; i < n && !want.includes(await m()); i++)
@@ -37,7 +32,7 @@ await until(['KeyF', 'KeyJ'], ['plan', 'intro']);
 await until(['KeyF'], ['intro', 'play']);
 const t0 = Date.now();
 const seen = new Set();
-let f0 = 0;
+
 while (Date.now() - t0 < 28000) {
   const r = await p.evaluate(() => [
     __game.mode,

@@ -1,0 +1,724 @@
+// What A and X do right now, and tossing.
+import { LEVEL as L, has } from '../level.js';
+import { ev, gave, guestById } from './events.js';
+import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
+import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
+import { GIFT, RULES, SPECIES } from './rules.js';
+import { empty, filled } from './state.js';
+import { snapTo } from './tick.js';
+// a pool can be (re)scented unless someone still soaking in it wants something else
+export function canPour(S, i, type) {
+  const P = S.pools[i];
+  return (
+    P.scent !== type &&
+    P.seats.every(id => {
+      const o = guestById(S, id);
+      return !o || o.soaked || !o.scent || o.scent === type;
+    })
+  );
+}
+export function poolAccepts(S, i, g) {
+  if (g.soaked) return false;
+  const P = S.pools[i];
+  if (!P.seats.includes(null)) return false;
+  if (!g.scent) return true;
+  if (P.scent) return P.scent === g.scent;
+  return !P.seats.some(id => {
+    const o = guestById(S, id);
+    return o && o.scent && o.scent !== g.scent && !o.soaked;
+  });
+}
+export const isUp = g => g?.state === 'ready' && !g.asleep,
+  asleepIn = (S, i) => S.pools[i].seats.some(id => guestById(S, id)?.asleep);
+function usePool(S, p, i) {
+  // bring rested guests out, let waiting ones in: one press
+  const P = S.pools[i],
+    D = L.pools[i].door;
+  let did = false;
+  const fl = followersOf(S, p.i);
+  let room = cap(p) - parade(S, p.i);
+  // guests coming in free up places in the parade, so do both sides together
+  const outs = P.seats.map((id, s) => [guestById(S, id), s]).filter(([g]) => g && isUp(g));
+  let free = P.seats.filter(x => x === null).length + outs.length;
+  const entering = [],
+    vac = outs.length > 0 && P.seats.every(id => id === null || outs.some(([g]) => g.id === id));
+  for (const g of fl)
+    if (!g.soaked && entering.length < free) {
+      if (vac || !g.scent || !P.scent || P.scent === g.scent) entering.push(g);
+    }
+  room += entering.length;
+  let k = 0;
+  for (const [g, s] of outs) {
+    if (k >= room) break;
+    k++;
+    P.seats[s] = null;
+    g.state = 'out';
+    g.t = 0;
+    g.fx = g.x;
+    g.fz = g.z;
+    {
+      const e = P.seats.length > 1 ? (s ? 1 : -1) : p.x > D.x ? -1 : 1,
+        bx = p.x + e * 0.74,
+        bz = Math.max(p.z, D.z) + 0.06,
+        ok = Math.abs(p.x - D.x) < 1 && !solid[cell(bx, bz)];
+      g.tx = ok ? bx : D.x + (s - 0.5) * 0.7;
+      g.tz = ok ? bz : D.z + 0.1;
+    }
+    g.leader = p.i;
+    g.wet = 1;
+    g.perfect = g.glow > 0 || g.zen;
+    g.log.out = S.time;
+    g.log.perfect = g.perfect;
+    g.order = S.tick + 5 + s * 0.1;
+    did = true;
+    p.stats.invites++;
+    ev(S, 'out', g, { p: p.i, g: g.id, perfect: g.perfect, species: g.species });
+  }
+  if (did && P.scent && P.seats.every(x => x === null) && outs.some(([g]) => g.scent === P.scent)) {
+    /* used water runs clear again */ if (!(entering.length && entering.some(g => g.scent === P.scent || !g.scent))) {
+      P.last = P.scent;
+      P.scent = null;
+    }
+  }
+  for (const g of entering) {
+    if (!poolAccepts(S, i, g)) {
+      say(g, g.scent);
+      continue;
+    }
+    const s = P.seats.indexOf(null);
+    if (s < 0) break;
+    P.seats[s] = g.id;
+    g.state = 'in';
+    g.t = 0;
+    g.pool = i;
+    g.spot = s;
+    g.leader = -1;
+    g.glowK = p.trait === 'cocoa' ? GIFT.glow : 1;
+    did = true;
+    g.fly = i === S.fly;
+    ev(S, 'enter', g, { g: g.id, fly: g.fly });
+    if (p.trait === 'cocoa') gave(S, p, L.pools[i]);
+  }
+  if (!did)
+    for (const g of fl)
+      if (!g.soaked && g.scent && P.scent && P.scent !== g.scent) {
+        say(g, g.scent);
+        ev(S, 'nope', g);
+      }
+  return did;
+}
+const near = (p, o) => {
+  const fx = p.x + Math.sin(p.heading) * 0.4,
+    fz = p.z + Math.cos(p.heading) * 0.4;
+  return Math.hypot(o.x - fx, o.z - fz);
+};
+const poolDist = (p, P) => {
+  const fx = p.x + Math.sin(p.heading) * 0.4,
+    fz = p.z + Math.cos(p.heading) * 0.4;
+  const a = (fx - P.x) / P.rx,
+    b = (fz - P.z) / P.rz,
+    r = Math.hypot(a, b);
+  return Math.max(0, (r - 1) * Math.min(P.rx, P.rz));
+};
+
+// Best "A" action for player p right now, or null. label is shown as the button prompt.
+export function resolveA(S, p) {
+  let best = null,
+    bd = 1e9;
+  const c = (d, o, bias = 0) => {
+    if (d < RULES.reach && d + bias < bd) {
+      bd = d + bias;
+      best = o;
+    }
+  };
+  const it = p.item,
+    k = it?.kind;
+  const fl = followersOf(S, p.i),
+    R = (kind, i, o, act, label) => ({ kind, i, x: o.x, z: o.z, act, label });
+  if (!it) {
+    L.herbs.forEach((h, i) => c(near(p, h) - 0.3, R('herb', i, h, 'takeHerb', 'Pick ' + h.type)));
+    L.flowers.forEach((h, i) => c(near(p, h) - 0.2, R('flower', i, h, 'takeFlower', 'Pick ' + h.type)));
+    S.mortars.forEach((m, i) =>
+      m.foam > 0
+        ? c(near(p, L.mortars[i]), R('mortar', i, L.mortars[i], 'mop', 'Mop up'))
+        : m.item &&
+          (m.done || !has('kettle')) &&
+          c(
+            near(p, L.mortars[i]),
+            R('mortar', i, L.mortars[i], m.done ? 'takeMortar' : 'work', m.done ? 'Take' : 'Grind'),
+          ),
+    );
+    if (L.wood) c(near(p, L.wood) - 0.2, R('wood', 0, L.wood, 'takeLog', 'Log'));
+    S.belts.forEach((B, i) =>
+      B.forEach(q =>
+        c(near(p, { x: q.x, z: L.belts[i].z }) - 0.1, {
+          kind: 'belt',
+          i,
+          id: q.id,
+          x: q.x,
+          z: L.belts[i].z,
+          act: 'takeBelt',
+          label: 'Take',
+        }),
+      ),
+    );
+    for (const g of S.guests)
+      if (g.poof && g.state === 'mat')
+        c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'brush', label: 'Brush' }, -0.1);
+    S.benches.forEach(
+      (m, i) =>
+        m.item &&
+        c(near(p, L.benches[i]), R('bench', i, L.benches[i], m.done ? 'takeBench' : 'work', m.done ? 'Take' : 'Weave')),
+    );
+    S.tables.forEach((t, i) => t && c(near(p, L.tables[i]), R('table', i, L.tables[i], 'takeTable', 'Take')));
+    S.pegs.forEach(
+      (t, i) => t.state === 'dry' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'takePeg', 'Towel')),
+    );
+    S.floor.forEach((t, i) => c(near(p, t), R('floor', i, t, 'takeFloor', 'Take')));
+  } else {
+    if (k === 'herb') {
+      S.mortars.forEach(
+        (m, i) =>
+          !m.item &&
+          !m.foam &&
+          c(near(p, L.mortars[i]), R('mortar', i, L.mortars[i], 'putMortar', has('kettle') ? 'Brew' : 'Grind'), -0.3),
+      );
+      L.herbs.forEach((h, i) =>
+        c(
+          near(p, h) - 0.3,
+          R('herb', i, h, it.type === h.type ? 'putBack' : 'swapHerb', it.type === h.type ? 'Put back' : 'Swap'),
+          0.4,
+        ),
+      );
+    }
+    if (k === 'flower') {
+      S.benches.forEach(
+        (m, i) => !m.item && c(near(p, L.benches[i]), R('bench', i, L.benches[i], 'putBench', 'Weave'), -0.3),
+      );
+      L.flowers.forEach((h, i) =>
+        c(
+          near(p, h) - 0.2,
+          R('flower', i, h, it.type === h.type ? 'putBack' : 'swapFlower', it.type === h.type ? 'Put back' : 'Swap'),
+          0.4,
+        ),
+      );
+    }
+    if (k === 'fizz')
+      S.pools.forEach(
+        (P, i) =>
+          canPour(S, i, it.type) &&
+          c(
+            poolDist(p, L.pools[i]),
+            R('pool', i, L.pools[i], 'pour', P.scent ? 'Change scent' : 'Add fizz'),
+            P.scent ? 0.5 : -0.5,
+          ),
+      );
+    if (k === 'towel')
+      S.pegs.forEach(
+        (t, i) => t.state === 'empty' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'putPeg', 'Hang'), -0.2),
+      );
+    if (k === 'log') {
+      S.pools.forEach(
+        (P, i) => P.warm < 0.9 && c(poolDist(p, L.pools[i]), R('pool', i, L.pools[i], 'stoke', 'Warm up'), -0.4),
+      );
+      c(near(p, L.wood) - 0.2, R('wood', 0, L.wood, 'putBack', 'Put back'), 0.4);
+    }
+    if (k === 'crown' && it.wilt)
+      L.pools.forEach((P, i) => c(poolDist(p, P), R('pool', i, P, 'freshen', 'Freshen'), -0.5));
+    S.belts.forEach((B, i) => {
+      const q = beltSpot(B, L.belts[i], p);
+      if (q !== null)
+        c(
+          near(p, { x: q, z: L.belts[i].z }) - 0.1,
+          { kind: 'belt', i, x: q, z: L.belts[i].z, act: 'putBelt', label: 'Send across' },
+          0.1,
+        );
+    });
+    if (k === 'crown' && !it.wilt)
+      for (const g of S.guests)
+        if (g.wantCrown === it.type && !g.crown && g.soaked && g.wet === 0 && (REST[g.state] || g.state === 'follow'))
+          c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'crown', label: 'Crown' }, -0.6);
+    S.tables.forEach((t, i) => !t && c(near(p, L.tables[i]), R('table', i, L.tables[i], 'putTable', 'Put down')));
+  }
+  S.mats.forEach(id => {
+    const g = guestById(S, id);
+    if (canRub(S, p, g))
+      c(
+        near(p, g),
+        { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'towel', label: rubbing(S, p, g) ? 'Help dry' : 'Dry' },
+        -0.5,
+      );
+  });
+  const full = parade(S, p.i) >= cap(p);
+  if (!full)
+    for (const g of S.guests)
+      if (inviteable(g))
+        c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'invite', label: 'Invite' }, it ? 0.3 : 0);
+  S.pools.forEach((P, i) => {
+    const d = poolDist(p, L.pools[i]);
+    if (d > RULES.reach) return;
+    const ready = P.seats.some(id => isUp(guestById(S, id))),
+      enter = fl.some(
+        g =>
+          poolAccepts(S, i, g) ||
+          (ready &&
+            !g.soaked &&
+            (!g.scent || g.scent === P.scent || P.seats.every(id => id === null || isUp(guestById(S, id))))),
+      );
+    if (ready && (!full || enter)) c(d, R('pool', i, L.pools[i], 'pool', enter ? 'Swap' : 'Come out'), it ? 0.2 : -0.1);
+    else if (enter) c(d, R('pool', i, L.pools[i], 'pool', 'Hop in'), it ? 0.2 : -0.1);
+    else if (asleepIn(S, i)) c(d, R('pool', i, L.pools[i], 'wake', 'Wake gently'), it ? 0.3 : 0);
+  });
+  if (fl.some(g => needOf(g) === 'dry') && S.mats.includes(null))
+    L.mats.forEach(
+      (m, i) => S.mats[i] === null && c(near(p, m) - 0.15, R('mat', i, m, 'mat', 'Sit here'), it ? 0.1 : -0.1),
+    );
+  if (fl.some(g => needOf(g) === 'dry') && !S.mats.includes(null))
+    L.mats.forEach((m, i) => {
+      const g = guestById(S, S.mats[i]);
+      if (g?.state === 'mat' && g.wet === 0 && !g.poof)
+        c(near(p, m) - 0.15, R('mat', i, m, 'matSwap', 'Swap'), it ? 0.1 : -0.1);
+    });
+  if (fl.some(g => needOf(g) === 'photo') && S.photo.spots.includes(null))
+    L.photo.spots.forEach(
+      (m, i) =>
+        S.photo.spots[i] === null && c(near(p, m) - 0.15, R('photo', i, m, 'spot', 'Pose here'), it ? 0.1 : -0.1),
+    );
+  if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
+    c(near(p, L.photo.camera), R('camera', 0, L.photo.camera, 'shutter', 'Take photo'), -0.2);
+  return best;
+}
+const rubbing = (S, p, g) => {
+  const w = S.players[1 - p.i].work;
+  return w?.kind === 'towel' && w.g === g.id;
+};
+const canRub = (S, p, g) =>
+  !!g &&
+  g.state === 'mat' &&
+  g.wet > 0 &&
+  !has('dryer') &&
+  !SPECIES[g.species].selfDry &&
+  (p.item ? p.item.kind === 'towel' && p.item.type === 'dry' : rubbing(S, p, g));
+export function resolveX(S, p) {
+  let best = null,
+    bd = 1e9;
+  const c = (d, o, bias = 0) => {
+    if (d < RULES.reach && d + bias < bd) {
+      bd = d + bias;
+      best = o;
+    }
+  };
+  const it = p.item;
+  S.mats.forEach(id => {
+    const g = guestById(S, id);
+    if (canRub(S, p, g))
+      c(
+        near(p, g),
+        { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'towel', label: rubbing(S, p, g) ? 'Help dry' : 'Dry' },
+        -0.4,
+      );
+  });
+  if (!it) {
+    S.mortars.forEach(
+      (m, i) =>
+        (m.foam > 0 || (m.item && !m.done && !has('kettle'))) &&
+        c(
+          near(p, L.mortars[i]),
+          {
+            kind: 'mortar',
+            i,
+            x: L.mortars[i].x,
+            z: L.mortars[i].z,
+            act: m.foam > 0 ? 'mop' : 'work',
+            label: m.foam > 0 ? 'Mop up' : 'Grind',
+          },
+          -0.3,
+        ),
+    );
+    L.pools.forEach(
+      (P, i) =>
+        asleepIn(S, i) &&
+        c(poolDist(p, P), { kind: 'pool', i, x: P.x, z: P.z, act: 'wake', label: 'Wake gently' }, -0.2),
+    );
+    for (const g of S.guests)
+      if (g.poof && g.state === 'mat')
+        c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'brush', label: 'Brush' }, -0.4);
+    S.benches.forEach(
+      (m, i) =>
+        m.item &&
+        !m.done &&
+        c(
+          near(p, L.benches[i]),
+          { kind: 'bench', i, x: L.benches[i].x, z: L.benches[i].z, act: 'work', label: 'Weave' },
+          -0.3,
+        ),
+    );
+    if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
+      c(
+        near(p, L.photo.camera),
+        { kind: 'camera', i: 0, x: L.photo.camera.x, z: L.photo.camera.z, act: 'shutter', label: 'Take photo' },
+        -0.2,
+      );
+    for (const g of S.guests)
+      if (REST[g.state])
+        c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'pet', label: 'Pet' }, g.hearts < 3 ? 0 : 0.3);
+  }
+  return best;
+}
+function pour(S, i, type, who) {
+  const P = S.pools[i];
+  if (!canPour(S, i, type)) return false;
+  if (P.scent) P.mix *= 0.3;
+  P.scent = type;
+  P.last = type;
+  ev(S, 'pour', L.pools[i], { scent: type, i, p: who });
+  return true;
+}
+export function doA(S, p, t) {
+  const it = p.item;
+  let ok = true;
+  switch (t.act) {
+    case 'takeHerb':
+    case 'swapHerb':
+      p.item = { kind: 'herb', type: L.herbs[t.i].type };
+      break;
+    case 'takeFlower':
+    case 'swapFlower':
+      p.item = { kind: 'flower', type: L.flowers[t.i].type };
+      break;
+    case 'putBack':
+      p.item = null;
+      break;
+    case 'takeMortar': {
+      const m = S.mortars[t.i];
+      p.item = { kind: 'fizz', type: m.item };
+      S.mortars[t.i] = empty();
+      break;
+    }
+    case 'takeBench': {
+      const m = S.benches[t.i];
+      p.item = { kind: 'crown', type: m.item, age: m.late, wilt: m.late > RULES.wilt && has('wilt') };
+      S.benches[t.i] = empty();
+      break;
+    }
+    case 'takeLog':
+      p.item = { kind: 'log', type: 'log' };
+      break;
+    case 'takeBelt': {
+      const B = S.belts[t.i],
+        k = B.findIndex(q => q.id === t.id);
+      if (k < 0) return;
+      p.item = B[k].item;
+      B.splice(k, 1);
+      break;
+    }
+    case 'putBelt':
+      S.belts[t.i].push({ id: ++S.ids, item: it, x: t.x });
+      p.item = null;
+      ev(S, 'belt', t, { p: p.i });
+      return;
+    case 'stoke':
+      S.pools[t.i].warm = 1;
+      p.item = null;
+      ev(S, 'stoke', L.pools[t.i], { p: p.i, i: t.i });
+      return;
+    case 'freshen':
+      p.item = { kind: 'crown', type: it.type, age: 0 };
+      ev(S, 'freshen', p, { p: p.i });
+      return;
+    case 'mop':
+      startWork(p, { kind: 'mop', i: t.i, x: t.x, z: t.z });
+      return;
+    case 'wake':
+      startWork(p, { kind: 'wake', i: t.i, x: t.x, z: t.z });
+      return;
+    case 'brush':
+      startWork(p, { kind: 'brush', g: t.i, x: t.x, z: t.z });
+      return;
+    case 'putMortar':
+      S.mortars[t.i] = filled(it.type, brewK(p));
+      p.item = null;
+      if (!has('kettle')) startWork(p, { kind: 'press', i: t.i, x: t.x, z: t.z });
+      break;
+    case 'putBench':
+      S.benches[t.i] = filled(it.type);
+      p.item = null;
+      startWork(p, { kind: 'weave', i: t.i, x: t.x, z: t.z });
+      break;
+    case 'work':
+      startWork(p, { kind: t.kind === 'mortar' ? 'press' : 'weave', i: t.i, x: t.x, z: t.z });
+      return;
+    case 'takeTable':
+      p.item = S.tables[t.i];
+      S.tables[t.i] = null;
+      break;
+    case 'putTable':
+      S.tables[t.i] = it;
+      p.item = null;
+      break;
+    case 'takePeg':
+      S.pegs[t.i] = { state: 'empty', p: 0 };
+      p.item = { kind: 'towel', type: 'dry' };
+      break;
+    case 'putPeg':
+      S.pegs[t.i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: p.trait === 'marmalade' };
+      p.item = null;
+      if (p.trait === 'marmalade' && it.type === 'damp')
+        gave(S, p, L.pegs[t.i], { sec: RULES.dampDry * (1 - 1 / GIFT.peg) });
+      break;
+    case 'takeFloor':
+      p.item = S.floor[t.i].item;
+      S.floor.splice(t.i, 1);
+      break;
+    case 'pour':
+      if (pour(S, t.i, it.type, p.i)) p.item = null;
+      return;
+    case 'crown': {
+      const g = guestById(S, t.i);
+      g.crown = it.type;
+      p.item = null;
+      g.log.crown = S.time;
+      g.happy = 1;
+      ev(S, 'crown', g, { p: p.i, g: g.id, flower: it.type });
+      if (p.trait === 'patches') {
+        const up = g.hearts < 3;
+        g.hearts = Math.min(3, g.hearts + 1);
+        g.mood = 0;
+        g.extra = GIFT.crown;
+        ev(S, 'cheerup', g, { g: g.id, up });
+        gave(S, p, g, { pts: GIFT.crown, hearts: up ? 1 : 0 });
+      }
+      return;
+    }
+    case 'invite':
+      follow(S, p, guestById(S, t.i));
+      return;
+    case 'towel':
+      startWork(p, { kind: 'towel', g: t.i, x: t.x, z: t.z, main: !!it });
+      return;
+    case 'pool':
+      usePool(S, p, t.i);
+      return;
+    case 'mat': {
+      let any = 0;
+      for (const g of followersOf(S, p.i))
+        if (needOf(g) === 'dry') {
+          let i = any ? -1 : t.i;
+          if (i < 0 || S.mats[i] !== null) i = nearestFree(S.mats, L.mats, g);
+          if (i < 0) break;
+          S.mats[i] = g.id;
+          g.state = 'toMat';
+          g.spot = i;
+          g.leader = -1;
+          g.dryK = dryK(p);
+          any++;
+        }
+      ev(S, 'place', t, { p: p.i });
+      return;
+    }
+    case 'matSwap': {
+      const a = guestById(S, S.mats[t.i]),
+        b = followersOf(S, p.i).find(g => needOf(g) === 'dry');
+      if (!a || !b || parade(S, p.i) > cap(p)) return;
+      b.state = 'toMat';
+      b.spot = t.i;
+      b.leader = -1;
+      b.dryK = dryK(p);
+      S.mats[t.i] = null;
+      a.spot = t.i;
+      follow(S, p, a);
+      S.mats[t.i] = b.id;
+      ev(S, 'place', t, { p: p.i });
+      return;
+    }
+    case 'spot': {
+      for (const g of followersOf(S, p.i))
+        if (needOf(g) === 'photo') {
+          const i = nearestFree(S.photo.spots, L.photo.spots, g);
+          if (i < 0) break;
+          S.photo.spots[i] = g.id;
+          g.state = 'toSpot';
+          g.spot = i;
+          g.leader = -1;
+        }
+      ev(S, 'place', t, { p: p.i });
+      return;
+    }
+    case 'shutter':
+      S.photo.t = RULES.photo;
+      S.photo.by = p.i;
+      p.stats.photos++;
+      ev(S, 'shutter', t, { p: p.i });
+      return;
+    default:
+      ok = false;
+  }
+  if (ok) ev(S, p.item ? 'pickup' : 'put', p, { p: p.i, item: p.item || it });
+}
+const brewK = p => (p?.role === 'herbalist' ? 2 : 1) * (p?.trait === 'bee' ? GIFT.paws : 1),
+  dryK = p => (p.role === 'fluffer' ? 2 : 1) * (p.trait === 'bee' ? GIFT.paws : p.trait === 'marmalade' ? 1.5 : 1);
+function beltSpot(B, b, p) {
+  // where on the belt this would land: right in front of you, if there is a gap
+  const x = Math.max(Math.min(b.x0, b.x1) + 0.1, Math.min(Math.max(b.x0, b.x1) - 0.1, p.x + Math.sin(p.heading) * 0.3));
+  return B.some(q => Math.abs(q.x - x) < 0.5) ? null : x;
+}
+function nearestFree(slots, pos, g) {
+  let b = -1,
+    bd = 1e9;
+  slots.forEach((s, i) => {
+    if (s === null) {
+      const d = Math.hypot(pos[i].x - g.x, pos[i].z - g.z);
+      if (d < bd) {
+        bd = d;
+        b = i;
+      }
+    }
+  });
+  return b;
+}
+export const ASIDE = new Set(['putTable', 'swapHerb', 'swapFlower', 'putBack', 'invite']); // with these in front of you, X still tosses
+export const missed = (S, p, o) => {
+  const k = p.item.kind,
+    l =
+      k === 'herb'
+        ? L.mortars.filter((_, i) => !S.mortars[i].item)
+        : k === 'flower'
+          ? L.benches.filter((_, i) => !S.benches[i].item)
+          : [];
+  return (
+    l.some(
+      q =>
+        Math.hypot(q.x - p.x, q.z - p.z) < 1.6 &&
+        Math.sin(p.heading) * (q.x - p.x) + Math.cos(p.heading) * (q.z - p.z) > 0,
+    ) &&
+    (o.item || Math.hypot(o.x - p.x, o.z - p.z) > 6)
+  );
+}; // nobody means to throw a herb at the grinder
+export function startWork(p, w) {
+  p.work = w;
+  p.workP = 0;
+  p.workFree = false;
+}
+
+export function toss(S, p) {
+  const it = p.item,
+    o = S.players[1 - p.i],
+    hx = Math.sin(p.heading),
+    hz = Math.cos(p.heading);
+  let tx,
+    tz,
+    to = -1;
+  const far = p.trait === 'sunny' ? GIFT.fetch : 1,
+    cone = (x, z, max, cos) => {
+      const dx = x - p.x,
+        dz = z - p.z,
+        d = Math.hypot(dx, dz);
+      return d > 0.6 && d < max && (dx * hx + dz * hz) / d > cos ? d : 0;
+    };
+  if (!o.item && !o.work && !o.dip && cone(o.x, o.z, 9 * far, 0.78)) {
+    to = o.i;
+    tx = o.x + o.vx * 0.35;
+    tz = o.z + o.vz * 0.35;
+  } else {
+    let bd = 1e9;
+    const tr = q => {
+      const d = cone(q.x, q.z, 7 * far, 0.88);
+      if (d && d < bd) {
+        bd = d;
+        tx = q.x;
+        tz = q.z;
+      }
+    };
+    if (it.kind === 'fizz') S.pools.forEach((P, i) => !P.scent && canPour(S, i, it.type) && tr(L.pools[i]));
+    if (it.kind === 'herb') S.mortars.forEach((m, i) => !m.item && !m.foam && tr(L.mortars[i]));
+    if (it.kind === 'flower') S.benches.forEach((m, i) => !m.item && tr(L.benches[i]));
+    if (it.kind === 'towel') S.pegs.forEach((m, i) => m.state === 'empty' && tr(L.pegs[i]));
+    S.tables.forEach((m, i) => !m && tr(L.tables[i]));
+    if (tx === undefined) {
+      tx = p.x + hx * 4.2 * far;
+      tz = p.z + hz * 4.2 * far;
+    }
+  }
+  tx = Math.max(L.bounds.x0 + 0.5, Math.min(L.bounds.x1 - 0.5, tx));
+  tz = Math.max(L.bounds.z0 + 0.6, Math.min(L.bounds.z1 - 0.5, tz));
+  const d = Math.hypot(tx - p.x, tz - p.z),
+    T = snapTo(0.34 + d * 0.055);
+  tx = snapTo(tx);
+  tz = snapTo(tz);
+  S.tosses.push({
+    id: ++S.ids,
+    item: it,
+    x: p.x,
+    y: 1,
+    z: p.z,
+    x0: p.x,
+    z0: p.z,
+    x1: tx,
+    z1: tz,
+    t: 0,
+    T,
+    spin: 0,
+    to,
+    by: p.i,
+  });
+  p.item = null;
+  p.stats.tosses++;
+  ev(S, 'toss', p, { p: p.i, item: it });
+}
+export function land(S, t) {
+  const at = (o, r) => Math.hypot(o.x - t.x, o.z - t.z) < r,
+    it = t.item,
+    e = (type, x) => ev(S, type, t, x);
+  if (it.kind === 'fizz')
+    for (let i = 0; i < L.pools.length; i++)
+      if (!S.pools[i].scent && inPool(L.pools[i], t.x, t.z, 0.1) && pour(S, i, it.type, t.by)) return;
+  if (it.kind === 'herb')
+    for (let i = 0; i < S.mortars.length; i++)
+      if (!S.mortars[i].item && !S.mortars[i].foam && at(L.mortars[i], 0.6)) {
+        S.mortars[i] = filled(it.type, brewK(S.players[t.by]));
+        return e('put', { item: it });
+      }
+  if (it.kind === 'flower')
+    for (let i = 0; i < S.benches.length; i++)
+      if (!S.benches[i].item && at(L.benches[i], 0.6)) {
+        S.benches[i] = filled(it.type);
+        return e('put', { item: it });
+      }
+  if (it.kind === 'towel')
+    for (let i = 0; i < S.pegs.length; i++)
+      if (S.pegs[i].state === 'empty' && at(L.pegs[i], 0.6)) {
+        S.pegs[i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: S.players[t.by].trait === 'marmalade' };
+        return e('put', { item: it });
+      }
+  if (it.kind === 'log')
+    for (let i = 0; i < L.pools.length; i++)
+      if (inPool(L.pools[i], t.x, t.z, 0.3) && has('stove')) {
+        S.pools[i].warm = 1;
+        return ev(S, 'stoke', L.pools[i], { p: t.by, i });
+      }
+  for (let i = 0; i < S.belts.length; i++) {
+    const b = L.belts[i];
+    if (
+      Math.abs(t.z - b.z) < 0.4 &&
+      t.x > Math.min(b.x0, b.x1) - 0.1 &&
+      t.x < Math.max(b.x0, b.x1) + 0.1 &&
+      !S.belts[i].some(q => Math.abs(q.x - t.x) < 0.45)
+    ) {
+      S.belts[i].push({ id: ++S.ids, item: it, x: t.x });
+      return e('put', { item: it });
+    }
+  }
+  for (let i = 0; i < S.tables.length; i++)
+    if (!S.tables[i] && at(L.tables[i], 0.6)) {
+      S.tables[i] = it;
+      return e('put', { item: it });
+    }
+  let c = cell(t.x, t.z);
+  if (solid[c]) {
+    c = openCell(c);
+    t.x = GX0 + (c % GW) * CS;
+    t.z = GZ0 + ((c / GW) | 0) * CS;
+  }
+  S.floor.push({ id: t.id, item: it, x: t.x, z: t.z });
+  e('put', { item: it });
+}

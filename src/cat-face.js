@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ss, col } from './chars-species.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
-  { PI, sin, cos, abs, min, max, sqrt, sign, exp, hypot } = Math;
+  { PI, sin, cos, abs, min, max, sqrt, exp } = Math;
 let seed = 5;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -310,15 +310,10 @@ vec3 skyIn(vec3 d){ vec3 c=mix(vec3(.16,.13,.1),vec3(.5,.68,.86),smoothstep(-.35
 // fine hairs that ride on an ear: wisps across the cup, plus a lynx tuft for cats that have one
 export function buildEarHair(sp, coat, s) {
   const { tube, done } = builder(),
-    { base: a, tip: b, r } = sp.o.ear,
-    L = (i, u) => a[i] + (b[i] - a[i]) * u,
+    { base: a, tip: b } = sp.o.ear,
     dx = b[0] - a[0],
     dy = b[1] - a[1],
-    l = hypot(dx, dy),
-    nx = -dy / l,
-    ny = dx / l,
-    dark = col(coat.A),
-    F = sp.o.coat || 1;
+    dark = col(coat.A);
   seed = 9;
   const hair = (p, d, len, bend, w, k) => {
     const c = u =>

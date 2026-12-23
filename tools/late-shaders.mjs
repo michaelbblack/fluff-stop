@@ -20,7 +20,7 @@ export default async p => {
         keys = R.info.programs.map(q => q.cacheKey);
       let g0 = R.info.memory.geometries;
       const t0 = performance.now();
-      let seen = new Set();
+
       const vis = () => {
         const s = new Set();
         G.scene.traverseVisible(o => {

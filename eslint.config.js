@@ -5,8 +5,22 @@ export default [
   js.configs.recommended,
   { files: ['src/**/*.js'], languageOptions: { globals: globals.browser } },
   {
-    files: ['tools/**/*.mjs', '*.js'],
-    languageOptions: { globals: { ...globals.node, ...globals.browser, __game: 'readonly' } },
+    files: ['tools/**/*', '*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+        __game: 'readonly',
+        __pads: 'writable',
+        __kids: 'readonly',
+        __run: 'readonly',
+        __mk: 'readonly',
+        __focus: 'writable',
+        PUPIL: 'readonly',
+        A: 'readonly',
+        render: 'readonly',
+      },
+    },
   },
   {
     rules: {

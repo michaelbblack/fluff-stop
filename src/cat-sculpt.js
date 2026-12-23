@@ -1,7 +1,7 @@
 // Bee, PJ and Kiko: anatomy, grooming and markings, worked from photographs. Rest pose, metres, facing +Z, +X = the cat's left.
 import { E, C } from './chars-bake.js';
 import { col, ell, ss, mix } from './chars-species.js';
-const { abs, max, min, sin, cos, hypot, sign } = Math,
+const { abs, max, min, sin, hypot, sign } = Math,
   NO = -0.2;
 
 // o: head width, muzzle, cheek fullness, paws, feet, ears {base, tip, r}, tail {r, pts}, build
@@ -252,7 +252,7 @@ const cat = (o, x) => {
           g.y += (o.ear.tip[1] - o.ear.base[1]) * 4 * t.ear;
         }
         if (t.ear > 0.3) {
-          const [v, ins, a] = ear(o, c);
+          const [, ins, a] = ear(o, c);
           if (ins > 0) {
             g.x += s * 1.6 * (1 - a);
             g.y += 0.9;
@@ -271,7 +271,7 @@ const cat = (o, x) => {
 const lit = (r, c, o, p) => {
   // shared colouring: skin inside the ears, paler lips
   if (c.t.ear > 0.2) {
-    const [v, d, a] = ear(o, c);
+    const [, d, a] = ear(o, c);
     r.C = mix(col(p.skin), col(p.earHair), 0.85 * (1 - a) ** 1.6);
     r.f2 = d - 0.006;
   }

@@ -1,7 +1,7 @@
 // Building blocks for the city: everything goes into the environment's own bags, placed through a movable frame of reference.
 import * as THREE from 'three';
-import { U, Bag, KIND, cyl, rbox, mat, rng, clamp, lerp, limb } from './env-core.js';
-import { cityH } from './city-ground.js';
+import { Bag, KIND, cyl, rbox, mat, rng, clamp, lerp, limb } from './env-core.js';
+
 import { Leaves, CELL } from './env-plants.js';
 import { roof as roofGeo } from './env-build.js';
 
@@ -688,9 +688,7 @@ export function pools(k, P, pics) {
         pr.map(a => new THREE.Vector2(...a)),
         40,
       );
-    const A = new THREE.Color(c),
-      B2 = new THREE.Color(b),
-      G = new THREE.Color(g);
+    const A = new THREE.Color(c);
     k.add(q, mat(p.x, 0, p.z), { jitter: 0, fn: (P, N, C) => C.copy(A) });
     k.add(new THREE.CylinderGeometry(0.982, 0.972, 0.13, 40, 1, true), mat(p.x, 0.4, p.z), {
       c: b,

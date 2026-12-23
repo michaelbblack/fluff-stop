@@ -7,7 +7,6 @@ import {
   M,
   mul,
   TAU,
-  rng,
   rbox,
   ball,
   lathe,

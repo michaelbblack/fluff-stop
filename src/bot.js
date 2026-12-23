@@ -24,7 +24,6 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
   let goal = null,
     wait = 0,
     path = null,
-    stuck = 0,
     lx = 0,
     lz = 0,
     repath = 0,
@@ -449,7 +448,6 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
       } else {
         wait = 0.1;
         goal = null;
-        stuck++;
       }
     }
     if (Math.hypot(p.x - lx, p.z - lz) > 0.35) {

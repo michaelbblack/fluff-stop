@@ -137,8 +137,7 @@ const cat = {
   coats: CATCOAT,
   coat(c, o, i) {
     const p = CATCOAT[i],
-      t = c.t,
-      back = c.z < 0 ? 1 : 0;
+      t = c.t;
     o.A = col(p.A);
     o.B = col(p.B);
     o.C = col(p.C);

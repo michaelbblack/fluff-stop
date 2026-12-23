@@ -2,7 +2,7 @@
 // node tools/helper.mjs [garden] [days per kind] [verbose]
 import { createSim, step, dropIns, TRAITS, ROLES, needOf } from '../src/sim.js';
 import { createBot, HELPER } from '../src/bot.js';
-import { ORDER, setLevel, LEVEL as L } from '../src/level.js';
+import { ORDER, setLevel } from '../src/level.js';
 const only = process.argv[2] !== 'all' && process.argv[2],
   N = +process.argv[3] || 8,
   V = process.argv[4];

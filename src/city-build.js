@@ -5,7 +5,7 @@ import { KIND, mat, rng, lerp } from './env-core.js';
 import { photoArch } from './env-build.js';
 import { ROOF } from './city-ground.js';
 import { CELL } from './env-plants.js';
-import { kit, POOLS, pools, bridge, doorway, WOOD, GOLD, CREAM } from './city-kit.js';
+import { kit, POOLS, pools, bridge, doorway, WOOD, GOLD } from './city-kit.js';
 
 const PI = Math.PI,
   STEEL = '#5a5f73',

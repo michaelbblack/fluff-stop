@@ -33,8 +33,8 @@ Preview: write tools/preview-<name>.js using tools/preview-rig.js, run `node too
 Iterate on what you SEE. Software GL: slow but accurate.
 
 ## Files
-src/level.js layout+colours | src/render.js renderer | src/sim.js pure game logic, no three | src/chars.js characters | src/env.js world+day cycle
-src/props.js stations, items | src/fx.js particles | src/audio.js | src/ui.js HUD/menus | src/main.js glue
+src/level.js layout+colours | src/render.js renderer | src/sim/ pure game logic, no three | src/chars.js characters | src/env.js world+day cycle
+src/props.js stations, items | src/fx.js particles | src/audio.js | src/ui.js HUD/menus | src/app/ the running game
 
 ## Sim state (what env/props/fx/ui read each frame)
 S = { time, t01 (0..1 day progress),

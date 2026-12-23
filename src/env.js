@@ -1,7 +1,7 @@
 // Willow Springs: terrace, water, plants, sky and the light of the day.
 import * as THREE from 'three';
 import { LEVEL } from './level.js';
-import { U, getNoiseTex, solidMaterial, clamp, sstep, season } from './env-core.js';
+import { U, getNoiseTex, solidMaterial, clamp, season } from './env-core.js';
 import { theme } from './theme.js';
 import { H, edgeDist, buildData, bake, terrain, groundMaterial } from './env-ground.js';
 import { createWater, WATER_Y } from './env-water.js';
@@ -196,11 +196,7 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
     };
     g.setDrawRange(0, all);
   }
-  const cloth = add(
-    new THREE.Mesh(built.cloth, solidMaterial({ map: clothTexture(), side: THREE.DoubleSide })),
-    true,
-    true,
-  );
+  add(new THREE.Mesh(built.cloth, solidMaterial({ map: clothTexture(), side: THREE.DoubleSide })), true, true);
   root.add(built.leaves.build());
   const blockers = built.ao;
   const blocked = (x, z) => {
@@ -260,8 +256,7 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
       return l;
     });
 
-  const ca = new THREE.Color(),
-    dir = new THREE.Vector3();
+  const dir = new THREE.Vector3();
   function setTime(t01) {
     const t = clamp(t01);
     let i = 0;

@@ -1,4 +1,4 @@
-import { createSim, step, REGULARS } from '../src/sim.js';
+import { createSim, step } from '../src/sim.js';
 import { createBot } from '../src/bot.js';
 import { setLevel } from '../src/level.js';
 if (process.env.GARDEN) setLevel(process.env.GARDEN);

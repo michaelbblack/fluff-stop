@@ -60,38 +60,7 @@ void main(){ int k=int(vM.x+.5); float r=length(p),t=vM.w,a=0.,add=0.; vec3 c=vC
 
 // struct-of-arrays particle pool
 const N = 32;
-const F = {
-  x: 0,
-  y: 1,
-  z: 2,
-  vx: 3,
-  vy: 4,
-  vz: 5,
-  g: 6,
-  drag: 7,
-  s: 8,
-  grow: 9,
-  rot: 10,
-  vr: 11,
-  r: 12,
-  gg: 13,
-  b: 14,
-  a: 15,
-  sh: 16,
-  life: 17,
-  max: 18,
-  wob: 19,
-  wf: 20,
-  tum: 21,
-  vt: 22,
-  fin: 23,
-  floor: 24,
-  fout: 25,
-  hx: 26,
-  hz: 27,
-  pull: 28,
-  seed: 29,
-};
+
 class Pool {
   constructor(cap, uni, order, parent) {
     this.cap = cap;

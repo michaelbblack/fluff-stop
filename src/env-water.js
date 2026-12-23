@@ -1,7 +1,7 @@
 // Pools, tub, stream, waterfalls, spouts, floating petals / mint leaves / yuzu slices.
 import * as THREE from 'three';
 import { LEVEL, SCENT, onLevel } from './level.js';
-import { U, DOM_GLSL, rng, clamp, lerp, sstep, noise3 } from './env-core.js';
+import { U, DOM_GLSL, rng, sstep } from './env-core.js';
 import { streamHalf, FALL_Y, FALL_Z } from './env-ground.js';
 
 export const WATER_Y = [0.12, 0.12, 0.45];

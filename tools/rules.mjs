@@ -1,6 +1,6 @@
 import { LEVEL as LV } from '../src/level.js';
 // focused checks for rules that were once wrong
-import { createSim, step, canPour, resolveA } from '../src/sim.js';
+import { createSim, step, canPour } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;

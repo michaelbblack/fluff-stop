@@ -4,7 +4,9 @@
   "description": "A cosy two-player co-op hot-spring spa, playable offline in the browser.",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/test.mjs"
+    "test": "node tools/test.mjs",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write ."
   },
   "keywords": [],
   "author": "",

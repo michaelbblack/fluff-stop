@@ -1,14 +1,13 @@
 // Architecture, rocks, trees: fills a solid Bag, a cloth Bag and the leaf-card batch.
 import * as THREE from 'three';
 import { LEVEL } from './level.js';
-import { U, Bag, KIND, cyl, mat, rng, clamp, lerp, sstep, noise3, limb } from './env-core.js';
-import { H, HOUSE, FALL_Y, FALL_Z, loop, edgeDist, cliffs, streamHalf } from './env-ground.js';
+import { U, Bag, KIND, mat, rng, lerp, sstep, limb } from './env-core.js';
+import { H, HOUSE, loop, edgeDist, cliffs, streamHalf } from './env-ground.js';
 import { Leaves, CELL } from './env-plants.js';
 import { STONES } from './env-water.js';
 
 const CEDAR = '#b9764a',
   CEDAR2 = '#8a5232',
-  DARK = '#6b3d2a',
   CREAM = '#f3e6cd',
   TEAL = '#3f8f93',
   TEAL2 = '#2c6474',
@@ -41,7 +40,7 @@ export function roof(B, cx, cy, cz, o) {
           z = u * v * hd;
         }
         const s = Math.abs(Math.sin(((along ? x : z) / tile) * Math.PI));
-        const row = (v * R * 0.9) % 1;
+
         const y = Y(v, u) + 0.045 * Math.pow(1 - s, 0.55) * (v > 0.02 && !lo ? 1 : 0);
         p.push(x, y, z);
         uv.push(u, v);
@@ -97,7 +96,7 @@ export function roof(B, cx, cy, cz, o) {
   const ln = (pts, r, op) => {
     B.add(limb(pts, r, r, 6, 10), M, { ...op, noShadow: true });
   };
-  const trim = { c: '#e8d9bb', c2: '#c9b592', jitter: 0 };
+
   for (const s of [1, -1]) {
     const e = [],
       e2 = [];

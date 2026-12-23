@@ -292,8 +292,7 @@ export function buildFace(bk, f, coat) {
         vert(p0(r, t), p1(r, t), V(cos(a), sin(a) * 1.2, r * r).normalize(), up ? k : k2, 0, 0, 6);
       });
     }
-    const p0 = bill(true, 0),
-      p1 = bill(true, 1); // tongue-side fill so the open bill looks soft and pink
+    const p0 = bill(true, 0); // tongue-side fill so the open bill looks soft and pink
     grid(8, 4, (r, t) => {
       const L = p0(r * 0.92, 0),
         R = p0(r * 0.92, 1),

@@ -192,8 +192,7 @@ function drawAtlas(N) {
     const r = 48;
     for (let y = 13; y > -2; y--)
       for (let x = -1; x < 7; x++) {
-        const X = x * r * 2 + (y % 2 ? r : 0),
-          Y = y * r * 0.8 + 40 - 0;
+        const Y = y * r * 0.8 + 40 - 0;
         void Y;
       }
     for (let y = -1; y < 14; y++)

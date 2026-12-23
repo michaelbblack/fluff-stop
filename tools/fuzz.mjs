@@ -1,4 +1,4 @@
-import { createSim, step, dropIns, regulars, inStream, SPECIES, TRAITS } from '../src/sim.js';
+import { createSim, step, dropIns, regulars, inStream, TRAITS } from '../src/sim.js';
 import { LEVEL as L, setLevel } from '../src/level.js';
 import { createBot } from '../src/bot.js';
 const garden = process.argv[4] || 'springs';

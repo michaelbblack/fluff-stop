@@ -129,7 +129,7 @@ export function openSaves(root, onClose) {
     async copy() {
       box.value = exportSaves();
       box.select();
-      let copied = false;
+      let copied;
       try {
         await navigator.clipboard.writeText(box.value);
         copied = true;

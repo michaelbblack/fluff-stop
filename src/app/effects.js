@@ -1,0 +1,388 @@
+// Events from the rules become sound, sparkle and words.
+import { groundY } from '../env.js';
+import { FLOWER, LEVEL as L, SCENT } from '../level.js';
+import { load, save } from '../saves.js';
+import { GIFT } from '../sim.js';
+import { TRICKS } from '../tricks.js';
+import { audio, clamp, game, inp, ui } from './context.js';
+import { callOf } from './draw.js';
+import { smoother } from './loop.js';
+/* ---------- events -> sound, sparkle, UI ---------- */
+export const pan = x => clamp(x / 10, -0.7, 0.7),
+  hap = (i, a, b, ms) => {
+    if (game.slots[i] && game.slots[i] !== 'helper') game.mode !== 'demo' && inp.rumble(game.slots[i], a, b, ms);
+  };
+const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'dryer', cool: 'stove', wilt: 'wilt' };
+function explain(k, text) {
+  if (game.mode !== 'play' || game.prac || game.told[k]) return;
+  game.told[k] = true;
+  const n = load('told.' + k, 0);
+  if (n >= 2) return;
+  save('told.' + k, n + 1);
+  ui.callout(TRICKS[k].icon, TRICKS[k].name, text, 6);
+} // the first two days it happens, say what to do about it
+// Every gift says what it just did, in gold, where it happened. The sparkle comes every time, the words at most every few seconds.
+const SAYS = {
+  bee: ['Big paws!', () => 'Done in no time'],
+  pj: ['Sweetheart!', e => (e.hearts ? `+${e.hearts} heart${e.hearts > 1 ? 's' : ''} nearby` : 'Twice as quick')],
+  kiko: ['Zoomies!', () => 'Faster paws for a bit'],
+  sunny: ['Good catch!', () => 'Faster paws for a bit'],
+  marmalade: ['Sun-warmed!', () => 'Dries 3 times as fast'],
+  patches: ['Work of art!', e => `+${e.pts}${e.hearts ? ' and a heart' : ''}`],
+  juniper: ['So calm…', () => 'Patient while Juniper is near'],
+  crumpet: ['Heel!', () => 'Trotting faster'],
+  ranger: ['Everyone in!', e => `+${e.pts} from Ranger`],
+  koda: ['', null],
+  cocoa: ['Deep glow!', () => 'Lasts twice as long'],
+};
+const TINT = {
+    bee: '#ffc845',
+    pj: '#ff8fb8',
+    kiko: '#ffd45e',
+    sunny: '#ffd45e',
+    marmalade: '#ffa64d',
+    patches: '#ff9cc2',
+    juniper: '#b9a3ff',
+    crumpet: '#ffb35c',
+    ranger: '#ffe27a',
+    koda: '#9fe3ff',
+    cocoa: '#ffcf70',
+  },
+  said = [0, 0];
+function showGift(e, y) {
+  const c = TINT[e.trait];
+  game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c });
+  if (e.trait === 'pj') game.fx.burst('wave', e.x, y, e.z, { r: GIFT.petReach, color: c, life: 1.1 });
+  if (e.trait === 'cocoa') game.fx.burst('wave', e.x, 0.2, e.z, { r: 1.7, color: c, life: 1.2 });
+  if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });
+  const [w, sub] = SAYS[e.trait];
+  if (!w || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
+  said[e.p] = game.time;
+  ui.float(e.x, y + 2.25, e.z, w, sub(e), 1.7, 'gift');
+  if (e.trait !== 'kiko' && e.trait !== 'sunny') audio.play('star', { gain: 0.3 });
+}
+export function auras(dt) {
+  // and while a gift is working, you can see it work
+  game.day.players.forEach((p, i) => {
+    if ((game.auraT[i] -= dt) > 0 || p.dip) return;
+    game.auraT[i] = 0.16;
+    const c = TINT[p.trait],
+      y = groundY(p.x, p.z),
+      n = (game.day.tick / 10) | 0;
+    if (p.buff > 0 && p.speed > 0.5) game.fx.burst('trail', p.x, y, p.z, { color: c || '#ffd45e' });
+    if (p.trait === 'bee' && p.work && ['press', 'towel', 'brush', 'mop'].includes(p.work.kind))
+      game.fx.burst('trail', p.work.x, y + 0.5, p.work.z, { color: c });
+    if (p.trait === 'juniper' && n % 9 < 1)
+      game.fx.burst('wave', p.x, y, p.z, { r: GIFT.calmReach, color: c, life: 1.6, a: 0.4 });
+    if (p.trait === 'juniper' && n % 5 === 0)
+      for (const g of game.day.guests) if (g.calm > 1) game.fx.burst('notes', g.x, 1.2, g.z, { count: 1, color: c });
+    if (p.trait === 'crumpet')
+      for (const g of game.day.guests)
+        if (g.state === 'follow' && g.leader === i && g.speed > 0.5)
+          game.fx.burst('trail', g.x, groundY(g.x, g.z), g.z, { color: c });
+    if (p.trait === 'pj' && p.work?.kind === 'pet') game.fx.burst('hearts', p.work.x, y + 0.9, p.work.z, { count: 1 });
+  });
+  game.day.pegs.forEach((m, k) => {
+    if (m.fast && m.state === 'damp' && Math.random() < dt * 5)
+      game.fx.burst('puff', L.pegs[k].x, 1, L.pegs[k].z + 0.2, { color: TINT.marmalade, size: 0.22 });
+  });
+}
+export function handle(e) {
+  if (game.mode === 'demo' && game.demo.d.fast) {
+    if (e.type === 'photo') {
+      audio.play('score', { gain: 0.6 });
+      game.fx.burst('confetti', e.x, 1.8, e.z);
+      ui.float(e.x, 2.7, e.z - 0.3, '+' + e.total, '', 0.9);
+    }
+    return;
+  }
+  const o = { pan: pan(e.x) },
+    y = groundY(e.x, e.z),
+    play = (n, x, y) => audio.play(n, x || y ? { ...o, ...x, ...y } : o),
+    quiet = game.mode === 'title';
+  if (LATE[e.type]) {
+    smoother.note(e.type);
+    explain(LATE[e.type], TRICKS[LATE[e.type]].late);
+  }
+  if (e.type === 'bell')
+    explain('tram', 'The gates are closing. It rolls through in a few seconds, once everyone is clear.');
+  if (quiet) {
+    if (e.type === 'splash') game.fx.burst('splash', e.x, 0.2, e.z);
+    if (e.type === 'floof') game.fx.burst('floof', e.x, 0.5, e.z);
+    if (e.type === 'photo') game.fx.burst('confetti', e.x, 1.6, e.z);
+    return;
+  }
+  switch (e.type) {
+    case 'arrive':
+      play('arrive');
+      smoother.note('guest arrives');
+      break;
+    case 'invite':
+      play('voice_' + e.species);
+      game.fx.burst('hearts', e.x, y + 1, e.z, { count: 3 });
+      if (game.mode !== 'demo') ui.used(e.p, 'Invite');
+      break;
+    case 'out':
+      play('hop');
+      game.fx.burst('splash', e.x, 0.2, e.z);
+      if (e.perfect) {
+        ui.float(e.x, 1.7, e.z, 'Glowing!', '+40');
+        game.fx.burst('sparkle', e.x, 1, e.z);
+        play('star', { gain: 0.5 });
+      }
+      hap(e.p, 0.1, 0.3, 70);
+      break;
+    case 'hopIn':
+      play('hop');
+      break;
+    case 'splash':
+      play('splash');
+      game.fx.burst('splash', e.x, 0.2, e.z);
+      game.fx.burst('bubbles', e.x, 0.3, e.z);
+      break;
+    case 'nope':
+      play('ui_back', { gain: 0.5 });
+      break;
+    case 'pour':
+      play('fizz');
+      game.fx.burst('fizz', e.x, 0.3, e.z, { color: SCENT[e.scent].color });
+      break;
+    case 'ready':
+      play('ready');
+      game.fx.burst('sparkle', e.x, 1, e.z);
+      break;
+    case 'shake':
+      play('shake');
+      game.fx.burst('splash', e.x, 0.6, e.z);
+      break;
+    case 'floof':
+      play('floof');
+      play('voice_' + e.species, { gain: 0.7 });
+      game.fx.burst('floof', e.x, 0.6, e.z);
+      ui.float(e.x, 2.15, e.z, 'Floof!');
+      game.day.players.forEach((p, i) => p.stats && Math.hypot(p.x - e.x, p.z - e.z) < 1.6 && hap(i, 0.15, 0.4, 130));
+      break;
+    case 'pickup':
+      play('pickup');
+      break;
+    case 'put':
+    case 'place':
+      play('place');
+      break;
+    case 'pressDone':
+      play('press_done');
+      game.fx.burst('sparkle', e.x, 1, e.z);
+      hap(e.p, 0, 0.3, 60);
+      break;
+    case 'weaveDone':
+      play('weave_done');
+      game.fx.burst('petals', e.x, 1, e.z, { color: FLOWER[e.item].color });
+      hap(e.p, 0, 0.3, 60);
+      break;
+    case 'crown':
+      play('crown');
+      game.fx.burst('petals', e.x, 1.2, e.z, { color: FLOWER[e.flower].color });
+      game.fx.burst('hearts', e.x, 1.2, e.z, { count: 3 });
+      break;
+    case 'pet':
+      play('pet');
+      if (e.up) play('heart');
+      game.fx.burst('hearts', e.x, y + 1, e.z, { count: e.up ? 7 : 4 });
+      hap(e.p, 0.05, 0.25, 160);
+      break;
+    case 'zoom':
+      play(...callOf(e.p));
+      game.fx.burst('sparkle', e.x, 0.6, e.z);
+      break;
+    case 'cheerup':
+      game.fx.burst('hearts', e.x, y + 1, e.z, { count: e.up ? 5 : 2 });
+      break;
+    case 'teeter':
+      play(...callOf(e.p));
+      break;
+    case 'dip':
+      play('splash', { gain: 1.1 });
+      for (let k = 0; k < 3; k++) game.fx.burst('splash', e.x + (k - 1) * 0.25, 0.1, e.z);
+      game.fx.burst('bubbles', e.x, 0.1, e.z);
+      ui.float(e.x, 1.9, e.z, 'Splash!', '', 1.3);
+      hap(e.p, 0.35, 0.4, 180);
+      break;
+    case 'dipOut':
+      play('shake');
+      game.fx.burst('splash', e.x, 0.6, e.z);
+      break;
+    case 'gift':
+      showGift(e, y);
+      break;
+    case 'leaves':
+      play('dash', { gain: 0.8 });
+      play('floof', { gain: 0.5 });
+      game.fx.burst('leaves', e.x, 0.4, e.z);
+      ui.float(e.x, 1.9, e.z, 'Zoomies!', '', 1.1);
+      hap(e.p, 0.1, 0.3, 90);
+      break;
+    case 'fly':
+      if (game.day.time > 1) {
+        play('star', { gain: 0.35 });
+        game.fx.burst('sparkle', e.x, 0.8, e.z);
+      }
+      break;
+    case 'enter':
+      if (e.fly) {
+        ui.float(e.x, 1.8, e.z, 'Firefly bath!', '+30');
+        game.fx.burst('sparkle', e.x, 0.9, e.z);
+        play('star', { gain: 0.45 });
+      }
+      break;
+    case 'dash':
+      play('dash', { gain: 0.6 });
+      game.fx.burst('dash', e.x, y + 0.1, e.z);
+      break;
+    case 'hop':
+      play('hop');
+      break;
+    case 'toss':
+      play('toss');
+      break;
+    case 'catch':
+      if (game.day.players[e.p].trait === 'pj') game.day.players[e.p].cheer = 0.55;
+      play('catch');
+      game.fx.burst('sparkle', e.x, 1.1, e.z, { count: 5 });
+      hap(e.p, 0.15, 0.3, 70);
+      break;
+    case 'call':
+      play(...callOf(e.p));
+      game.fx.burst('notes', e.x, y + 1.6, e.z, { count: 2 });
+      break;
+    case 'hipaw':
+      play('hipaw');
+      game.fx.burst('confetti', e.x, 1.4, e.z);
+      game.fx.burst('sparkle', e.x, 1.4, e.z);
+      ui.float(e.x, 1.9, e.z, 'High paw!', 'Zoomies for both');
+      hap(0, 0.3, 0.5, 160);
+      hap(1, 0.3, 0.5, 160);
+      break;
+    case 'shutter':
+      play('countdown');
+      break;
+    case 'countdown':
+      play('countdown', { pitch: 1 + (3 - e.n) * 0.12 });
+      break;
+    case 'leave':
+      play('leave', { gain: 0.5 });
+      break;
+    case 'towelDry':
+      game.fx.burst('sparkle', e.x, 1.2, e.z, { count: 4 });
+      break;
+    case 'score':
+      ui.float(e.x, 1.5 + (e.g % 3) * 0.12, e.z, '+' + e.pts, '', 2.2);
+      break;
+    case 'photo':
+      play('shutter');
+      setTimeout(() => audio.play('score'), 260);
+      game.flash = 1;
+      game.fx.burst('confetti', e.x, 1.8, e.z);
+      if (e.n > 1) ui.float(e.x, 2.7, e.z - 0.3, e.n === 3 ? 'Perfect trio!' : 'Together!', '', 2.4);
+      game.pendingPhoto = e;
+      game.splits.push([+game.day.time.toFixed(2), game.day.score]);
+      if (game.bestRun?.splits && game.mode === 'play') {
+        let b = 0;
+        for (const [tt, sc] of game.bestRun.splits) if (tt <= game.day.time) b = sc;
+        ui.pace(game.day.score - b);
+      }
+      break;
+    case 'hint':
+      play('ui_move', { gain: 0.6 });
+      ui.float(e.x, 1.9, e.z, `<span style="font-size:.7em">${e.text}</span>`, '', 1.5);
+      break;
+    case 'bump':
+      play(e.dash ? 'boing' : 'bump', { gain: e.dash ? 1 : 0.6 });
+      game.fx.burst('bump', e.x, 0.7, e.z, { dash: e.dash });
+      if (e.dash) {
+        play(...callOf(e.by), { gain: 0.5 });
+        ui.float(e.x, 1.9, e.z, 'Boing!', '', 1);
+        for (const i of [0, 1]) hap(i, 0.4, 0.5, 160);
+      } else for (const i of [0, 1]) hap(i, 0.1, 0.15, 60);
+      break;
+    case 'excuse':
+      play('squeak');
+      play('bump', { gain: 0.5 });
+      game.fx.burst('bump', e.x, 0.6, e.z, { dash: false });
+      ui.float(e.x, 1.8, e.z, 'Oops, sorry!', '', 1);
+      hap(e.p, 0.2, 0.2, 90);
+      break;
+    case 'nodOff':
+      play('yawn');
+      break;
+    case 'woke':
+      play('voice_' + e.species);
+      game.fx.burst('hearts', e.x, 1, e.z, { count: 4 });
+      hap(e.p, 0.05, 0.25, 120);
+      break;
+    case 'whistle':
+      play('whistle');
+      break;
+    case 'boilOver':
+      play('boil');
+      game.fx.burst('bubbles', e.x, 0.7, e.z);
+      game.fx.burst('fizz', e.x, 0.5, e.z, { color: '#ffffff' });
+      ui.float(e.x, 1.7, e.z, 'Boiled over!', '', 1.5);
+      break;
+    case 'mopped':
+      play('ui_ok', { gain: 0.7 });
+      game.fx.burst('sparkle', e.x, 0.8, e.z);
+      break;
+    case 'poof':
+      play('floof', { pitch: 0.8 });
+      play('voice_' + e.species, { pitch: 1.25 });
+      game.fx.burst('floof', e.x, 0.8, e.z);
+      ui.float(e.x, 2.4, e.z, 'POOF!', '', 1.6);
+      break;
+    case 'brushed':
+      play('floof', { gain: 0.6 });
+      play('voice_' + e.species);
+      game.fx.burst('hearts', e.x, 1, e.z, { count: 5 });
+      game.fx.burst('sparkle', e.x, 1, e.z);
+      hap(e.p, 0.1, 0.3, 100);
+      break;
+    case 'cool':
+      play('droop');
+      ui.float(e.x, 1.4, e.z, 'Gone cool', '', 1.6);
+      break;
+    case 'stoke':
+      play('flame');
+      game.fx.burst('fizz', e.x, 0.3, e.z, { color: '#ffb35c' });
+      game.fx.burst('sparkle', e.x, 0.8, e.z);
+      ui.float(e.x, 1.4, e.z, 'Toasty!', '', 1.3);
+      hap(e.p, 0.1, 0.3, 90);
+      break;
+    case 'wilt':
+      play('droop');
+      game.fx.burst('petals', e.x, 1, e.z, { color: '#a08a6a', count: 6 });
+      break;
+    case 'freshen':
+      play('splash', { gain: 0.5 });
+      play('crown', { gain: 0.6 });
+      game.fx.burst('splash', e.x, 0.7, e.z);
+      game.fx.burst('petals', e.x, 1.1, e.z);
+      break;
+    case 'belt':
+      play('place');
+      break;
+    case 'beltEnd':
+      play('thunk', { gain: 0.5 });
+      break;
+    case 'bell':
+      play('bell');
+      break;
+    case 'tram':
+      play('tram');
+      break;
+    case 'gates':
+      play('thunk', { gain: 0.6 });
+      break;
+    case 'closing':
+      play('sunset');
+      break;
+  }
+}

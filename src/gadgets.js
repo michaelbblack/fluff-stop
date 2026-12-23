@@ -443,8 +443,8 @@ export function createGadgets(root, quality) {
         g = new THREE.Group();
       g.position.set(q.x, 0.475, q.z);
       root.add(g);
-      const body = mk(kettleGeo(c), true, g),
-        lid = mk(lidGeo(c), true, g),
+      mk(kettleGeo(c), true, g);
+      const lid = mk(lidGeo(c), true, g),
         foam = mk(foamG, false);
       foam.position.set(q.x, 0.44, q.z);
       lid.position.y = 0.305;
@@ -543,8 +543,7 @@ export function createGadgets(root, quality) {
       G = 11.5;
     T.position.x = s.x;
     T.visible = false;
-    const bars = [],
-      lamps = [];
+    const bars = [];
     const amber = new THREE.MeshStandardMaterial({
       color: '#ffdf9a',
       emissive: '#ff8a2a',

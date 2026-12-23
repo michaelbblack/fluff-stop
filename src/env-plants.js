@@ -1,6 +1,6 @@
 // Leaf-card foliage (all trees, shrubs, vines, blossoms in one draw), grass and lawn flowers.
 import * as THREE from 'three';
-import { U, WIND, DOM, DOM_GLSL, rng, clamp, lerp, sstep, noise3, season } from './env-core.js';
+import { U, WIND, DOM_GLSL, rng, clamp, sstep, noise3, season } from './env-core.js';
 
 export const CELL = { blossom: 0, leaf: 1, maple: 2, willow: 3, box: 4, hydra: 5, fern: 6, ivy: 7 };
 let LT;
@@ -290,7 +290,7 @@ export class Leaves {
   }
 }
 const CELLUV = 'vUv2=(uv+vec2(mod(aB.x,4.),1.-floor(aB.x*.25)))*vec2(.25,.5);';
-const LSWAY = `vec3 ip=instanceMatrix[3].xyz; transformed.xy*=1.+0.*aB.y;`;
+
 const LPROJ = `vec4 mvPosition=instanceMatrix*vec4(transformed,1.); { vec3 w=windAt(mvPosition.xyz,uTime); mvPosition.xyz+=w*aB.y*1.1+.012*sin(uTime*5.+mvPosition.xyz*9.)*step(.01,aB.y); } vWP=mvPosition.xyz; mvPosition=modelViewMatrix*mvPosition; gl_Position=projectionMatrix*mvPosition;`;
 function leafMaterial(map) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, alphaTest: 0.4 });
@@ -470,7 +470,7 @@ export function createFlowers(quality, H, edgeDist, grassAt, blocked) {
   const o = new THREE.Object3D();
   const V = [];
   for (let i = 0; i < 90; i++) {
-    const L = r() * 6.28;
+    r(); // a spare draw: taking it out would reshuffle everything after it
     V.push([-13 + r() * 26, -10 + r() * 16.3, (r() * 6) | 0, 0.25 + r() * 0.6]);
   }
   let t = 0;

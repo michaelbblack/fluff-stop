@@ -12,7 +12,6 @@ export function createSmooth({ R, setFurDetail, quality, auto, saveQ, state }) {
     frames = 0,
     late = 0,
     total = 0,
-    since = 0,
     last = null;
   const diary = [],
     marks = [];

@@ -411,10 +411,9 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
     }
     return pause('bye', 'All done', `Goodbye, ${n}!`);
   }
-  const partner = () => S.players[1],
-    bring = n => {
-      if (!guest(n) && !served(n)) asked = 1;
-    };
+  const bring = n => {
+    if (!guest(n) && !served(n)) asked = 1;
+  };
   const run = {
     walk() {
       const m = humans()

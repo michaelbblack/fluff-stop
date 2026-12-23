@@ -1,7 +1,7 @@
 // The ground of the city levels: outline, height, paving (baked like the garden's) and the coloured light that lies on wet stone.
 import * as THREE from 'three';
 import { LEVEL } from './level.js';
-import { U, DOM, DOM_GLSL, clamp, sstep } from './env-core.js';
+import { DOM, DOM_GLSL, clamp, sstep } from './env-core.js';
 
 const STREET = [
   [-14.4, -14.6],

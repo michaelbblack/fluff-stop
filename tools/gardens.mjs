@@ -1,6 +1,6 @@
 // every garden: each station can be reached and used, bots can run a full day without anyone getting stuck or wet, and the numbers behind the star goals
 import { LEVEL as L, ORDER, setLevel } from '../src/level.js';
-import { createSim, step, findPath, dropIns, regulars, inStream, RULES } from '../src/sim.js';
+import { createSim, step, findPath, dropIns, regulars, inStream } from '../src/sim.js';
 import { createBot } from '../src/bot.js';
 let f = 0;
 const ok = (n, v) => {
@@ -48,8 +48,7 @@ for (const id of ORDER) {
     n = 0,
     served = 0,
     drop = [];
-  const t0 = Date.now(),
-    rnd = [];
+  const t0 = Date.now();
   for (const a of R)
     for (const b of R) {
       const r = day([a, b], regulars());

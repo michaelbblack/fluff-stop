@@ -17,7 +17,7 @@ import { SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
 export const PC = ['var(--p0)', 'var(--p1)'];
 const THUMB = { springs: t1, maple: t2, snow: t3, lagoon: t4, rooftop: t5, square: t6, neon: t7 };
 const ic = (n, c = '', st = '') => `<span class="i ${c}" style="${st}">${ICON[n]}</span>`;
-const h = (n, c = '', x = '') => `<div class="${c}">${x}</div>`;
+
 const el = html => {
   const t = document.createElement('div');
   t.innerHTML = html.trim();
@@ -341,8 +341,7 @@ export function createUI() {
     lay.append(p);
     return { el: p, html: '', uses: {} };
   });
-  let shown = 0,
-    scoreBump = 0;
+  let shown = 0;
   const place = (e, x, y, s = 1) => {
     e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
   };

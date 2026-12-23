@@ -794,7 +794,6 @@ const SFXG = 1.3;
 export function createAudio(context) {
   let ctx = null,
     G = null,
-    timer = null,
     offline = false;
   let musicOn = true,
     sfxOn = true,
@@ -1276,7 +1275,7 @@ export function createAudio(context) {
           newBus(offline ? 0.05 : 1.5);
           mood();
           if (!offline)
-            timer = setInterval(() => {
+            setInterval(() => {
               try {
                 if (ctx.state === 'running')
                   schedule(ctx.currentTime + (globalThis.document && document.hidden ? 1.4 : 0.3));

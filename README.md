@@ -34,9 +34,9 @@ Every rule lives in `src/tricks.js` (name, icon, how it works, how to put it rig
 
 "What next? hints" in the pause menu overrides the hint column. Walk straight into a stream and you fall in: two seconds out, and any towel you hold gets damp.
 
-Nobody walks through anybody (`bump` in `src/sim.js`): a walk is a soft nudge, a dash is a boing that knocks the other player back. Nobody drops anything. Guests hop aside.
+Nobody walks through anybody (`src/sim/bumps.js`): a walk is a soft nudge, a dash is a boing that knocks the other player back. Nobody drops anything. Guests hop aside.
 
-The last minute (`lastMinute` in `src/main.js`): a chime, a bigger red clock, a glowing edge, and music a step higher and quicker. The last ten seconds count down.
+The last minute (`lastMinute` in `src/app/loop.js`): a chime, a bigger red clock, a glowing edge, and music a step higher and quicker. The last ten seconds count down.
 
 Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city scenery in `src/city-*.js`, the machines in `src/gadgets.js`. Add `?all` to the address to open every garden.
 
@@ -62,12 +62,21 @@ Everyone brings a small gift on top of any apron.
 Tests: `tools/practice.mjs [n] [seed]` (rules only, hundreds of lessons with random presses and partners leaving), `tools/lesson.mjs duo|solo|edge [shots]` (the built game on emulated pads).
 
 ## Pace
-Guests arrive as fast as you can look after them: about three at first, with room for more as guests go home happy. The numbers are `PACE` in `src/sim.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
+Guests arrive as fast as you can look after them: about three at first, with room for more as guests go home happy. The numbers are `PACE` in `src/sim/rules.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
 
-The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`; their gifts are `TRAITS` and `GIFT` in `src/sim.js`.
+The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`; their gifts are `TRAITS` and `GIFT` in `src/sim/rules.js`.
 
 ## Change it
-`npm install`, then `npm run build` writes the whole game to `dist/fluff-stop.html`. `npm test` runs every test that needs no browser, and GitHub runs it on each push. Rules and scoring are in `src/sim.js`, the layout is in `src/level.js`.
+`npm install`, then `npm run build` writes the whole game to `dist/fluff-stop.html`. `npm test` runs every test that needs no browser, and GitHub runs it on each push. Rules and scoring are in `src/sim/`, the layout is in `src/level.js`.
+
+## Where things are
+- `src/sim.js` and `src/sim/`: the rules. Plain objects and numbers, no graphics, and the same presses always give the same day. `rules.js` has every number worth tuning.
+- `src/app/`: the running game. `context.js` holds everything shared, including `game`, the one object for state that changes. `loop.js` is one frame, `flow.js` moves between screens, `menus.js` handles input outside play, `effects.js` turns events into sound and sparkle.
+- `src/level.js` has the gardens, `src/tricks.js` their special rules, `src/bot.js` the helper, `src/ui.js` and `src/ui.css` the words and menus on screen.
+- `chars*` and `cat-*` are the characters, `env*` and `city-*` the scenery, `props*` and `gadgets.js` the things you use, `audio.js` all music and sound.
+- `tools/`: tests and previews.
+
+`npm run lint` checks the code and its formatting, and `npm run format` fixes the formatting.
 
 ## Web version
 The build also writes `dist/site`, the same game as an installable web app that works offline. GitHub publishes it from `main` once the tests pass. An update downloads in the background and is used the next time the game opens. `tools/web.mjs` tests this in a browser, and `tools/icons.mjs` redraws the icons.
@@ -82,10 +91,10 @@ Best scores live in the browser. **Move scores** on the title screen (`src/saves
 `tools/helper.mjs [garden|all] [days] [verbose]` plays the computer helper beside people who idle, hesitate, wander, hoard or mash buttons. It must never stand about for 8 seconds.
 
 ## Buttons
-A does every job: pick up, put down, grind, dry, wake, brush, mop, invite. X is only petting and tossing, and if X is pressed where only a job makes sense, it does the job (`ASIDE` and `missed` in `src/sim.js`).
+A does every job: pick up, put down, grind, dry, wake, brush, mop, invite. X is only petting and tossing, and if X is pressed where only a job makes sense, it does the job (`ASIDE` and `missed` in `src/sim/actions.js`).
 
 ## Helper
 `HELPER` in `src/bot.js`: easy (default), steady, keen. `think` is hesitation after each action, `grace` how long mishaps and finished jobs are left for the player, `walk` the walking speed. Set in the pause menu. `LEVEL=keen node tools/helper.mjs` tests one.
 
 ## Gifts
-Strengths are in `GIFT` (`src/sim.js`). `gave()` announces and counts each use; `showGift` and `auras` in `src/main.js` draw it.
+Strengths are in `GIFT` (`src/sim/rules.js`). `gave()` announces and counts each use; `showGift` and `auras` in `src/app/effects.js` draw it.

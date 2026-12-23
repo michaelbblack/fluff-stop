@@ -1,6 +1,6 @@
 // Nobody walks through anybody. Players pushed at each other, at guests and at seats, walking and dashing, in every garden.
 import { ORDER, setLevel, LEVEL as L } from '../src/level.js';
-import { createSim, step, admit, RULES } from '../src/sim.js';
+import { createSim, step, admit } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
     if (!v) f++;
@@ -83,8 +83,7 @@ for (const id of only ? [only] : ORDER) {
     d.min > R0 * 2 - 0.14 && !d.crossed && d.ev.includes(true) && d.far > 0.5 && d.item,
   );
   let low = 9,
-    exc = 0,
-    thru = 0;
+    exc = 0;
   for (const sp of Object.keys(W))
     for (const dash of [0, 1])
       for (const dz of [0, 0.15]) {
@@ -136,8 +135,7 @@ for (const id of only ? [only] : ORDER) {
   }
   {
     let r = 5,
-      deep = 0,
-      wet = 0;
+      deep = 0;
     const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
     const S = createSim();
     let dir = [
@@ -157,10 +155,7 @@ for (const id of only ? [only] : ORDER) {
         dir.map(([mx, mz]) => ({ mx, mz, b: rnd() < 0.03 })),
       );
       S.events.length = 0;
-      if (a.dip || b.dip) {
-        wet++;
-        continue;
-      }
+      if (a.dip || b.dip) continue;
       const q = R0 * 2 - Math.hypot(a.x - b.x, a.z - b.z);
       deep = Math.max(deep, q);
     }

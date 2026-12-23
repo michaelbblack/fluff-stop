@@ -1,0 +1,11 @@
+// Announcing what happened, for sound, sparkle and the tallies.
+
+// A gift at work: said out loud, and counted for the end of the day. n = times, sec = seconds saved, pts = points, hearts.
+export const gave = (S, p, at, o = {}) => {
+  const G = (p.gift ||= { n: 0, sec: 0, pts: 0, hearts: 0 });
+  G.n++;
+  for (const k of ['sec', 'pts', 'hearts']) G[k] += o[k] || 0;
+  ev(S, 'gift', at, { p: p.i, trait: p.trait, ...o });
+};
+export const ev = (S, type, o, x) => S.events.push({ type, x: o?.x ?? 0, z: o?.z ?? 0, ...x });
+export const guestById = (S, id) => (id == null ? null : S.guests.find(g => g.id === id) || null);

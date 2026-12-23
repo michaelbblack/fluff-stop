@@ -32,7 +32,6 @@ import {
   yuzuFruit,
   crownBase,
   crownSlot,
-  crownLeaves,
   crownBloom,
   CROWN_N,
 } from './props-items.js';
