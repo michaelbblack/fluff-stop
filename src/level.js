@@ -1,0 +1,160 @@
+// The gardens. Units ~ metres. +x right, +z towards the camera, y up. Ground is y=0.
+// Every garden has the same number of everything (4 cushions, 3 herbs, 2 bowls, 2 rock pools then 1 tub, 3 flowers, 2 benches,
+// 3 tables, 4 pegs, 3 mats, 3 photo spots) and the same terrace; what differs is where it all stands, the season, and its tricks.
+// tricks: the rules that differ here, by name (see tricks.js). fresh: the ones this garden introduces.
+// water: 'stream' (dash to hop, walk in and you get wet), 'ice' (cross anywhere, slippery) or 'tram' (a track: gates shut when the tram comes).
+const rock = (x, z = -3.3) => ({ x, z, rx: 1.5, rz: 1.15, kind: 'rock', seats: [{ x: x - .65, z }, { x: x + .65, z }], door: { x, z: z + 1.6 } });
+const tub = (x, z) => ({ x, z, rx: .85, rz: .85, kind: 'tub', seats: [{ x, z }], door: { x, z: z + 1.3 } });
+const row = (z, ...xs) => xs.map(x => ({ x, z })), typed = (z, o) => Object.entries(o).map(([type, x]) => ({ type, x, z }));
+const arch = (x, z, gap = 1.1) => ({ arch: { x, z }, spots: [{ x: x - gap, z: z + 1 }, { x, z: z + 1 }, { x: x + gap, z: z + 1 }], camera: { x, z: z + 3.4 } });
+const same = { dayLength: 240, bounds: { x0: -9.2, x1: 9.2, z0: -5.0, z1: 5.3 }, gate: { x: -9.6, z: 2.5 }, exit: { x: 10.2, z: 2.9 }, cushions: [{ x: -7.8, z: .7 }, { x: -7.8, z: 1.9 }, { x: -7.8, z: 3.1 }, { x: -7.8, z: 4.3 }] };
+export const LEVELS = {
+  springs: {
+    name: 'Willow Springs', line: 'Spring. The best place to start.',
+    need: 0, hints: 'auto', book: null, stars: [800, 2000, 3600, 5200], lantern: 6500,
+    paths: [
+      [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], .62], [[-7.2, 2.4], [-6.1, 2.2], [-5.0, 1.5], .46],
+      [[-5.0, 1.5], [-4.75, .2], [-4.9, -1.1], [-6.6, -1.05], .36], [[-6.6, -3.35], [-7.9, -3.4], .3], [[-5.1, -1.1], [-4.7, -2.6], [-5.3, -3.4], [-6.6, -3.35], .36],
+      [[-4.9, -1.2], [-3.9, -1.45], [-2.6, -1.55], [-.8, -1.35], [.9, -1.55], [2.5, -1], .5], [[-5.0, 1.5], [-4.2, 2.8], [-2.7, 3.05], [-1.2, 3.4], [.8, 3.45], [2.5, 3.3], .42],
+      [[-.7, -1.3], [-.5, .2], [.3, 1.5], [.6, 3.3], .33], [[-3.4, 3.95], [-.8, 3.9], .22], [[.7, 3.8], [2, 3.8], .25], [[10, 3], [11.6, 3], [14, 2.9], .6],
+    ],
+    lamps: [[-4.45, -4.75, .95], [2.35, .55, .8]], theme: 'spring', house: -.85, stone: 3.98, deck: { x: 6.72, z: -2.95, hx: 2.86, hz: 2.32 }, walls: [[-1.03, -4.95, 3.68, .5]],
+    water: 'stream', tricks: ['doze'], fresh: ['doze'],
+    dayLength: 240,
+    bounds: { x0: -9.2, x1: 9.2, z0: -5.0, z1: 5.3 },
+    gate: { x: -9.6, z: 2.5 },           // guests stroll in here
+    exit: { x: 10.2, z: 2.9 },           // and wander home here
+    cushions: [{ x: -7.8, z: 0.7 }, { x: -7.8, z: 1.9 }, { x: -7.8, z: 3.1 }, { x: -7.8, z: 4.3 }],
+    // herb beds: hold endless sprigs
+    herbs: [{ type: 'lavender', x: -8.1, z: -4.5 }, { type: 'mint', x: -6.7, z: -4.5 }, { type: 'yuzu', x: -5.3, z: -4.5 }],
+    mortars: [{ x: -7.4, z: -1.9 }, { x: -5.9, z: -1.9 }],         // herb -> bath fizz
+    // hot spring pools. ellipse rx,rz. seats are guest soak positions; door = where people stand
+    pools: [
+      { x: -2.6, z: -3.3, rx: 1.5, rz: 1.15, kind: 'rock', seats: [{ x: -3.25, z: -3.3 }, { x: -1.95, z: -3.3 }], door: { x: -2.6, z: -1.7 } },
+      { x: 0.9, z: -3.3, rx: 1.5, rz: 1.15, kind: 'rock', seats: [{ x: 0.25, z: -3.3 }, { x: 1.55, z: -3.3 }], door: { x: 0.9, z: -1.7 } },
+      { x: -2.7, z: 1.5, rx: 0.85, rz: 0.85, kind: 'tub', seats: [{ x: -2.7, z: 1.5 }], door: { x: -2.7, z: 2.8 } },
+    ],
+    // stream runs along z (back to front), crossing by bridges; players can dash-hop it
+    streams: [{ x: 3.2, half: 0.55, bridges: [{ z: -1.0, half: 0.8 }, { z: 3.3, half: 0.8 }] }],
+    flowers: [{ type: 'peony', x: -3.4, z: 4.75 }, { type: 'daisy', x: -2.1, z: 4.75 }, { type: 'poppy', x: -0.8, z: 4.75 }],
+    benches: [{ x: 0.7, z: 4.6 }, { x: 1.9, z: 4.6 }],             // flower -> flower crown
+    tables: [{ x: -4.7, z: -0.3 }, { x: 0.3, z: 0.7 }, { x: 4.6, z: 0.7 }], // put anything down
+    pegs: [{ x: 4.9, z: -4.4 }, { x: 6.0, z: -4.4 }, { x: 7.1, z: -4.4 }, { x: 8.2, z: -4.4 }], // clothesline
+    mats: [{ x: 5.0, z: -1.7 }, { x: 6.7, z: -1.7 }, { x: 8.4, z: -1.7 }], // sunny drying mats
+    photo: { arch: { x: 6.9, z: 1.1 }, spots: [{ x: 5.8, z: 2.1 }, { x: 6.9, z: 2.1 }, { x: 8.0, z: 2.1 }], camera: { x: 6.9, z: 4.5 } },
+    starts: [{ x: -5.2, z: 1.6 }, { x: -4.4, z: 2.6 }],
+  },
+  // Drying is back on the arrival side, so guests cross the water twice.
+  maple: {
+    ...same, name: 'Maple Hollow', line: 'Autumn. Kettles brew alone.', need: 2, hints: 'button', book: 11, stars: [800, 1900, 3200, 4600], lantern: 5700,
+    paths: [
+      [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], .62], [[-7.2, 2.4], [-5.8, 2.9], [-4.3, 3.0], .5], [[-6.0, 2.6], [-5.2, 1.2], [-4.4, -.4], .36],
+      [[-2.4, -.7], [-1.2, -1.3], [-.6, -1.55], [1.2, -1.3], [2.9, -1.55], [4.3, -1.1], .5], [[-2.4, 3.0], [-1.0, 3.5], [1.3, 3.0], [3.0, 3.5], [4.7, 3.0], .42],
+      [[-.6, -1.3], [-.7, 1.0], [-1.0, 3.3], .33], [[-1.7, 3.95], [.9, 3.9], .22], [[2.3, 3.8], [3.5, 3.8], .25], [[10, 3], [11.6, 3], [14, 2.9], .6],
+    ],
+    lamps: [[-2.45, 1.25, .8], [4.75, -4.75, .95]], theme: 'autumn', house: 1.35, stone: 4.6, deck: { x: -6.62, z: -2.95, hx: 2.5, hz: 2.32 }, walls: [[1.15, -4.95, 3.55, .5]], water: 'stream',
+    tricks: ['doze', 'kettle', 'leaves'], fresh: ['kettle', 'leaves'], piles: [{ x: -5.5, z: 4.4 }, { x: -.9, z: -.5 }, { x: 4.3, z: 2.3 }],
+    pools: [rock(-.6), rock(2.9), tub(1.3, 1.1)],
+    streams: [{ x: -3.35, half: .55, bridges: [{ z: -.7, half: .8 }, { z: 3.0, half: .8 }] }],
+    herbs: typed(-4.5, { mint: 5.7, yuzu: 7.05, lavender: 8.4 }), mortars: row(-1.9, 6.2, 7.8),
+    flowers: typed(4.75, { poppy: -1.7, peony: -.4, daisy: .9 }), benches: row(4.6, 2.3, 3.5),
+    tables: [{ x: -5.0, z: 1.3 }, { x: -1.4, z: 1.7 }, { x: 4.3, z: -.6 }],
+    pegs: row(-4.4, -8.4, -7.3, -6.2, -5.1), mats: row(-1.7, -8.2, -6.65, -5.1),
+    photo: arch(6.95, 1.1), starts: [{ x: -5.6, z: 2.6 }, { x: -4.9, z: 3.4 }],
+  },
+  // The river is frozen: nobody falls in, everybody slides.
+  snow: {
+    ...same, name: 'Snowdrop Ridge', line: 'Winter. Ice, and fires to feed.', need: 5, hints: 'none', book: 23, stars: [800, 1900, 3200, 4600], lantern: 5700,
+    paths: [
+      [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], .62], [[-7.2, 2.4], [-5.5, 2.0], [-3.4, 2.1], [-1.4, 1.7], .46], [[-5.5, 2.0], [-5.0, .2], [-5.2, -1.1], [-7.4, -1.1], .36],
+      [[-5.2, -1.2], [-3.55, -1.5], [-1.5, -1.2], .45], [[1.7, -1.2], [3.4, -1.5], [4.6, -1.2], .45], [[1.7, 2.2], [3.0, 3.2], [5.6, 3.3], [8.2, 3.2], [10, 3], [14, 2.9], .5],
+      [[-5.6, -1.1], [-4.9, -2.4], [-5.6, -3.4], [-8.4, -3.4], .34], [[-4.9, 3.8], [-3.2, 3.8], .25], [[5.4, 3.95], [8.4, 3.9], .22], [[5.2, -.4], [5.6, 1.4], [5.6, 3.2], .3],
+    ],
+    lamps: [[-1.75, .6, .8], [2.05, -4.8, .95]], theme: 'winter', house: -5.3, stone: 99, deck: { x: 7.0, z: -2.95, hx: 2.3, hz: 2.32 }, walls: [[-3.55, -4.95, 1.3, .5], [3.4, -4.95, 1.2, .5]], water: 'ice',
+    tricks: ['doze', 'ice', 'stove'], fresh: ['ice', 'stove'], wood: { x: -1.95, z: 4.7 },
+    pools: [rock(-3.55), rock(3.4), tub(4.1, 1.3)],
+    streams: [{ x: .1, half: 1.25, bridges: [] }],
+    herbs: typed(-4.5, { yuzu: -8.5, lavender: -7.15, mint: -5.8 }), mortars: row(-1.9, -8.0, -6.5),
+    flowers: typed(4.75, { daisy: 5.6, poppy: 6.9, peony: 8.2 }), benches: row(4.6, -4.7, -3.4),
+    tables: [{ x: -4.6, z: .6 }, { x: 2.35, z: 3.9 }, { x: 7.3, z: 1.0 }],
+    pegs: row(-4.4, 5.6, 6.65, 7.7, 8.75), mats: row(-1.7, 5.55, 7.1, 8.65),
+    photo: arch(.1, .5), starts: [{ x: -5.4, z: 1.9 }, { x: -4.9, z: 2.9 }],
+  },
+  // Two streams make an island, with one bridge on each side.
+  lagoon: {
+    ...same, name: 'Moonlight Lagoon', line: 'Night. Two streams, fireflies.', need: 8, hints: 'none', book: 42, stars: [800, 2000, 3600, 5200], lantern: 6500,
+    paths: [
+      [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], .62], [[-7.2, 2.4], [-6.2, 1.9], [-5.3, 1.4], .5], [[-6.2, 1.9], [-5.9, 0], [-6.2, -1.1], [-8, -1.1], .36],
+      [[-5.7, -1.1], [-5.4, -2.4], [-5.8, -3.4], [-8.4, -3.4], .34], [[-3.4, 1.4], [-2.4, 1.6], [-1.6, .2], [-1.75, -1.55], .42], [[-1.75, -1.5], [0, -1.3], [1.75, -1.55], [3.4, -.5], .46],
+      [[-2.4, 1.8], [-1.6, 3.1], [0, 3.1], [1.6, 3.1], [2.6, 1.8], [3.3, -.2], .4], [[-2.7, 3.95], [0, 3.9], .22], [[1.3, 3.8], [2.5, 3.8], .25], [[10, 3], [11.6, 3], [14, 2.9], .6],
+    ],
+    lamps: [[-3.4, -.6, .8], [3.45, 1.7, .8]], theme: 'night', house: 0, stone: 5.2, deck: { x: 7.15, z: -2.95, hx: 2.1, hz: 2.32 }, walls: [[0, -4.95, 3.45, .5]], water: 'stream',
+    tricks: ['doze', 'wilt', 'fireflies'], fresh: ['wilt', 'fireflies'], every: 30, order: [2, 0, 1],
+    pools: [rock(-1.75), rock(1.75), tub(0, 1.3)],
+    streams: [{ x: -4.35, half: .55, bridges: [{ z: 1.4, half: .8 }] }, { x: 4.35, half: .55, bridges: [{ z: -.4, half: .8 }] }],
+    herbs: typed(-4.5, { lavender: -8.5, mint: -7.2, yuzu: -5.9 }), mortars: row(-1.9, -8.0, -6.4),
+    flowers: typed(4.75, { peony: -2.7, daisy: -1.4, poppy: -.1 }), benches: row(4.6, 1.3, 2.5),
+    tables: [{ x: -5.9, z: 3.7 }, { x: 2.7, z: .6 }, { x: -2.5, z: .3 }],
+    pegs: row(-4.4, 5.65, 6.7, 7.75, 8.8), mats: row(-1.7, 5.7, 7.2, 8.7),
+    photo: arch(7.05, 1.1, .92), starts: [{ x: -6.0, z: 1.7 }, { x: -5.9, z: 2.7 }],
+  },
+  // ---- the city ----
+  // Up on a roof at golden hour. No towels: warm-air dryers do the work, if you come back in time.
+  rooftop: {
+    ...same, city: true, name: 'Sunset Rooftop', line: 'City. Warm-air dryers up high.', need: 3, hints: 'button', book: 61, stars: [900, 2300, 4000, 5700], lantern: 7000,
+    paths: [], lamps: [[-1.35, 1.2, .8], [1.35, -4.75, .95]], theme: 'rooftop', house: 0, stone: 99, deck: { x: 7.35, z: -1.9, hx: 2.2, hz: 1.2 }, walls: [[-2.9, -4.95, 1.6, .5], [3.0, -4.95, 1.6, .5]], water: 'stream',
+    tricks: ['doze', 'dryer'], fresh: ['dryer'],
+    pools: [rock(-2.9), rock(3.0), tub(2.7, 1.2)],
+    streams: [{ x: 0, half: .55, bridges: [{ z: -1.2, half: .8 }, { z: 2.9, half: .8 }] }],
+    herbs: typed(-4.5, { yuzu: -8.4, mint: -7.1, lavender: -5.8 }), mortars: row(-1.9, -7.9, -6.3),
+    flowers: typed(4.75, { daisy: -5.2, peony: -3.9, poppy: -2.6 }), benches: row(4.6, 1.8, 3.0),
+    tables: [{ x: -4.9, z: .5 }, { x: -1.9, z: 1.1 }, { x: 4.9, z: .9 }],
+    pegs: [], mats: row(-1.7, 6.0, 7.4, 8.8),
+    photo: arch(7.2, 1.1), starts: [{ x: -5.7, z: 1.9 }, { x: -5.1, z: 2.9 }],
+  },
+  // A tram line runs straight through the square. It always waits for everyone to be off the track.
+  square: {
+    ...same, city: true, name: 'Tramline Square', line: 'City. Mind the little tram.', need: 7, hints: 'none', book: 77, stars: [800, 1900, 3200, 4600], lantern: 5700,
+    paths: [], lamps: [[-1.0, 1.0, .8], [2.3, -4.75, .95]], theme: 'square', house: -3.0, stone: 99, deck: { x: 7.6, z: -2.95, hx: 1.95, hz: 2.32 }, walls: [[-3.0, -4.95, 1.6, .5], [3.7, -4.95, 1.4, .5]], water: 'tram',
+    tricks: ['doze', 'kettle', 'tram'], fresh: ['tram'], tram: { first: 22, every: 34, bell: 4, pass: 4.6 },
+    pools: [rock(-3.0), rock(3.7), tub(4.3, 1.4)],
+    streams: [{ x: .6, half: .85, bridges: [{ z: -1.0, half: .85 }, { z: 2.9, half: .85 }] }],
+    herbs: typed(-4.5, { mint: -8.4, lavender: -7.1, yuzu: -5.8 }), mortars: row(-1.9, -7.8, -6.2),
+    flowers: typed(4.75, { poppy: 3.2, daisy: 4.5, peony: 5.8 }), benches: row(4.6, 7.2, 8.4),
+    tables: [{ x: -6.5, z: .2 }, { x: 2.5, z: .9 }, { x: 7.0, z: 1.2 }],
+    pegs: row(-4.4, 6.1, 7.05, 8.0, 8.95), mats: row(-1.7, 6.0, 7.45, 8.9),
+    photo: arch(-3.5, .7), starts: [{ x: -6.2, z: 2.0 }, { x: -5.9, z: 3.1 }],
+  },
+  // Everything is made on one side of the canal and used on the other. Two belts run between them.
+  neon: {
+    ...same, city: true, name: 'Neon Lane', line: 'City. One bridge, two belts.', need: 10, hints: 'none', book: 95, stars: [700, 1600, 2600, 3800], lantern: 4800,
+    paths: [], lamps: [[-1.75, 2.1, .8], [8.9, -1.0, .95]], theme: 'neon', house: 4.6, stone: 99, deck: { x: 3.1, z: 4.25, hx: 2.35, hz: .95 }, walls: [[4.6, -4.95, 3.4, .5]], water: 'stream',
+    tricks: ['doze', 'kettle', 'wilt', 'belt'], fresh: ['belt'], belts: [{ x0: -3.5, x1: 1.3, z: -1.0 }, { x0: 1.3, x1: -3.5, z: .55 }],
+    pools: [rock(2.9), rock(6.3), tub(3.5, 1.3)],
+    streams: [{ x: -.5, half: .55, bridges: [{ z: 3.1, half: .85 }] }],
+    herbs: typed(-4.5, { lavender: -4.35, yuzu: -3.05, mint: -1.75 }), mortars: row(-1.9, -7.4, -5.8),
+    flowers: typed(4.75, { peony: -6.4, poppy: -5.1, daisy: -3.8 }), benches: row(4.6, -2.7, -1.6),
+    tables: [{ x: -5.6, z: .8 }, { x: 5.3, z: 2.4 }, { x: 1.4, z: 2.3 }],
+    pegs: row(-4.4, -8.7, -7.75, -6.8, -5.85), mats: row(4.3, 1.7, 3.1, 4.5),
+    photo: arch(7.4, 1.1), starts: [{ x: -6.2, z: 2.3 }, { x: -5.4, z: 3.2 }],
+  },
+};
+export const ORDER = ['springs', 'maple', 'rooftop', 'snow', 'square', 'lagoon', 'neon'];
+export const has = t => LEVEL.tricks.includes(t);
+// LEVEL is the garden everyone is standing in. setLevel swaps its contents in place, then lets other modules rebuild what they derived from it.
+export const LEVEL = {}, hooks = [];
+export function setLevel(id) { for (const k in LEVEL) delete LEVEL[k]; Object.assign(LEVEL, LEVELS[id], { id }); for (const f of hooks) f(); }
+export const onLevel = f => { hooks.push(f); f(); };
+setLevel('springs');
+// Shared colour identity: every scent/flower has a colour AND a distinct shape (colour-blind safe)
+export const SCENT = {
+  lavender: { color: '#a678f0', deep: '#7a4fd0', name: 'Lavender' },
+  mint: { color: '#5fe0a8', deep: '#1fae7a', name: 'Mint' },
+  yuzu: { color: '#ffd23f', deep: '#f0a812', name: 'Yuzu' },
+};
+export const FLOWER = {
+  peony: { color: '#ff7fb0', deep: '#e0407f', name: 'Peony' },
+  daisy: { color: '#ffffff', deep: '#ffd85e', name: 'Daisy' },
+  poppy: { color: '#ff6a3d', deep: '#d83a1c', name: 'Poppy' },
+};
+export const APRON = { host: '#ff7a6b', herbalist: '#5fbf7a', fluffer: '#5aa9f0', runner: '#ffc845' };

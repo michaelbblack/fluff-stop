@@ -1,0 +1,44 @@
+// "What next?": looks at the garden the way the helper does and points at one sensible job, in plain words.
+import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
+import { createBot } from './bot.js';
+import { followersOf, guestById, needOf, SPECIES } from './sim.js';
+const HOLD = 7, IDLE = 5; // seconds a hint stays after the button; seconds without progress before one is offered
+const near = (S, j, f = () => true) => S.guests.filter(f).reduce((a, g) => { const d = Math.hypot(g.x - j.fx, g.z - j.fz); return d < .6 && (!a || d < a[0]) ? [d, g] : a; }, null)?.[1];
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], thing = it => it.kind === 'fizz' ? SCENT[it.type].name.toLowerCase() + ' fizz' : it.kind === 'crown' ? FLOWER[it.type].name.toLowerCase() + ' crown' : it.kind === 'towel' ? it.type + ' towel' : it.kind === 'log' ? 'log' : (SCENT[it.type] || FLOWER[it.type]).name.toLowerCase();
+export function say(S, i, j) {
+  if (!j) return 'Nothing urgent. Have a breather!'; const p = S.players[i], fl = followersOf(S, i), a = j.acts?.[0], g = near(S, j), n = g?.name || 'a guest', at = q => Math.hypot(q.x - j.fx, q.z - j.fz) < .1, names = f => list(fl.filter(f).map(q => q.name));
+  switch (a) {
+    case 'invite': return !g?.soaked ? `Invite ${n} in` : needOf(g) === 'photo' ? `Lead ${n} to the flower arch` : `Lead ${n} to a ${has('dryer') ? 'dryer' : 'mat'}`;
+    case 'pool': { const k = L.pools.findIndex(at), ready = S.pools[k].seats.map(id => guestById(S, id)).filter(q => q?.state === 'ready').map(q => q.name); return fl.length && needOf(fl[0]) === 'soak' && !ready.length ? `Bring ${names(q => needOf(q) === 'soak')} to this pool` : ready.length ? `${list(ready)} ${ready.length > 1 ? 'are' : 'is'} ready to get out` : 'Bring your guest to this pool'; }
+    case 'mat': case 'matSwap': { const q = fl.find(q => needOf(q) === 'dry'); return `Bring ${q?.name || 'your guest'} to a ${has('dryer') ? 'dryer' : 'mat to dry'}`; }
+    case 'wake': return `${n} nodded off. Press A to wake them`; case 'brush': return `Brush ${n} smooth again`; case 'mop': return 'Mop up the spill'; case 'takeLog': return 'Fetch a log for the cool pool'; case 'stoke': return 'Put the log on this pool’s fire'; case 'freshen': return 'Dip the droopy crown in a pool'; case 'takeBelt': return 'Pick this up from the belt'; case 'putBelt': return 'Send this across on the belt';
+    case 'spot': return `Bring ${names(q => needOf(q) === 'photo') || 'your guest'} under the arch`;
+    case 'shutter': return 'Take the photo';
+    case 'takeHerb': { const t = L.herbs.find(at).type, w = S.guests.find(q => q.scent === t && !q.soaked); return `Pick ${SCENT[t].name.toLowerCase()}${w ? ` for ${w.name}’s bath` : ''}`; }
+    case 'takeFlower': { const t = L.flowers.find(at).type, w = S.guests.find(q => q.wantCrown === t && !q.crown); return `Pick a ${FLOWER[t].name.toLowerCase()}${w ? ` for ${w.name}’s crown` : ''}`; }
+    case 'putMortar': return has('kettle') ? `Drop the ${thing(p.item)} in a kettle` : `Press the ${thing(p.item)} in a mortar`; case 'putBench': return `Weave the ${thing(p.item)} at a bench`;
+    case 'work': return L.mortars.some(at) ? 'Finish pressing this' : 'Finish weaving this'; case 'takeMortar': return 'Pick up the finished fizz'; case 'takeBench': return 'Pick up the finished crown';
+    case 'pour': return `Pour the ${thing(p.item)} in here`; case 'crown': return `Crown ${n}`; case 'takePeg': { const w = S.mats.map(id => guestById(S, id)).find(q => q && q.wet > 0 && !SPECIES[q.species].selfDry); return `Get a dry towel${w ? ` for ${w.name}` : ''}`; }
+    case 'putPeg': return 'Hang the damp towel up'; case 'towel': return `Towel ${n} dry`; case 'pet': return `Pet ${n} to win back a heart`;
+    case 'takeTable': { const t = S.tables[L.tables.findIndex(at)]; return t ? `Pick up the ${thing(t)}` : 'Pick this up'; } case 'takeFloor': return 'Pick this up';
+    case 'putTable': return `Put the ${thing(p.item)} on a table`; case 'DROP': return `Put the ${thing(p.item)} down`;
+  }
+  return 'Keep that towel handy. Someone will need it soon';
+}
+export function createHints() {
+  const bots = [createBot(0), createBot(1)], fresh = () => ({ sig: '', idle: 0, left: 0, wait: 0, job: null, tip: null }); let st = [fresh(), fresh()]; const same = (a, b) => a && b && a.fx === b.fx && a.fz === b.fz && a.btn === b.btn;
+  const sig = (S, p) => (p.item ? p.item.kind + p.item.type : '') + followersOf(S, p.i).length + (p.work?.kind || '') + Object.values(p.stats).join();
+  return {
+    reset() { st = [fresh(), fresh()]; }, ask(i) { st[i].left = HOLD; st[i].wait = 0; },
+    // people: which players are people; auto: offer a hint when someone has made no progress for a while
+    update(S, dt, people, auto) {
+      return st.map((s, i) => {
+        if (!people[i]) return null; const p = S.players[i], g = sig(S, p); s.left = Math.max(0, s.left - dt); if (g !== s.sig || p.work) { s.sig = g; s.idle = 0; s.wait = 0; } else s.idle += dt;
+        if (!(s.left > 0 || (auto && s.idle > IDLE)) || p.work || p.dip) { s.job = s.tip = null; return null; }
+        if ((s.wait -= dt) <= 0) { s.wait = .35; const o = st[1 - i], all = bots[i].jobs(S).filter(([, j]) => !(o.tip && same(o.job, j) && j.acts?.[0] !== 'towel')); const keep = all.find(([, j]) => same(j, s.job) && j.acts?.[0] === s.job.acts?.[0]); s.job = keep && keep[0] > all[0][0] - 18 ? keep[1] : all[0]?.[1] || null; // stay with one idea rather than flicker between two
+          const j = s.job; s.tip = { text: say(S, i, j), mark: j?.acts && j.acts[0] !== 'DROP' ? { x: j.fx, z: j.fz, p: i, act: { spot: 'spot', mat: 'mat', matSwap: 'mat', pool: 'pool', pour: 'pour', takeFloor: 'takeFloor' }[j.acts[0]] || 'high', guest: ['invite', 'crown', 'towel', 'pet', 'brush'].includes(j.acts[0]) } : null }; }
+        return s.job || s.left > 0 ? s.tip : null; // only say 'nothing to do' to somebody who asked
+      });
+    },
+  };
+}

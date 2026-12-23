@@ -1,1 +1,86 @@
-# fluff-stop
+# The Fluff Stop
+
+A two-player co-op hot-spring spa. Seven gardens, one HTML file, no internet needed.
+
+## Play
+Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers, then press A on each.
+
+| | Xbox | Keyboard left | Keyboard right |
+|---|---|---|---|
+| Move | Left stick or d-pad | WASD | Arrows |
+| Invite, pick up, put down, work | A | F | J |
+| Towel dry, toss an item | X | G | K |
+| Dash, hop the stream | B | H | L |
+| Call or release guests, high paw | Y | R | I |
+| What next? (hint) | LB | T | O |
+| Pause | Menu | Esc | Enter |
+
+In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (80 seconds).
+
+## The gardens
+Stars open gardens. Your best day in each garden counts, with the regulars or with drop-ins. "Open all gardens" on the garden screen (X) opens them early.
+
+| Garden | Opens at | What changes | Hints |
+|---|---|---|---|
+| Willow Springs | start | guests left in a ready pool doze off: hold X to wake them | offered after 5 seconds without progress, and on the button |
+| Maple Hollow | 2 stars | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
+| Sunset Rooftop | 3 stars | warm-air dryers instead of towels; stay too long and guests go poof (hold X to brush) | on the button |
+| Snowdrop Ridge | 5 stars | frozen river; pools cool down and need logs | none |
+| Tramline Square | 7 stars | kettles; a tram closes the crossings now and then | none |
+| Moonlight Lagoon | 8 stars | two streams, fireflies; crowns droop until dipped in a pool | none |
+| Neon Lane | 10 stars | one bridge, two belts that carry things over; kettles and drooping crowns | none |
+
+Every rule lives in `src/tricks.js` (name, icon, how it works, how to put it right) and is listed per garden in `src/level.js`. The first time a garden has a rule nobody has tried, the game offers a short hands-on lesson (`src/lessons.js`) in that garden. It is always under "How to play" too. The first two days something goes wrong in, a note says how to fix it.
+
+"What next? hints" in the pause menu overrides the hint column. Walk straight into a stream and you fall in: two seconds out, and any towel you hold gets damp.
+
+Nobody walks through anybody (`bump` in `src/sim.js`): a walk is a soft nudge, a dash is a boing that knocks the other player back. Nobody drops anything. Guests hop aside.
+
+The last minute (`lastMinute` in `src/main.js`): a chime, a bigger red clock, a glowing edge, and music a step higher and quicker. The last ten seconds count down.
+
+Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city scenery in `src/city-*.js`, the machines in `src/gadgets.js`. Add `?all` to the address to open every garden.
+
+## Smoothness
+Pause menu, "Smoothness report": every pause longer than a tenth of a second, with how much of it was the game's own code and what had just happened. `src/smooth.js` keeps it, and lowers the sharpness in menus (or mid-day only if the game is crawling). `warm()` in `src/main.js` draws one of everything before play; `tools/late-shaders.mjs` checks that nothing is left to prepare mid-day.
+
+## The staff
+Everyone brings a small gift on top of any apron.
+- **Bee**: huge paws grind herbs, dry and brush 60% faster. Always upset.
+- **PJ**: pets twice as fast, and one pet cheers up every guest nearby.
+- **Kiko**: leaping the stream gives him 4.5 seconds of zoomies (faster on his feet and at work).
+- **Marmalade** (orange tabby): towels hung up dry three times as fast.
+- **Ranger** (German shepherd): photos score 20 extra for every guest.
+- **Patches** (calico cat): crowns win back a heart and score 20 extra.
+- **Juniper** (Siamese cat): guests nearby stay patient four times as long.
+- **Sunny** (golden pup): tosses fly much further, and every catch brings the zoomies.
+- **Crumpet** (corgi): guests trot along half as fast again.
+- **Koda** (husky): dashes come back twice as fast.
+- **Cocoa** (chocolate lab): guests led to a pool keep their glow twice as long.
+
+## Practice
+`src/practice.js` is a coach, not a script. Each tick it reads the garden and works out the next useful step, so mistakes, early steps, a partner leaving or a helper standing in cannot break it. Seven parts: walk, one full visit, stream hop, toss, high paw (two players only), petting, two guests at once. No clock, nothing is scored or saved.
+Tests: `tools/practice.mjs [n] [seed]` (rules only, hundreds of lessons with random presses and partners leaving), `tools/lesson.mjs duo|solo|edge [shots]` (the built game on emulated pads).
+
+## Pace
+Guests arrive as fast as you can look after them: about three at first, with room for more as guests go home happy. The numbers are `PACE` in `src/sim.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
+
+The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`; their gifts are `TRAITS` and `GIFT` in `src/sim.js`.
+
+## Change it
+`npm install`, then `npm run build` writes the whole game to `dist/fluff-stop.html`. `npm test` runs every test that needs no browser, and GitHub runs it on each push. Rules and scoring are in `src/sim.js`, the layout is in `src/level.js`.
+
+## Check it
+`tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.
+
+`tools/bumps.mjs [garden]` tests collisions, `tools/tryouts.mjs [garden]` plays the garden lessons with clumsy pupils, `tools/tryout-live.mjs <garden>` does it in the real game, `tools/game.mjs tools/late-shaders.mjs 'manual&quality=1&nodemo&all&garden=neon' 240x135` looks for mid-day shader work.
+
+`tools/helper.mjs [garden|all] [days] [verbose]` plays the computer helper beside people who idle, hesitate, wander, hoard or mash buttons. It must never stand about for 8 seconds.
+
+## Buttons
+A does every job: pick up, put down, grind, dry, wake, brush, mop, invite. X is only petting and tossing, and if X is pressed where only a job makes sense, it does the job (`ASIDE` and `missed` in `src/sim.js`).
+
+## Helper
+`HELPER` in `src/bot.js`: easy (default), steady, keen. `think` is hesitation after each action, `grace` how long mishaps and finished jobs are left for the player, `walk` the walking speed. Set in the pause menu. `LEVEL=keen node tools/helper.mjs` tests one.
+
+## Gifts
+Strengths are in `GIFT` (`src/sim.js`). `gave()` announces and counts each use; `showGift` and `auras` in `src/main.js` draw it.

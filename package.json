@@ -1,0 +1,22 @@
+{
+  "name": "fluff-stop",
+  "version": "1.0.0",
+  "description": "A cosy two-player co-op hot-spring spa, playable offline in the browser.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/mochiy-pop-one": "^5.3.1",
+    "@fontsource/zen-maru-gothic": "^5.3.2",
+    "three": "^0.188.0"
+  },
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
