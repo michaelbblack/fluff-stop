@@ -5,20 +5,20 @@ export const TRICKS = {
     icon: 'zzz',
     name: 'Sleepyheads',
     text: 'Guests left in a warm pool too long doze off.',
-    late: 'Press A beside the pool to wake them gently.',
+    late: 'Hold A beside the pool to wake them gently.',
   },
   kettle: {
     icon: 'kettle',
     name: 'Kettles',
     text: 'Drop a herb in and walk away. The kettle brews by itself.',
-    late: 'Forget it and it boils over. Press A to mop up.',
+    late: 'Forget it and it boils over. Hold A to mop up.',
   },
   leaves: { icon: 'leaf', name: 'Leaf piles', text: 'Run through a leaf pile for a burst of zoomies.' },
   dryer: {
     icon: 'dryer',
     name: 'Warm-air dryers',
     text: 'No towels here. Seat a guest on a dryer and it does the rest.',
-    late: 'Stay too long and they go poof! Press A to brush them smooth.',
+    late: 'Stay too long and they go poof! Hold A to brush them smooth.',
   },
   ice: { icon: 'snow', name: 'Frozen river', text: 'Cross the ice anywhere. It is slippery, so start stopping early.' },
   stove: {

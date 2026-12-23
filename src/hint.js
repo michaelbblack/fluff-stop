@@ -54,7 +54,7 @@ export function say(S, i, j) {
       return `Bring ${q?.name || 'your guest'} to a ${has('dryer') ? 'dryer' : 'mat to dry'}`;
     }
     case 'wake':
-      return `${n} nodded off. Press A to wake them`;
+      return `${n} nodded off. Hold A to wake them`;
     case 'brush':
       return `Brush ${n} smooth again`;
     case 'mop':

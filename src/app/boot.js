@@ -6,7 +6,7 @@ import { createExtras } from '../extras.js';
 import { createFx } from '../fx.js';
 import { LEVEL as L, LEVELS, setLevel } from '../level.js';
 import { createProps } from '../props.js';
-import { load } from '../saves.js';
+import { carryOver, load } from '../saves.js';
 import { clearLine, findPath, guestById, needOf } from '../sim.js';
 import { cam, frameShots, look } from './camera.js';
 import { $, Q, R, audio, camera, game, hints, inp, quality, scene, settings, ui } from './context.js';
@@ -24,6 +24,7 @@ async function boot() {
     };
   audio.setMusic(settings.music);
   audio.setSfx(settings.sfx);
+  carryOver();
   await say('Warming the springs');
   {
     const g = Q.get('garden') || load('garden', 'springs');

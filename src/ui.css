@@ -1905,3 +1905,158 @@ kbd {
 .saves .say.bad {
   color: #c03a2b;
 }
+
+/* the ring over the job in hand */
+.dial {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+}
+.dial .face {
+  position: absolute;
+  left: -4em;
+  top: -6.6em;
+  width: 8em;
+  height: 8em;
+  filter: drop-shadow(0 0.35em 0.5em rgba(70, 30, 50, 0.4));
+}
+.dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dial .face > svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.dial circle {
+  fill: none;
+  stroke-width: 12;
+}
+.dial .bk {
+  fill: #fff8ec;
+  stroke: rgba(74, 44, 34, 0.28);
+}
+.dial .fg {
+  stroke: var(--pc);
+  stroke-linecap: round;
+}
+.dial .in {
+  position: absolute;
+  inset: 1.35em;
+  border-radius: 50%;
+  padding: 0.9em;
+}
+.dial b {
+  position: absolute;
+  top: 1.25em;
+  transform: translateX(-50%);
+  font: 400 1.15em 'Mochiy Pop One';
+  color: #fff;
+  background: var(--pc);
+  border-radius: 1em;
+  padding: 0.1em 0.75em 0.22em;
+  white-space: nowrap;
+}
+.dial.mate {
+  font-size: 0.62em;
+}
+.dial.halt {
+  opacity: 0.75;
+}
+.dial.halt .fg {
+  stroke: #a08f86;
+}
+.dial.halt b {
+  background: #85736b;
+}
+.dial.done .fg {
+  stroke: #5fbf7a;
+}
+.dial.done b {
+  background: #3f9d5c;
+}
+.dial.done .face {
+  animation: dialdone 0.55s ease-out forwards;
+}
+@keyframes dialdone {
+  30% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+.prompt i {
+  font: 400 0.82em 'Mochiy Pop One';
+  color: #fff;
+  background: var(--pc);
+  border-radius: 1em;
+  padding: 0.08em 0.6em 0.2em;
+  margin-left: 0.25em;
+}
+.prompt div.busy.tug {
+  animation: tug 0.18s linear infinite alternate;
+}
+@keyframes tug {
+  from {
+    transform: translateX(-0.14em);
+  }
+  to {
+    transform: translateX(0.14em);
+  }
+}
+.float .think {
+  font: 700 0.62em 'Zen Maru Gothic';
+  color: #4a2c22;
+  text-shadow: none;
+  background: #fff8ec;
+  border-radius: 1.2em;
+  padding: 0.2em 0.8em 0.3em;
+  box-shadow: 0 0.2em 0.5em rgba(70, 30, 50, 0.35);
+}
+.row p.pro,
+.row p.con,
+.row p.tip {
+  min-height: 0;
+  padding-left: 1.4em;
+  position: relative;
+}
+.row p.pro::before,
+.row p.con::before,
+.row p.tip::before {
+  position: absolute;
+  left: 0;
+  font-weight: 900;
+}
+.row p.pro::before {
+  content: '+';
+  color: #3f9d5c;
+}
+.row p.con::before {
+  content: '–';
+  color: #d0604a;
+}
+.row p.tip {
+  color: var(--soft);
+  font-weight: 700;
+}
+.row p.tip::before {
+  content: '›';
+}
+/* a long menu sits closer together, so it all fits on the screen */
+.menu:has(.o:nth-of-type(13)) {
+  padding: 1em 1.6em;
+}
+.menu:has(.o:nth-of-type(13)) .o {
+  padding: 0.3em 1em;
+}
+.menu:has(.o:nth-of-type(13)) h2 {
+  margin-bottom: 0.2em;
+}

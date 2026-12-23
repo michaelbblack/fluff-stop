@@ -143,6 +143,7 @@ export function stepDemo(dt) {
     for (const e of game.day.events) handle(e);
     game.day.events.length = 0;
   }
+  ui.demoing.fast = d.fast;
   for (let i = 0; i < 2; i++) ui.demoing.show[i] = d.fast ? null : d.cue[i];
 }
 export function demoCam(dt) {

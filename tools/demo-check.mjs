@@ -1,4 +1,5 @@
 // plays the how-to-play demo without graphics: every scripted press must land, every step must finish, and seeking must agree
+import { LEVEL } from '../src/level.js';
 import { createDemo, BEATS } from '../src/demo.js';
 let f = 0;
 const ok = (n, v) => {
@@ -35,7 +36,7 @@ ok('no missed presses ' + [...lost], !lost.size);
 ok('reaches the end', D.done);
 ok('left while glowing', perfect === true);
 ok('one visit scores in full', D.pip >= 240);
-ok('fast day earns four stars', D.dayScore >= 5200);
+ok('fast day earns four stars', D.dayScore >= LEVEL.stars[3]);
 ok('under 100 s', n < 6000);
 for (const e of ['1invite', '2pressDone', '2pour', '3splash', '4weaveDone', '6floof', '7crown', '8photo'])
   ok('shows ' + e, evs[e]);

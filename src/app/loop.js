@@ -11,6 +11,7 @@ import { bestKey, newDay, total } from './days.js';
 import { stepDemo } from './demo-screen.js';
 import { people, setRoles } from './draw.js';
 import { auras, handle, hap } from './effects.js';
+import { strokes } from './feel.js';
 import { go } from './flow.js';
 import { gone, isDead, menus } from './menus.js';
 import { holdOff, openPause } from './pause.js';
@@ -26,6 +27,7 @@ export function tick() {
     game.prac.people = people();
     game.prac.before();
   }
+  game.day.tapWork = settings.work === 'tap';
   step(
     game.day,
     [0, 1].map(i => (game.bots[i] ? game.bots[i](game.day) : latch[i])),
@@ -226,13 +228,7 @@ export function update(dt, devs) {
           : null,
     );
   }
-  const w = k =>
-    (game.mode === 'play' || (game.mode === 'demo' && !game.demo.d.fast)) &&
-    game.day.players.some(p => p.work?.kind === k);
-  audio.loop('press', w('press'));
-  audio.loop('weave', w('weave'));
-  audio.loop('towel', w('towel') || w('mop'));
-  audio.loop('brush', w('brush'));
+  if (game.mode === 'play' || (game.mode === 'demo' && !game.demo.d.fast)) strokes(dt);
   audio.loop('water', game.mode !== 'load');
   audio.loop('birds', sky < 0.75 && L.theme !== 'winter');
   audio.loop('crickets', sky > 0.8 && L.theme !== 'winter');

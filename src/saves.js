@@ -1,5 +1,5 @@
 // Moving best scores between browsers and devices, as a file or as text to paste.
-import { ORDER } from './level.js';
+import { LEVELS, ORDER } from './level.js';
 import { ROLES } from './sim.js';
 import { TRICKS } from './tricks.js';
 
@@ -8,8 +8,8 @@ const GAME = 'fluff-stop',
   MODES = ['regulars', 'dropins'],
   TOP_SCORE = 99999;
 
-/** Where the best day in a garden is kept. The 2 marks scores from after guests began arriving at your own pace. */
-export const bestKey = (garden, mode) => `best2.${garden === 'springs' ? '' : garden + '.'}${mode}`;
+/** Where the best day in a garden is kept. The 3 marks scores from after jobs began to be held and take longer. */
+export const bestKey = (garden, mode) => `best3.${garden === 'springs' ? '' : garden + '.'}${mode}`;
 
 export function load(key, fallback) {
   try {
@@ -30,6 +30,36 @@ export function save(key, value) {
 }
 
 const bestKeys = () => ORDER.flatMap(garden => MODES.map(mode => bestKey(garden, mode)));
+// Scores from before that change can't be compared, but whatever they opened stays open.
+const OLD_STARS = {
+  springs: [800, 2000, 3600, 5200],
+  maple: [800, 1900, 3200, 4600],
+  snow: [800, 1900, 3200, 4600],
+  lagoon: [800, 2000, 3600, 5200],
+  rooftop: [900, 2300, 4000, 5700],
+  square: [800, 1900, 3200, 4600],
+  neon: [700, 1600, 2600, 3800],
+};
+const oldKey = (garden, mode) => bestKey(garden, mode).replace('best3', 'best2');
+/** The gardens a set of old bests had opened. read(key) gives the run saved under that key. */
+function doorsFrom(read) {
+  let stars = 0,
+    any = false;
+  for (const garden of ORDER) {
+    const best = Math.max(0, ...MODES.map(mode => read(oldKey(garden, mode))?.score).filter(isScore));
+    any ||= best > 0;
+    stars += OLD_STARS[garden].filter(s => best >= s).length;
+  }
+  return any ? ORDER.filter(id => LEVELS[id].need > 0 && LEVELS[id].need <= stars) : [];
+}
+function openDoors(ids) {
+  const was = load('doors', []),
+    now = [...new Set([...was, ...ids])];
+  if (now.length > was.length) save('doors', now);
+  return now.length - was.length;
+}
+/** Run once as the game starts. */
+export const carryOver = () => openDoors(doorsFrom(key => load(key, null)));
 const isScore = n => Number.isInteger(n) && n > 0 && n <= TOP_SCORE;
 const isSplit = s => Array.isArray(s) && s.length === 2 && s.every(Number.isFinite);
 
@@ -47,7 +77,7 @@ export function exportSaves() {
     const run = cleanBest(load(key, null));
     if (run) best[key] = run;
   }
-  return JSON.stringify({ game: GAME, version: 1, best, learnt: load('learnt', []) });
+  return JSON.stringify({ game: GAME, version: 1, best, learnt: load('learnt', []), doors: load('doors', []) });
 }
 
 /** Merges saved scores into this browser. A better score already here always stays. Throws an Error the player can read. */
@@ -74,7 +104,10 @@ export function importSaves(text) {
     ? data.learnt.filter(k => typeof k === 'string' && Object.hasOwn(TRICKS, k))
     : [];
   if (learnt.length) save('learnt', [...new Set([...load('learnt', []), ...learnt])]);
-  return { found, improved };
+  const theirs = Array.isArray(data.doors) ? data.doors.filter(id => ORDER.includes(id)) : [],
+    doors = openDoors([...theirs, ...doorsFrom(key => data.best?.[key])]),
+    old = Object.keys(data.best || {}).some(key => key.startsWith('best2.'));
+  return { found, improved, doors, old };
 }
 
 const HTML = `<div class="scrim"></div><div class="menu paper pop saves"><h2>Move your scores</h2>
@@ -104,10 +137,12 @@ export function openSaves(root, onClose) {
   };
   const bringIn = text => {
     try {
-      const { found, improved } = importSaves(text);
+      const { found, improved, doors, old } = importSaves(text);
       say(
         !found
-          ? 'There are no scores in that save yet.'
+          ? old || doors
+            ? 'Those scores are from before jobs took longer, so they don’t count now. The gardens they opened are open here.'
+            : 'There are no scores in that save yet.'
           : improved
             ? `Done! ${improved} best ${improved === 1 ? 'score' : 'scores'} added.`
             : 'Your scores here are already as good or better.',

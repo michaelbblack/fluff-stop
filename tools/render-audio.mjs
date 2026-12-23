@@ -51,7 +51,7 @@ await page.evaluate(() => {
   window.render = async (job, sec, wantPcm) => {
     const ctx = new OfflineAudioContext(2, Math.ceil(sec * SR), SR),
       a = A.createAudio(ctx);
-    a.loop('towel', true);
+    a.play('do_towel');
     a.play('pet'); // before resume: must be no-ops
     if (job.scene) a.setScene(job.scene);
     a.setTime(job.t || 0);

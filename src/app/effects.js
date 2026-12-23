@@ -4,13 +4,14 @@ import { FLOWER, LEVEL as L, SCENT } from '../level.js';
 import { load, save } from '../saves.js';
 import { GIFT } from '../sim.js';
 import { TRICKS } from '../tricks.js';
-import { audio, clamp, game, inp, ui } from './context.js';
+import { audio, clamp, game, inp, settings, ui } from './context.js';
 import { callOf } from './draw.js';
 import { smoother } from './loop.js';
 /* ---------- events -> sound, sparkle, UI ---------- */
 export const pan = x => clamp(x / 10, -0.7, 0.7),
   hap = (i, a, b, ms) => {
-    if (game.slots[i] && game.slots[i] !== 'helper') game.mode !== 'demo' && inp.rumble(game.slots[i], a, b, ms);
+    if (game.slots[i] && game.slots[i] !== 'helper')
+      game.mode !== 'demo' && settings.rumble && inp.rumble(game.slots[i], a, b, ms);
   };
 const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'dryer', cool: 'stove', wilt: 'wilt' };
 function explain(k, text) {
@@ -22,33 +23,40 @@ function explain(k, text) {
   ui.callout(TRICKS[k].icon, TRICKS[k].name, text, 6);
 } // the first two days it happens, say what to do about it
 // Every gift says what it just did, in gold, where it happened. The sparkle comes every time, the words at most every few seconds.
+const saved = e => `${Math.round(game.day.players[e.p].gift.sec)}s saved so far`;
 const SAYS = {
-  bee: ['Big paws!', () => 'Done in no time'],
-  pj: ['Sweetheart!', e => (e.hearts ? `+${e.hearts} heart${e.hearts > 1 ? 's' : ''} nearby` : 'Twice as quick')],
-  kiko: ['Zoomies!', () => 'Faster paws for a bit'],
-  sunny: ['Good catch!', () => 'Faster paws for a bit'],
-  marmalade: ['Sun-warmed!', () => 'Dries 3 times as fast'],
-  patches: ['Work of art!', e => `+${e.pts}${e.hearts ? ' and a heart' : ''}`],
+  bee: ['Big paws!', saved],
+  pj: [
+    'Sweetheart!',
+    e =>
+      [e.pts ? `+${e.pts}` : '', e.hearts ? `${e.hearts} heart${e.hearts > 1 ? 's' : ''} nearby` : '']
+        .filter(Boolean)
+        .join(' and ') || 'So loved',
+  ],
+  kiko: ['Zoomies!', () => 'Go, go, go! 7 seconds'],
+  sunny: ['Good catch!', () => 'Zoomies for both'],
+  marmalade: ['Sunny spot!', e => (e.sec ? saved(e) : 'Drying all by themselves')],
+  patches: ['Work of art!', e => (e.pts ? `+${e.pts}${e.hearts ? ' and a heart' : ''}` : saved(e))],
   juniper: ['So calm…', () => 'Patient while Juniper is near'],
   crumpet: ['Heel!', () => 'Trotting faster'],
   ranger: ['Everyone in!', e => `+${e.pts} from Ranger`],
   koda: ['', null],
-  cocoa: ['Deep glow!', () => 'Lasts twice as long'],
+  cocoa: ['Water dog!', e => (e.swim ? 'Straight across' : 'Glow lasts twice as long')],
 };
-const TINT = {
-    bee: '#ffc845',
-    pj: '#ff8fb8',
-    kiko: '#ffd45e',
-    sunny: '#ffd45e',
-    marmalade: '#ffa64d',
-    patches: '#ff9cc2',
-    juniper: '#b9a3ff',
-    crumpet: '#ffb35c',
-    ranger: '#ffe27a',
-    koda: '#9fe3ff',
-    cocoa: '#ffcf70',
-  },
-  said = [0, 0];
+export const TINT = {
+  bee: '#ffc845',
+  pj: '#ff8fb8',
+  kiko: '#ffd45e',
+  sunny: '#ffd45e',
+  marmalade: '#ffa64d',
+  patches: '#ff9cc2',
+  juniper: '#b9a3ff',
+  crumpet: '#ffb35c',
+  ranger: '#ffe27a',
+  koda: '#9fe3ff',
+  cocoa: '#ffcf70',
+};
+const said = [0, 0];
 function showGift(e, y) {
   const c = TINT[e.trait];
   game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c });
@@ -70,7 +78,7 @@ export function auras(dt) {
       y = groundY(p.x, p.z),
       n = (game.day.tick / 10) | 0;
     if (p.buff > 0 && p.speed > 0.5) game.fx.burst('trail', p.x, y, p.z, { color: c || '#ffd45e' });
-    if (p.trait === 'bee' && p.work && ['press', 'towel', 'brush', 'mop'].includes(p.work.kind))
+    if (p.trait === 'bee' && p.work && !['pet', 'wake'].includes(p.work.kind))
       game.fx.burst('trail', p.work.x, y + 0.5, p.work.z, { color: c });
     if (p.trait === 'juniper' && n % 9 < 1)
       game.fx.burst('wave', p.x, y, p.z, { r: GIFT.calmReach, color: c, life: 1.6, a: 0.4 });
@@ -82,6 +90,9 @@ export function auras(dt) {
           game.fx.burst('trail', g.x, groundY(g.x, g.z), g.z, { color: c });
     if (p.trait === 'pj' && p.work?.kind === 'pet') game.fx.burst('hearts', p.work.x, y + 0.9, p.work.z, { count: 1 });
   });
+  for (const g of game.day.guests)
+    if (g.sunny && g.state === 'mat' && g.wet > 0 && Math.random() < dt * 4)
+      game.fx.burst('sparkle', g.x, 1, g.z, { count: 1, color: TINT.marmalade });
   game.day.pegs.forEach((m, k) => {
     if (m.fast && m.state === 'damp' && Math.random() < dt * 5)
       game.fx.burst('puff', L.pegs[k].x, 1, L.pegs[k].z + 0.2, { color: TINT.marmalade, size: 0.22 });
@@ -160,7 +171,7 @@ export function handle(e) {
       play('voice_' + e.species, { gain: 0.7 });
       game.fx.burst('floof', e.x, 0.6, e.z);
       ui.float(e.x, 2.15, e.z, 'Floof!');
-      game.day.players.forEach((p, i) => p.stats && Math.hypot(p.x - e.x, p.z - e.z) < 1.6 && hap(i, 0.15, 0.4, 130));
+      game.day.players.forEach((p, i) => p.stats && Math.hypot(p.x - e.x, p.z - e.z) < 1.6 && hap(i, 0.4, 0.6, 180));
       break;
     case 'pickup':
       play('pickup');
@@ -169,15 +180,22 @@ export function handle(e) {
     case 'place':
       play('place');
       break;
+    case 'pause':
+      ui.paused(e.p);
+      if (game.slots[e.p] === 'helper') break;
+      play('ui_back', { gain: 0.4 });
+      if (e.early && (game.told.hold = (game.told.hold || 0) + 1) < 5)
+        ui.float(e.x, 0, e.z + 0.5, '<span class="think">Hold the button down</span>', '', 1.6);
+      break;
     case 'pressDone':
       play('press_done');
       game.fx.burst('sparkle', e.x, 1, e.z);
-      hap(e.p, 0, 0.3, 60);
+      hap(e.p, 0.4, 0.6, 170);
       break;
     case 'weaveDone':
       play('weave_done');
       game.fx.burst('petals', e.x, 1, e.z, { color: FLOWER[e.item].color });
-      hap(e.p, 0, 0.3, 60);
+      hap(e.p, 0.4, 0.6, 170);
       break;
     case 'crown':
       play('crown');
@@ -204,7 +222,7 @@ export function handle(e) {
       play('splash', { gain: 1.1 });
       for (let k = 0; k < 3; k++) game.fx.burst('splash', e.x + (k - 1) * 0.25, 0.1, e.z);
       game.fx.burst('bubbles', e.x, 0.1, e.z);
-      ui.float(e.x, 1.9, e.z, 'Splash!', '', 1.3);
+      if (!game.day.players[e.p].dip?.swim) ui.float(e.x, 1.9, e.z, 'Splash!', '', 1.3);
       hap(e.p, 0.35, 0.4, 180);
       break;
     case 'dipOut':

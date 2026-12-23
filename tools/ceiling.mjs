@@ -1,7 +1,8 @@
-import { createSim, step } from '../src/sim.js';
+import { TRAITS, createSim, step } from '../src/sim.js';
 import { setLevel } from '../src/level.js';
 setLevel(process.argv[4] || 'springs');
 import { createBot } from '../src/bot.js';
+const T = Object.keys(TRAITS);
 const R = ['host', 'herbalist', 'fluffer', 'runner'],
   A = [
     'putMortar',
@@ -44,7 +45,7 @@ const mk = () => {
     return o;
   };
 const run = g => {
-  const S = createSim({ roles: g.roles });
+  const S = createSim({ roles: g.roles, traits: g.traits });
   const b = [createBot(0, { slack: 2, w: g.w[0] }), createBot(1, { slack: 2, w: g.w[1] })];
   while (!S.over) {
     step(S, [b[0](S), b[1](S)]);
@@ -52,8 +53,8 @@ const run = g => {
   }
   return S;
 };
-let pop = Array.from({ length: 70 }, (_, i) => {
-  const g = { roles: [R[i % 4], R[(i >> 2) % 4]], w: [mk(), mk()] };
+let pop = Array.from({ length: 48 }, (_, i) => {
+  const g = { roles: [R[i % 4], R[(i >> 2) % 4]], traits: [T[i % 11], T[(i * 4 + 1) % 11]], w: [mk(), mk()] };
   g.S = run(g);
   return g;
 });
@@ -62,7 +63,11 @@ while (Date.now() < end) {
   pop.sort((a, b) => b.S.score - a.S.score);
   pop.length = 24;
   const p = pop[Math.floor(r() * r() * 24)];
-  const g = { roles: r() < 0.1 ? [R[(r() * 4) | 0], R[(r() * 4) | 0]] : p.roles, w: p.w.map(mut) };
+  const g = {
+    roles: r() < 0.1 ? [R[(r() * 4) | 0], R[(r() * 4) | 0]] : p.roles,
+    traits: r() < 0.15 ? [T[(r() * 11) | 0], T[(r() * 11) | 0]] : p.traits,
+    w: p.w.map(mut),
+  };
   g.S = run(g);
   pop.push(g);
 }
@@ -70,6 +75,7 @@ pop.sort((a, b) => b.S.score - a.S.score);
 for (const g of pop.slice(0, 4))
   console.log(
     g.roles.join('+'),
+    g.traits.join('+'),
     g.S.score,
     g.S.served.length,
     g.S.photos.map(p => p.n).join(''),

@@ -10,7 +10,7 @@ export const parade = (S, i) => {
   for (const g of S.guests) if ((g.state === 'follow' || g.state === 'out') && g.leader === i) n++;
   return n;
 };
-export const cap = p => (p.role === 'host' ? 3 : RULES.cap);
+export const cap = p => (p.role === 'host' ? 3 : RULES.cap) + (p.trait === 'crumpet' ? 1 : 0);
 export const followersOf = (S, i) =>
   S.guests.filter(g => g.state === 'follow' && g.leader === i).sort((a, b) => a.order - b.order);
 // what this guest needs next: 'soak' | 'dry' | 'crown' | 'photo'
@@ -93,6 +93,8 @@ export function follow(S, p, g) {
   if (p.trait === 'crumpet') gave(S, p, g);
   return true;
 }
+const soother = (S, g) =>
+  S.players.find(p => p.trait === 'juniper' && Math.hypot(p.x - g.x, p.z - g.z) < GIFT.calmReach);
 export const say = (g, e) => {
   g.emote = e;
   g.emoteT = 1.6;
@@ -113,7 +115,7 @@ export function stepGuest(S, g) {
   }
   const patient = () => {
     if (g.petT > 0) return;
-    const calm = S.players.find(p => p.trait === 'juniper' && Math.hypot(p.x - g.x, p.z - g.z) < GIFT.calmReach);
+    const calm = soother(S, g);
     g.mood += DT * (calm ? GIFT.calm : 1);
     if (calm) {
       if (!g.calm || !calm.gift) gave(S, calm, g);
@@ -269,7 +271,13 @@ export function stepGuest(S, g) {
           g.glow = 0;
           ev(S, 'glowEnd', g);
         }
-      } else if (!g.zen && !g.asleep && has('doze') && (g.late = (g.late || 0) + DT) > RULES.doze) {
+      } else if (
+        !g.zen &&
+        !g.asleep &&
+        has('doze') &&
+        !(g.soothed = soother(S, g)) &&
+        (g.late = (g.late || 0) + DT) > RULES.doze
+      ) {
         g.asleep = true;
         S.late.doze++;
         ev(S, 'nodOff', g, { g: g.id });
@@ -316,6 +324,15 @@ export function stepGuest(S, g) {
           g.log.dry0 ??= S.time;
           if (g.dryP >= 1) finishDry(S, g);
         } else {
+          if (g.sunny) {
+            // Marmalade's spot in the sun: slower than a towel, but it needs nobody
+            g.dryP += (DT * GIFT.sun) / sp.dry;
+            g.log.dry0 ??= S.time;
+            if (g.dryP >= 1) {
+              finishDry(S, g);
+              break;
+            }
+          }
           if (!g.dryBy) patient();
         }
       } else {

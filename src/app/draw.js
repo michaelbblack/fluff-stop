@@ -90,6 +90,10 @@ export function drawPause() {
   }
   const dead = [0, 1].find(isDead);
   if (dead !== undefined) game.menu.items.push([`Let a helper stand in for Player ${dead + 1}`]);
+  game.menu.items.push(
+    ['Working', settings.work === 'tap' ? 'One press' : 'Hold the button'],
+    ['Rumble', on(settings.rumble)],
+  );
   if (game.slots.includes('helper') && !game.prac) game.menu.items.push(['Helper', HL[settings.helper]]);
   game.menu.dev ||= firstDev();
   game.menu.title = game.menu.why || 'Tea break';

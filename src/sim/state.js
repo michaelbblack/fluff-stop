@@ -51,6 +51,7 @@ export function createSim({
       cheer: 0,
       xLock: 0,
       workFree: false,
+      strain: 0,
       leap: null,
       ytarget: null,
       lean: 0,
@@ -81,6 +82,7 @@ export function createSim({
     hipawCd: 0,
     use: { pool: 0, mat: 0 },
     level: L.id,
+    tapWork: false, // one press starts a job and it carries on by itself, for paws that tire of holding
     piles: (L.piles || []).map(() => 1),
     fly: -1,
     dips: 0,

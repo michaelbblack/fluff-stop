@@ -19,13 +19,13 @@ export const BEATS = [
   },
   {
     t: 'Make their bath',
-    p: 'Pick the herb in the bubble {a}, crush it in the bowl {a}, then pour it in a pool {a}.',
+    p: 'Pick the herb in the bubble {a}, hold {a} to crush it in the bowl, then pour it in a pool {a}.',
     hud: '',
   },
   { t: 'Into the pool', p: 'Walk your guest to that pool and press {a}. The scent has to match.', hud: '' },
   {
     t: 'Make a crown while they soak',
-    p: 'Their card lists everything they want. Pick that flower {a}, then weave it at the bench {a}.',
+    p: 'Their card lists everything they want. Pick that flower {a}, then hold {a} at the bench to weave it.',
     hud: 'cards',
   },
   {
@@ -35,7 +35,7 @@ export const BEATS = [
   },
   {
     t: 'Towel dry',
-    p: 'Sit them on a mat {a}. Take a towel from the line {a}, then press {a} to dry them.',
+    p: 'Sit them on a mat {a}. Take a towel from the line {a}, then hold {a} to dry them.',
     hud: 'cards',
   },
   { t: 'Crown on', p: 'Bring the crown over and press {a}. Now they are ready for their photo.', hud: 'cards' },
@@ -337,6 +337,12 @@ export function createDemo() {
     }
     main.next();
     D.each?.();
+    if (!bots)
+      D.S.players.forEach((p, i) => {
+        if (!p.work) return;
+        io[i].a = true;
+        D.press[i] = 0.1;
+      }); // jobs are held, not tapped
     before();
     if (!D.S.over) bots ? run() : step(D.S, io);
   };

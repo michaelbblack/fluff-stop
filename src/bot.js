@@ -1,6 +1,18 @@
 // A sensible (not superhuman) pair of helpers. Used for automated testing, star tuning and the title-screen demo.
 import { LEVEL as L, has as rule } from './level.js';
-import { around, findPath, clearLine, followersOf, guestById, needOf, poolAccepts, SPECIES, RULES, DT } from './sim.js';
+import {
+  around,
+  cap,
+  findPath,
+  clearLine,
+  followersOf,
+  guestById,
+  needOf,
+  poolAccepts,
+  SPECIES,
+  RULES,
+  DT,
+} from './sim.js';
 // The stand-in for a missing player. An easy-going one takes its time and leaves things that went wrong, or are nearly done, for you to notice first.
 export const HELPER = {
   easy: { think: 1.2, grace: 10, walk: 0.84 },
@@ -263,7 +275,7 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
       if (fl.some(g => needOf(g) === 'photo'))
         L.photo.spots.forEach((m, k) => S.photo.spots[k] === null && add(90, J(m.x, m.z + 0.5, 'a', ['spot'], 0.4, m)));
     }
-    const cp = (p.role === 'host' ? 3 : 2) - fl.length;
+    const cp = cap(p) - fl.length;
     if (cp > 0) {
       S.pools.forEach((P, k) => {
         const n = P.seats.filter(id => {
@@ -383,6 +395,7 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
     }
     if (p.work) {
       still = 0;
+      out.a = true; // keep holding
       return out;
     }
     if (dodge > 0) {

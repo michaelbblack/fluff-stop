@@ -15,6 +15,7 @@ export function student(i, think, r) {
       p = S.players[i],
       I = { mx: 0, mz: 0 };
     tick++;
+    if (p.work) I.a = 1; // hold until it is done
     if (p.work || !C.now) return I;
     if (wait > 0) {
       wait--;

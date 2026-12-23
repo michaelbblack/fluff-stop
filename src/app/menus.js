@@ -295,7 +295,11 @@ export function menus(devs) {
         audio.play('ui_move');
         drawPause();
       }
-      if (lr && ((game.menu.sel > 3 && game.menu.sel < 10) || game.menu.items[game.menu.sel][0] === 'Helper'))
+      if (
+        lr &&
+        ((game.menu.sel > 3 && game.menu.sel < 10) ||
+          ['Helper', 'Working', 'Rumble'].includes(game.menu.items[game.menu.sel][0]))
+      )
         pauseAct(d, lr);
       if (H.a || H.ok) {
         audio.play('ui_ok');

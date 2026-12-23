@@ -33,6 +33,8 @@ export const settings = {
   tips: 'garden',
   quality: 'auto',
   helper: 'easy',
+  work: 'hold',
+  rumble: true,
   ...load('settings', {}),
 };
 export const quality = Q.has('quality')

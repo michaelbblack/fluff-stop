@@ -341,21 +341,24 @@ export function createFx(scene, { quality = 2 } = {}) {
       void k;
     },
     floof(x, y, z, o, k) {
-      const n = 26 * k;
+      const n = o.count || 26 * k,
+        small = !!o.count; // one rub of the towel, not the grand finish
       const c = o.color ? tmp.set(o.color).lerp(WHITE, 0.45) : null; // the big happy one
-      ring(x, 0.05, z, 1.75, 0.8, CREAM[3], 0.9, true);
-      ring(x, y, z, 1.35, 0.55, WHITE, 0.55, false);
+      if (!small) {
+        ring(x, 0.05, z, 1.75, 0.8, CREAM[3], 0.9, true);
+        ring(x, y, z, 1.35, 0.55, WHITE, 0.55, false);
+      }
       for (let i = 0; i < n; i++) {
-        const a = i * 2.39996,
+        const a = small ? rnd(TAU) : i * 2.39996,
           up = rnd(-0.15, 1),
-          v = rnd(2, 3.9);
+          v = small ? rnd(1, 1.8) : rnd(2, 3.9);
         const q = bst.spawn(
           SH.tuft,
           x + Math.cos(a) * 0.36,
           y + up * 0.15,
           z + Math.sin(a) * 0.3,
-          rnd(0.13, 0.3),
-          rnd(0.9, 1.6),
+          small ? rnd(0.09, 0.15) : rnd(0.13, 0.3),
+          small ? rnd(0.4, 0.7) : rnd(0.9, 1.6),
           c && i % 2 ? c : pick(CREAM),
           1,
         );

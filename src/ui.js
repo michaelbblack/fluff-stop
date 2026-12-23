@@ -68,27 +68,34 @@ const wantOf = g =>
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const clock = t => `${(t / 60) | 0}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const BUSY = {
-  press: 'Grinding…',
-  weave: 'Weaving…',
-  towel: 'Drying…',
-  pet: 'Petting…',
-  wake: 'Waking…',
-  brush: 'Brushing…',
-  mop: 'Mopping…',
+  press: 'Grinding',
+  weave: 'Weaving',
+  towel: 'Drying',
+  pet: 'Petting',
+  wake: 'Waking',
+  brush: 'Brushing',
+  mop: 'Mopping',
 };
+// jobs you hold the button for
+const HELD = new Set(['putMortar', 'putBench', 'work', 'towel', 'brush', 'mop', 'wake', 'pet']);
+// the end of the day: what each gift came to
+const secs = (G, what) => (G.sec >= 1 ? `${Math.round(G.sec)}s ${what}` : ''),
+  pts = G => (G.pts ? `+${fmt(G.pts)}` : ''),
+  many = (n, a, b = a + 's') => (n ? `${n} ${n === 1 ? a : b}` : '');
 const GAVE = {
-  bee: 'big paws',
-  pj: 'sweet nature',
-  kiko: 'zoomies',
-  marmalade: 'warm towels',
-  patches: 'crowns',
-  juniper: 'calm',
-  sunny: 'fetch',
-  crumpet: 'parade',
-  ranger: 'photos',
-  koda: 'dashes',
-  cocoa: 'glowing baths',
+  bee: ['big paws', G => secs(G, 'of work saved')],
+  pj: ['cuddles', G => [pts(G), many(G.hearts, 'extra heart')]],
+  kiko: ['zoomies', G => many(G.n, 'time')],
+  marmalade: ['sunshine', G => secs(G, 'of drying saved')],
+  patches: ['crowns', G => [pts(G), many(G.hearts, 'heart')]],
+  juniper: ['calm', G => secs(G, 'of waiting soothed')],
+  sunny: ['fetch', G => many(G.n, 'good catch', 'good catches')],
+  crumpet: ['parade', G => many(G.n, 'guest') + ' led'],
+  ranger: ['photos', G => pts(G)],
+  koda: ['dashes', G => many(G.n, 'dash', 'dashes')],
+  cocoa: ['pool care', G => many(G.n, 'time')],
 };
+const gave = p => [GAVE[p.trait][1](p.gift)].flat().filter(Boolean).join(', ');
 export function createUI() {
   const st = document.createElement('style');
   const face = (n, w, u) => `@font-face{font-family:'${n}';font-weight:${w};src:url(${u}) format('woff2')}`;
@@ -165,7 +172,7 @@ export function createUI() {
                 p,
                 i,
               ) => `<div class="choose p${i}" style="--pc:${PC[i]}"><div class="paper rise"><h2>Player ${i + 1}<span style="font-size:.6em;font-family:'Zen Maru Gothic';font-weight:700;color:var(--soft)">${p.dev === 'helper' ? 'Helper' : `<i class="ear"></i>${inp.label(p.dev)}`}</span></h2>
-        <div class="row ${p.row === 0 && !p.ready ? 'sel' : ''}"><small>Who</small><div class="v">${arr(i, 0, -1)}<span>${p.lookName}${p.cat ? `<i class="kin">${p.cat.tag}</i>` : ''}</span>${arr(i, 0, 1)}</div><p>${p.cat ? p.cat.text : 'Happy to help. No special gift.'}</p></div>
+        <div class="row ${p.row === 0 && !p.ready ? 'sel' : ''}"><small>Who</small><div class="v">${arr(i, 0, -1)}<span>${p.lookName}${p.cat ? `<i class="kin">${p.cat.tag}</i>` : ''}</span>${arr(i, 0, 1)}</div><p class="pro">${p.cat.text}</p><p class="con">${p.cat.but}</p><p class="tip">${p.cat.play}</p></div>
         <div class="row ${p.row === 1 && !p.ready ? 'sel' : ''}"><small>Apron</small><div class="v">${arr(i, 1, -1)}<span><span class="dot" style="background:${APRON[p.role]}"></span>${ROLES[p.role].name}</span>${arr(i, 1, 1)}</div><p>${ROLES[p.role].text}</p></div>
         ${p.ready ? `<div class="ready" data-c="${i},2,0">Ready!</div>` : `<div class="ready no" data-c="${i},2,0">${key(p.dev, 'a', inp)} Ready</div>`}</div></div>`,
             )
@@ -277,7 +284,7 @@ export function createUI() {
         d.tab === 0
           ? `<div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span></div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>
         <div class="side">${d.opened?.length ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>` : ''}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
-        ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait]}`, p.gift.pts ? '+' + fmt(p.gift.pts) : p.gift.sec >= 1 ? `${Math.round(p.gift.sec)}s saved` : `${p.gift.n} times`, 'gv') : '')).join('')}<hr>
+        ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
         ${L('<b>Still on the table</b>', '')}${L('Hearts', fmt(missH), 'miss')}${L('Pool glow', fmt(missP), 'miss')}${L('Photos of three', fmt(missG), 'miss')}</div></div>`
           : `<div class="tl paper fade"><h2>The day, guest by guest</h2><div class="lg"><span><i style="background:#dcc7a4"></i>Waiting</span><span><i style="background:#4fc9c4"></i>Soaking (scent colour)</span><span><i style="background:repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)"></i>Ready, still in the pool</span><span><i style="background:#8fb8e8"></i>Wet, until dry</span><span><i style="background:#ff9fc0"></i>Dry, until photo</span></div>
         ${S.served
@@ -341,6 +348,76 @@ export function createUI() {
     lay.append(p);
     return { el: p, html: '', uses: {} };
   });
+  // the big ring over whatever you are working on
+  const dials = [0, 1].map(i => {
+    const e = el(
+      `<div class="dial" style="--pc:${PC[i]}"><div class="face"><svg viewBox="0 0 100 100"><circle class="bk" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="0 200"/></svg><div class="in"></div></div><b></b></div>`,
+    );
+    lay.append(e);
+    return {
+      el: e,
+      face: e.querySelector('.face'),
+      fg: e.querySelector('.fg'),
+      inn: e.querySelector('.in'),
+      b: e.querySelector('b'),
+      icon: '',
+      word: '',
+      p: -1,
+      on: false,
+      off: 0,
+      at: null,
+    };
+  });
+  api.beat = (i, strong) =>
+    dials[i].face.animate([{ transform: `scale(${strong ? 1.24 : 1.13})` }, { transform: 'scale(1)' }], {
+      duration: 190,
+      easing: 'ease-out',
+    });
+  api.paused = i => (dials[i].halt = true);
+  function drawDials(S, dt, project, out, devs) {
+    const taken = new Set();
+    S.players.forEach((p, i) => {
+      const d = dials[i],
+        w = p.work;
+      if (w) {
+        const kind = w.kind,
+          m = kind === 'press' ? S.mortars[w.i] : kind === 'weave' ? S.benches[w.i] : null,
+          icon = m?.item || { towel: 'towel', brush: 'brush', mop: 'foam', wake: 'zzz', pet: 'heart' }[kind];
+        d.over = kind === 'press' || kind === 'mop' ? 'm' + w.i : kind === 'weave' ? 'b' + w.i : w.g;
+        taken.add(d.over);
+        if (kind === 'wake') S.pools[w.i].seats.forEach(id => taken.add(id));
+        if (!d.on) {
+          d.on = true;
+          d.halt = false;
+          d.el.className = 'dial on' + (devs[i] === 'helper' ? ' mate' : '');
+        }
+        if (d.icon !== icon) {
+          d.icon = icon;
+          d.inn.innerHTML = ICON[icon] || '';
+          d.inn.style.background = TINT[icon] || '#ffd3dc';
+        }
+        if (d.word !== BUSY[kind]) d.b.textContent = d.word = BUSY[kind];
+        d.at = [w.x, kind === 'press' || kind === 'weave' || kind === 'mop' ? 2.55 : kind === 'wake' ? 2 : 2.6, w.z];
+        d.off = 0.6;
+      } else if (d.on) {
+        d.on = false;
+        d.el.className = d.halt ? 'dial halt' : 'dial done';
+        d.b.textContent = d.word = d.halt ? 'Paused' : 'Done!';
+      } else if (d.off > 0) d.off -= dt;
+      const q = Math.round(Math.min(1, w || d.halt ? p.workP : 1) * 200) / 2;
+      if (d.p !== q && d.off > 0) {
+        d.p = q;
+        d.fg.setAttribute('stroke-dasharray', `${q} 200`);
+      }
+      if (!w && d.halt && d.off > 0) taken.add(d.over);
+      d.el.style.display = d.off > 0 ? '' : 'none';
+      if (d.off > 0) {
+        project(...d.at, out);
+        d.el.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
+      }
+    });
+    return taken;
+  }
   let shown = 0;
   const place = (e, x, y, s = 1) => {
     e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
@@ -648,7 +725,9 @@ export function createUI() {
         cards.delete(id);
       }
     // bubbles: 'side' ones sit to the right of guests waiting on their cushions, the rest float overhead
+    const taken = drawDials(S, dt, project, out, devs);
     const put = (id, x, y, z, icon, prog, cls, hearts, col, text = '', l = -1) => {
+      if (taken.has(id)) return; // the big ring says it better
       const b = bubble(id);
       b.seen = frame;
       b.s += (1 - b.s) * Math.min(1, dt * 12);
@@ -764,7 +843,8 @@ export function createUI() {
     S.mortars.forEach((m, i) => {
       const q = api.L.mortars[i];
       if (m.foam) return put('m' + i, q.x, 1.25, q.z, 'foam', 1 - m.foam, '', 0, '#8f86e0', 'Mop up');
-      if (m.item && !m.done) put('m' + i, q.x, 1.5, q.z, m.item, m.p, 'small', 0);
+      if (m.item && !m.done)
+        put('m' + i, q.x, 1.5, q.z, m.item, m.p, 'small', 0, '', LV.tricks.includes('kettle') ? '' : 'Part done');
       else if (m.done && LV.tricks.includes('kettle')) {
         const u = m.late > RULES.boil * 0.5;
         put(
@@ -813,7 +893,8 @@ export function createUI() {
         'Tram coming',
       );
     S.benches.forEach((m, i) => {
-      if (m.item && !m.done) put('b' + i, api.L.benches[i].x, 1.35, api.L.benches[i].z, m.item, m.p, 'small', 0);
+      if (m.item && !m.done)
+        put('b' + i, api.L.benches[i].x, 1.35, api.L.benches[i].z, m.item, m.p, 'small', 0, '', 'Part done');
     });
     if (S.photo.t !== null)
       put(
@@ -838,13 +919,18 @@ export function createUI() {
         d = devs[i];
       let t = '';
       const o2 = S.players[1 - i];
-      if (d !== 'helper' && p.work && !marks) t = `<div class="busy">${BUSY[p.work.kind] || 'Busy…'}</div>`;
-      else if (d !== 'helper' && !p.work) {
+      if (d !== 'helper' && p.work) {
+        const k = key(d, p.work.kind === 'pet' ? 'x' : 'a', inp);
+        t = S.tapWork
+          ? ''
+          : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
+      } else if (d !== 'helper' && !p.work) {
         // A does the job in front of you. X is only ever petting and tossing.
+        const held = r => !S.tapWork && HELD.has(r.act) && r.label !== 'Brew';
         const line = (b, r, c = '') => {
           if (!r) return '';
           const lab = marks || r.label.startsWith('Pick') || api.hints;
-          return `<div class="${lab ? '' : 'g'} ${c}">${key(d, b, inp)}${lab ? r.label : ''}</div>`;
+          return `<div class="${lab ? '' : 'g'} ${c}">${held(r) ? '<i>Hold</i>' : ''}${key(d, b, inp)}${lab ? r.label : ''}</div>`;
         };
         const dx = o2.x - p.x,
           dz = o2.z - p.z,
@@ -870,9 +956,14 @@ export function createUI() {
           (p.ytarget && !(marks && asks !== 'hipaw') ? line('y', { label: p.ytarget }, 'sm') : '');
       }
       if (api.demoing) {
-        const c = api.demoing.show[i],
+        const busy = p.work && !api.demoing.fast,
+          c = api.demoing.show[i],
           r = c === 'x' ? p.xtarget : p.target;
-        t = c && r && !p.work ? `<div>${key(d, c, inp)}${r.label}</div>` : '';
+        t = busy
+          ? `<div class="busy">${key(d, 'a', inp)} Keep holding</div>`
+          : c && r
+            ? `<div>${HELD.has(r.act) ? '<i>Hold</i>' : ''}${key(d, c, inp)}${r.label}</div>`
+            : '';
       }
       q.el.classList.toggle('hit', !!api.demoing && api.demoing.press[i] > 0);
       if (t !== q.html) {

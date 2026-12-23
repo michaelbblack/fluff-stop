@@ -5,6 +5,7 @@ import { WATER_Y, groundY } from '../env.js';
 import { BELT_Y } from '../gadgets.js';
 import { APRON, LEVEL as L } from '../level.js';
 import { createItem } from '../props.js';
+import { strokePhase } from './feel.js';
 import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
 /* ---------- views: sim objects -> characters ---------- */
 export const staff = [null, null],
@@ -149,6 +150,9 @@ export function syncViews(dt, al) {
                   ? 'carry'
                   : 'stand';
     const o = game.day.players[1 - i];
+    // paws keep time with the strokes you hear; pulling at the stick mid-job makes them lean
+    st.workPhase = p.work ? strokePhase(i) + 0.001 : 0;
+    if (p.strain > 0.1) v.ch.group.rotation.z += Math.sin(game.time * 22) * 0.06;
     st.excited = p.buff > 0 || p.cheer > 0 || p.hop || p.dash > 0 ? 1 : 0;
     st.startled = (o.dash > 0 || o.hop) && Math.hypot(o.x - p.x, o.z - p.z) < 2.8 ? 1 : 0;
     const near = Math.hypot(o.x - p.x, o.z - p.z) < 2.5;

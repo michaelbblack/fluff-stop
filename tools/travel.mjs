@@ -152,8 +152,8 @@ if (part === 'unlock') {
     'and the scores',
     await ev(
       () =>
-        JSON.parse(localStorage['fluff.best2.maple.regulars']).score === 3500 &&
-        JSON.parse(localStorage['fluff.best2.regulars']).score === 2100,
+        JSON.parse(localStorage['fluff.best3.maple.regulars']).score === 3500 &&
+        JSON.parse(localStorage['fluff.best3.regulars']).score === 2100,
     ),
   );
   await join();

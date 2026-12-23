@@ -10,6 +10,7 @@ import { TRAITS, createSim, dropIns, regulars } from '../sim.js';
 import { cam, frameShots } from './camera.js';
 import { Q, R, audio, game, hints, quality, scene, ui } from './context.js';
 import { setRoles, traitOf } from './draw.js';
+import { resetFeel } from './feel.js';
 import { go } from './flow.js';
 import { smoother } from './loop.js';
 import { helperBot } from './pause.js';
@@ -21,7 +22,8 @@ export const bestKey = (id = L.id, m = game.dayMode) => keyOfBest(id, m);
 export const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(bestKey(id, m), null)?.score || 0)),
   starsOf = id => LEVELS[id].stars.filter(s => bestOf(id) >= s).length,
   total = () => ORDER.reduce((a, id) => a + starsOf(id), 0),
-  isOpen = (id, n = total()) => Q.has('all') || load('openall', false) || n >= LEVELS[id].need,
+  isOpen = (id, n = total()) =>
+    Q.has('all') || load('openall', false) || n >= LEVELS[id].need || load('doors', []).includes(id),
   gardens = () => ORDER.some(id => id !== 'springs' && isOpen(id));
 function loadLevel(id) {
   // a new garden is a new world; the animals, sounds and screens carry over
@@ -90,6 +92,7 @@ export function newDay(demo) {
   game.opened = [];
   game.told = {};
   hints.reset();
+  resetFeel();
   ui.resetHud();
   [0, 1].forEach(setStaff);
   ui.names([0, 1].map(i => TRAITS[traitOf(i)].name));

@@ -1,6 +1,6 @@
 import { LEVEL as LV } from '../src/level.js';
 // focused checks for rules that were once wrong
-import { createSim, step, canPour } from '../src/sim.js';
+import { cap, createSim, step, canPour } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -49,9 +49,35 @@ const guest = (S, o) => {
   p.item = { kind: 'herb', type: 'mint' };
   run(S, { mz: 1 }, N, 5);
   run(S, { mz: 1, a: 1 }, N, 30);
-  ok('pushing towards station keeps working', p.work?.kind === 'press');
+  ok('holding A keeps working', p.work?.kind === 'press');
+  const x = p.x,
+    z = p.z;
+  run(S, { mz: -1, a: 1 }, N, 30);
+  ok('pulling away with A held goes nowhere', p.work && Math.hypot(p.x - x, p.z - z) < 0.01 && p.strain > 0.3);
+  const done = S.mortars.find(m => m.item).p;
+  run(S, { mz: -1 }, N, 20);
+  ok('letting go frees you', !p.work && p.z < z - 0.5);
+  run(S, N, N, 300);
+  ok('and the job waits just as far along', done > 0.1 && Math.abs(S.mortars.find(m => m.item).p - done) < 0.01);
+  p.x = x;
+  p.z = z;
+  p.heading = 0;
+  run(S);
+  run(S, { a: 1 }, N, 600);
+  ok('holding again finishes it', p.item?.kind === 'fizz');
+}
+{
+  const S = createSim();
+  S.tapWork = true;
+  run(S, N, N, 2);
+  const p = S.players[0];
+  Object.assign(p, { x: -7.4, z: -2.75, heading: 0, item: { kind: 'herb', type: 'mint' } });
+  run(S);
+  run(S, { a: 1 });
+  run(S, N, N, 60);
+  ok('one-press setting: carries on by itself', p.work?.kind === 'press');
   run(S, { mz: -1 }, N, 3);
-  ok('pulling away stops', !p.work);
+  ok('one-press setting: walking away stops', !p.work);
 }
 {
   const S = createSim();
@@ -111,7 +137,7 @@ const press = t => {
   run(S, { a: 1 });
   let n = 0;
   while (p.work && n < 999) {
-    run(S);
+    run(S, { a: 1 });
     n++;
   }
   return n;
@@ -119,7 +145,10 @@ const press = t => {
 {
   const a = press(),
     b = press('bee');
-  ok(`Bee grinds much faster (${a} -> ${b} ticks)`, Math.abs(a / b - 1.6) < 0.05 && press('pj') === a);
+  ok(
+    `Bee grinds much faster (${a} -> ${b} ticks)`,
+    Math.abs(a / b - 1.6) < 0.05 && press('pj') > a && press('patches') > a,
+  );
 }
 const pets = t => {
   const S = createSim({ traits: [t] });
@@ -139,17 +168,21 @@ const pets = t => {
   run(S, { x: 1 });
   let n = 0;
   while (p.work && n < 999) {
-    run(S);
+    run(S, { x: 1 });
     n++;
   }
   return [n, a.hearts, b.hearts, c.hearts];
 };
 {
   const a = pets(),
-    b = pets('pj');
+    b = pets('pj'),
+    c = pets('ranger');
   ok(
     `PJ pets twice as fast and cheers up neighbours (${a} -> ${b})`,
-    a.slice(1).join() === '2,1,1' && b.slice(1).join() === '2,2,1' && Math.abs(a[0] / b[0] - 2) < 0.1,
+    a.slice(1).join() === '2,1,1' &&
+      b.slice(1).join() === '2,2,1' &&
+      Math.abs(a[0] / b[0] - 2) < 0.1 &&
+      c[0] > 1.9 * a[0],
   );
 }
 const hop = t => {
@@ -335,6 +368,63 @@ const dashes = t => {
   }
   return n;
 };
+{
+  // Cocoa swims over where others would climb back out; Marmalade's guests dry alone; Crumpet leads one more; nobody dozes beside Juniper
+  const swim = t => {
+    const S = createSim({ traits: [t] });
+    run(S, N, N, 2);
+    const p = S.players[0];
+    put(p, 2.2, 1);
+    p.item = { kind: 'towel', type: 'dry' };
+    let k = 0;
+    while (!p.dip && k++ < 99) run(S, { mx: 1 });
+    while (p.dip && k++ < 400) run(S);
+    return [p.x > 3.2, p.item.type].join();
+  };
+  ok(`Cocoa swims across (${swim()} -> ${swim('cocoa')})`, swim() === 'false,damp' && swim('cocoa') === 'true,dry');
+  const sun = t => {
+    const S = createSim({ traits: [t] }),
+      m = LV.mats[0];
+    const g = guest(S, {
+      species: 'bunny',
+      soaked: true,
+      wet: 1,
+      state: 'follow',
+      leader: 0,
+      cushion: -1,
+      x: m.x,
+      z: m.z + 1.4,
+    });
+    put(S.players[0], m.x, m.z + 0.8, Math.PI);
+    run(S);
+    run(S, { a: 1 });
+    run(S, N, N, 60 * 14);
+    return g.state === 'mat' && g.wet === 0;
+  };
+  ok('Marmalade’s guests dry by themselves, others wait for a towel', sun('marmalade') && !sun());
+  const nap = t => {
+    const S = createSim({ traits: [t] }),
+      s = LV.pools[0].seats[0];
+    const g = guest(S, {
+      species: 'bunny',
+      soaked: true,
+      state: 'ready',
+      glow: 0,
+      pool: 0,
+      spot: 0,
+      x: s.x,
+      z: s.z,
+      cushion: -1,
+    });
+    S.pools[0].seats[0] = g.id;
+    put(S.players[0], LV.pools[0].door.x, LV.pools[0].door.z);
+    run(S, N, N, 60 * 20);
+    return !!g.asleep;
+  };
+  ok('nobody nods off beside Juniper', nap() && !nap('juniper'));
+  const S = createSim({ roles: ['runner', 'runner'], traits: ['crumpet'] });
+  ok('Crumpet leads three without the Host apron', cap(S.players[0]) === 3 && cap(S.players[1]) === 2);
+}
 ok(`Koda dashes more often (${dashes()} -> ${dashes('koda')} in 5 s)`, dashes('koda') > 1.7 * dashes());
 const glow = t => {
   const S = createSim({ traits: [t] });

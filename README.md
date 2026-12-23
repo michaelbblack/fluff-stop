@@ -22,9 +22,9 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 
 | Garden | Opens at | What changes | Hints |
 |---|---|---|---|
-| Willow Springs | start | guests left in a ready pool doze off: hold X to wake them | offered after 5 seconds without progress, and on the button |
+| Willow Springs | start | guests left in a ready pool doze off: hold A to wake them | offered after 5 seconds without progress, and on the button |
 | Maple Hollow | 2 stars | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
-| Sunset Rooftop | 3 stars | warm-air dryers instead of towels; stay too long and guests go poof (hold X to brush) | on the button |
+| Sunset Rooftop | 3 stars | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
 | Snowdrop Ridge | 5 stars | frozen river; pools cool down and need logs | none |
 | Tramline Square | 7 stars | kettles; a tram closes the crossings now and then | none |
 | Moonlight Lagoon | 8 stars | two streams, fireflies; crowns droop until dipped in a pool | none |
@@ -44,18 +44,24 @@ Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city 
 Pause menu, "Smoothness report": every pause longer than a tenth of a second, with how much of it was the game's own code and what had just happened. `src/smooth.js` keeps it, and lowers the sharpness in menus (or mid-day only if the game is crawling). `warm()` in `src/main.js` draws one of everything before play; `tools/late-shaders.mjs` checks that nothing is left to prepare mid-day.
 
 ## The staff
-Everyone brings a small gift on top of any apron.
-- **Bee**: huge paws grind herbs, dry and brush 60% faster. Always upset.
-- **PJ**: pets twice as fast, and one pet cheers up every guest nearby.
-- **Kiko**: leaping the stream gives him 4.5 seconds of zoomies (faster on his feet and at work).
-- **Marmalade** (orange tabby): towels hung up dry three times as fast.
-- **Ranger** (German shepherd): photos score 20 extra for every guest.
-- **Patches** (calico cat): crowns win back a heart and score 20 extra.
-- **Juniper** (Siamese cat): guests nearby stay patient four times as long.
-- **Sunny** (golden pup): tosses fly much further, and every catch brings the zoomies.
-- **Crumpet** (corgi): guests trot along half as fast again.
-- **Koda** (husky): dashes come back twice as fast.
-- **Cocoa** (chocolate lab): guests led to a pool keep their glow twice as long.
+Everyone is good at something and not so good at something else, on top of whichever apron they wear. The numbers are `TRAITS` and `GIFT` in `src/sim/rules.js`; `src/sim/gifts.js` turns them into speeds.
+
+| | Gift | Soft spot |
+|---|---|---|
+| **Bee** | hands-on jobs 60% faster, kettles and dryers 50% | walks slower |
+| **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
+| **Kiko** | dashing across the middle gives 7 seconds of wild zoomies | slow paws without them |
+| **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
+| **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20 | slower fizz |
+| **Juniper** (Siamese) | guests nearby stay patient four times as long and never doze off | slower drying |
+| **Sunny** (golden pup) | long tosses, and a catch gives both players zoomies | hands-on jobs take longer |
+| **Crumpet** (corgi) | leads one more guest, and they trot half as fast again | walks slower |
+| **Ranger** (German shepherd) | photos score 20 extra per guest | petting and waking take twice as long |
+| **Koda** (husky) | dashes come back twice as fast | slower crowns |
+| **Cocoa** (chocolate lab) | swims across streams, and guests led to a pool glow twice as long | slower drying |
+
+## Working
+Grinding, weaving, drying, brushing, mopping, waking and petting are held, not tapped: the button is down while you work, your feet stay put, and letting go leaves the job where it was. `src/app/feel.js` gives each stroke a sound (rising as the job fills up), a bounce of the ring, sparks and a pulse of rumble. "Working" in the pause menu switches to one press per job, and "Rumble" turns the shaking off. Job lengths are in `RULES`. A plain job is about as long as the time a guest, kettle or dryer can be left alone, so stopping halfway is often right.
 
 ## Practice
 `src/practice.js` is a coach, not a script. Each tick it reads the garden and works out the next useful step, so mistakes, early steps, a partner leaving or a helper standing in cannot break it. Seven parts: walk, one full visit, stream hop, toss, high paw (two players only), petting, two guests at once. No clock, nothing is scored or saved.

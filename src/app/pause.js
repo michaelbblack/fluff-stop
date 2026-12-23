@@ -42,6 +42,22 @@ export function pauseAct(d, dir) {
           : 'Never stops, and tidies up after you.';
     return drawPause();
   }
+  if (game.menu.items[game.menu.sel][0] === 'Working') {
+    settings.work = settings.work === 'tap' ? 'hold' : 'tap';
+    save('settings', settings);
+    game.menu.qnote =
+      settings.work === 'tap'
+        ? 'Press once and a job carries on by itself. Walk away to stop.'
+        : 'Hold the button to work. Let go and the job waits for you.';
+    return drawPause();
+  }
+  if (game.menu.items[game.menu.sel][0] === 'Rumble') {
+    settings.rumble = !settings.rumble;
+    save('settings', settings);
+    if (settings.rumble) inp.rumble(game.menu.dev, 0.4, 0.6, 180);
+    game.menu.qnote = settings.rumble ? 'If nothing shakes, this browser or controller can’t rumble.' : '';
+    return drawPause();
+  }
   const s = settings,
     k = game.menu.sel,
     KT = ['garden', 'on', 'off'];

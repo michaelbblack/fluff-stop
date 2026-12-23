@@ -1,8 +1,10 @@
-// How crowded a day feels at three skill levels. think = seconds of hesitation before each new action. SRC=dir compares another build.
+// How crowded a day feels at three skill levels. think = seconds of hesitation before each new action. GARDEN=id picks the garden. SRC=dir compares another build.
 import path from 'path';
 const d = path.resolve(process.env.SRC || 'src');
 const { createSim, step, dropIns, REGULARS } = await import(d + '/sim.js'),
-  { createBot } = await import(d + '/bot.js');
+  { createBot } = await import(d + '/bot.js'),
+  { setLevel } = await import(d + '/level.js');
+setLevel(process.env.GARDEN || 'springs');
 const day = (think, book, roles) => {
   let s = 7;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647,
@@ -32,7 +34,7 @@ const day = (think, book, roles) => {
     S.events.length = 0;
     if (S.tick % 1800 === 0) here.push(S.guests.filter(g => !['wave', 'leave', 'gone'].includes(g.state)).length);
   }
-  return { here, hearts, score: S.score, n: S.served.length };
+  return { here, hearts, score: S.score, n: S.served.length, late: Object.values(S.late).reduce((x, y) => x + y, 0) };
 };
 const R = [
     ['host', 'herbalist'],
@@ -55,6 +57,8 @@ for (const [n, t] of [
     a[0].here.map((_, i) => av(x => x.here[i]).toFixed(1)).join(' '),
     '| hearts lost',
     av(x => x.hearts).toFixed(1),
+    '| mishaps',
+    av(x => x.late).toFixed(1),
     '| served',
     av(x => x.n).toFixed(1),
     '| score',

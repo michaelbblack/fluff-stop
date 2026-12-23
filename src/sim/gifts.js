@@ -1,0 +1,28 @@
+// How fast each person does each job. Everybody is good at something and not so good at something else.
+import { APRON_EXTRA, GIFT, HANDS, RULES, SPECIES, TRAITS } from './rules.js';
+
+/** The person's own speed at a job, apart from aprons and zoomies. 1 is ordinary. */
+export function knack(p, job) {
+  const own = TRAITS[p?.trait]?.pace;
+  if (!own) return 1;
+  return own[job] ?? (HANDS.has(job) ? (own.hands ?? 1) : 1);
+}
+
+/** How fast p does a job right now. Good things add up rather than multiply, so no pairing runs away with the day. */
+export function rate(p, job, role) {
+  const k = knack(p, job),
+    extra = (role ? APRON_EXTRA : 0) + (p.buff > 0 ? (p.trait === 'kiko' ? GIFT.zoomWork : 0.22) : 0);
+  return k >= 1 ? k + extra : k * (1 + extra);
+}
+
+/** Seconds a knack took off a job of this length. */
+export const spared = (p, job, secs, role) => {
+  const k = knack(p, job);
+  if (k <= 1) return 0;
+  const base = 1 + (role ? APRON_EXTRA : 0);
+  return secs / base - secs / (base + k - 1);
+};
+
+export const brewRate = p => (p ? rate(p, 'brew', p.role === 'herbalist') : 1);
+export const dryerRate = p => rate(p, 'dryer', p.role === 'fluffer');
+export const dryerTime = g => SPECIES[g.species].dry * RULES.dryer;

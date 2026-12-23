@@ -96,7 +96,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
         'wake',
         'a',
         L.pools[0],
-        'A guest left in a ready pool too long falls asleep and keeps the seat. Stand by the pool and press {a} to wake Mochi.',
+        'A guest left in a ready pool too long falls asleep and keeps the seat. Stand by the pool and hold {a} to wake Mochi.',
       );
     },
     kettle() {
@@ -119,7 +119,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
             'mop',
             'a',
             L.mortars[j],
-            'That one was left too long and boiled over. The herb is lost. Press {a} to mop up.',
+            'That one was left too long and boiled over. The herb is lost. Hold {a} to mop up.',
           )
         );
       }
@@ -178,7 +178,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
       if (g.poof)
         return (
           hands(() => false) ||
-          st('brush', 'brush', 'a', g, 'Poof! Left on the dryer too long. Press {a} to brush them smooth again.')
+          st('brush', 'brush', 'a', g, 'Poof! Left on the dryer too long. Hold {a} to brush them smooth again.')
         );
       if (g.state === 'mat' && g.wet > 0)
         return wait('dry', 'No towel needed. The warm air does the drying, so go and do something else.');

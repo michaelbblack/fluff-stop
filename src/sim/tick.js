@@ -126,10 +126,13 @@ export function step(S, inputs) {
     if (c && u > 0.75) {
       c.item = t.item;
       c.stats.catches++;
-      if (c.trait === 'sunny') {
-        c.buff = Math.max(c.buff, GIFT.zoom);
-        ev(S, 'zoom', c, { p: c.i });
-        gave(S, c, c);
+      const pup = c.trait === 'sunny' ? c : S.players[t.by]?.trait === 'sunny' ? S.players[t.by] : null;
+      if (pup) {
+        for (const q of S.players) {
+          q.buff = Math.max(q.buff, 4.5);
+          ev(S, 'zoom', q, { p: q.i });
+        }
+        gave(S, pup, c);
       }
       S.tosses.splice(i, 1);
       ev(S, 'catch', c, { p: c.i, item: t.item });

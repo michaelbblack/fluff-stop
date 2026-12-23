@@ -2,6 +2,7 @@
 import { LEVEL as L } from '../level.js';
 import { ASIDE, doA, missed, resolveA, resolveX, startWork, toss } from './actions.js';
 import { ev, gave } from './events.js';
+import { knack } from './gifts.js';
 import { follow, followersOf, inviteable } from './guests.js';
 import { canLeap, cell, circles, onIce, rects, solid, streamAt, turn, under } from './paths.js';
 import { DT, GIFT, RULES, SPECIES } from './rules.js';
@@ -28,21 +29,27 @@ export function stepPlayer(S, p, I) {
   }
   if (p.knock && (p.knock.t -= DT) <= 0) p.knock = null;
   if (p.knock) mx = mz = m = 0;
+  if (!p.work) p.strain = 0;
   if (p.work) {
     const w = p.work,
       d = Math.hypot(w.x - p.x, w.z - p.z) || 1;
     if (m < 0.3) p.workFree = true;
     const toward = m ? ((w.x - p.x) * mx + (w.z - p.z) * mz) / (d * m) : 1;
-    if ((m > 0.45 && (p.workFree || toward < 0.1)) || hit & 4) {
+    const quit = S.tapWork ? m > 0.45 && (p.workFree || toward < 0.1) : !(bits & 3);
+    if (quit || hit & 4) {
+      ev(S, 'pause', w, { p: p.i, kind: w.kind, early: !S.tapWork && !(hit & 4) && S.tick - w.from < 24 });
       p.work = null;
       p.xLock = 0.3;
-    } else mx = mz = m = 0;
+    } else {
+      p.strain = m > 0.5 ? Math.min(1, p.strain + DT) : 0; // pulling at the stick with the button still held
+      mx = mz = m = 0;
+    }
   }
-  const boost = p.buff > 0 ? 1.22 : 1,
-    max = 4.4 * (run ? 1.15 : 1) * boost;
+  const boost = p.buff > 0 ? (p.trait === 'kiko' ? GIFT.zoomRun : 1.22) : 1,
+    max = 4.4 * (run ? 1.15 : 1) * boost * knack(p, 'walk');
   if (hit & 4 && p.dashCd <= 0 && !p.work && !p.knock) {
     p.dash = 0.2;
-    p.dashCd = (run ? 0.38 : 0.7) * (p.trait === 'koda' ? GIFT.dash : 1);
+    p.dashCd = (run ? 0.38 : 0.7) / knack(p, 'dash');
     if (p.trait === 'koda') gave(S, p, p);
     if (m) {
       p.heading = Math.atan2(mx, mz);
@@ -81,15 +88,19 @@ export function stepPlayer(S, p, I) {
       p.hop = false;
       p.y = 0;
       p.dash = 0;
-      if (p.trait === 'kiko') {
-        p.buff = Math.max(p.buff, GIFT.zoom);
-        ev(S, 'zoom', p, { p: p.i });
-        gave(S, p, p);
-      }
+      if (p.trait === 'kiko') zoomies(S, p);
     }
   } else {
     p.x += p.vx * DT;
     p.z += p.vz * DT;
+    // no leaping on a frozen river, so a dash over the middle counts
+    if (
+      p.trait === 'kiko' &&
+      p.dash > 0 &&
+      L.water === 'ice' &&
+      L.streams.some(s => (ox - s.x) * (p.x - s.x) <= 0 && ox !== p.x)
+    )
+      zoomies(S, p);
     const dir = Math.sign(p.vx),
       st = L.water !== 'ice' && streamAt(p.x, R * 0.8 + 0.1),
       bank = st && st.half + R * 0.8;
@@ -166,7 +177,7 @@ export function stepPlayer(S, p, I) {
         p.heading = Math.atan2(q.x - p.x, q.z - p.z);
         if (['shutter', 'work', 'mop', 'wake', 'brush'].includes(q.act)) doA(S, p, q);
         else if (q.act === 'towel') doA(S, p, q);
-        else if (q.act === 'pet') startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z });
+        else if (q.act === 'pet') startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z }, S.tick);
       } else if (p.target && !ASIDE.has(p.target.act)) {
         const q = p.target;
         doA(S, p, q);
@@ -221,6 +232,11 @@ export function stepPlayer(S, p, I) {
     p.ytarget = null;
   }
 }
+function zoomies(S, p) {
+  p.buff = Math.max(p.buff, GIFT.zoom);
+  ev(S, 'zoom', p, { p: p.i });
+  gave(S, p, p);
+}
 // A dip in the stream. Only ever the players: guests keep to the bridges. You bob about, climb out where you came from and shake dry.
 // Whatever you were carrying stays held up high, though a dry towel does not stay dry.
 function fallIn(S, p, st) {
@@ -232,13 +248,20 @@ function fallIn(S, p, st) {
   p.speed = 0;
   p.target = p.xtarget = p.ytarget = null;
   S.dips++;
+  // Cocoa was going that way anyway: out on the far bank, paws held high
+  const drift =
+    p.trait === 'cocoa' && !S.tram && [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2].find(k => canLeap(st, p.z + k, -side));
+  const over = Number.isFinite(drift);
+  if (over) gave(S, p, p, { swim: true });
   p.dip = {
+    swim: over,
     t: 0,
     x0: p.x,
     z0: p.z,
     x1: st.x + side * 0.08,
-    x2: p.x,
+    x2: over ? st.x - side * (st.half + 0.54) : p.x,
     z1: p.z,
+    z2: over ? p.z + drift : p.z,
     heading: (-side * Math.PI) / 2,
     splash: false,
     out: false,
@@ -247,7 +270,7 @@ function fallIn(S, p, st) {
 }
 function stepDip(S, p) {
   const d = p.dip,
-    T = RULES.dip;
+    T = d.swim ? 1.35 : RULES.dip;
   d.t += DT;
   const u = (a, b) => {
     const k = Math.min(1, Math.max(0, (d.t - a) / (b - a)));
@@ -261,14 +284,15 @@ function stepDip(S, p) {
     if (!d.splash) {
       d.splash = true;
       ev(S, 'dip', { x: d.x1, z: p.z }, { p: p.i });
-      dampen(p);
+      if (!d.swim) dampen(p);
     }
     p.x = d.x1;
     p.y = -0.5;
-    p.heading = d.heading + Math.PI * u(0.7, T - 0.7);
+    p.heading = d.heading + (d.swim ? 0 : Math.PI * u(0.7, T - 0.7));
   } else if (d.t < T - 0.35) {
     const k = u(T - 0.65, T - 0.35);
     p.x = d.x1 + (d.x2 - d.x1) * k;
+    p.z = d.z1 + (d.z2 - d.z1) * k;
     p.y = -0.5 * (1 - k) + Math.sin(k * Math.PI) * 0.45;
   } else {
     if (!d.out) {
@@ -276,6 +300,7 @@ function stepDip(S, p) {
       ev(S, 'dipOut', p, { p: p.i });
     }
     p.x = d.x2;
+    p.z = d.z2;
     p.y = 0;
   }
   if (d.t >= T) {

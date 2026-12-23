@@ -3,22 +3,21 @@ import { asleepIn, doA } from './actions.js';
 import { ev, gave, guestById } from './events.js';
 import { REST } from './guests.js';
 import { turn } from './paths.js';
+import { knack, rate, spared } from './gifts.js';
 import { DT, GIFT, RULES, SPECIES } from './rules.js';
-const SAVED = 1 - 1 / GIFT.paws;
 export function doWork(S, p) {
   const w = p.work,
-    b = p.buff > 0 ? 1.22 : 1,
-    paws = p.trait === 'bee' ? GIFT.paws : 1,
-    petTime = p.trait === 'pj' ? GIFT.petTime : RULES.petTime;
+    paws = p.trait === 'bee' ? 2 : 1,
+    fluffer = p.role === 'fluffer';
   turn(p, Math.atan2(w.x - p.x, w.z - p.z), 14);
   if (w.kind === 'mop') {
     const m = S.mortars[w.i];
-    m.foam = Math.max(0, m.foam - (DT * b * paws) / RULES.mop);
+    m.foam = Math.max(0, m.foam - (DT * rate(p, 'mop')) / RULES.mop);
     p.workP = 1 - m.foam;
     if (!m.foam) {
       p.work = null;
       ev(S, 'mopped', w, { p: p.i });
-      if (paws > 1) gave(S, p, w, { sec: RULES.mop * SAVED });
+      if (paws > 1) gave(S, p, w, { sec: spared(p, 'mop', RULES.mop) });
     }
     return;
   }
@@ -29,7 +28,7 @@ export function doWork(S, p) {
       p.work = null;
       return;
     }
-    P.wakeP += (DT * b * (p.trait === 'pj' ? 2 : 1)) / RULES.wake;
+    P.wakeP += (DT * rate(p, 'wake')) / RULES.wake;
     p.workP = P.wakeP;
     if (P.wakeP >= 1) {
       P.wakeP = 0;
@@ -43,6 +42,7 @@ export function doWork(S, p) {
           ev(S, 'woke', g, { p: p.i, g: g.id, species: g.species });
         }
       }
+      if (p.trait === 'pj') gave(S, p, w, { sec: spared(p, 'wake', RULES.wake) });
     }
     return;
   }
@@ -52,7 +52,7 @@ export function doWork(S, p) {
       p.work = null;
       return;
     }
-    g.poof = Math.max(0, g.poof - (DT * b * paws * (p.role === 'fluffer' ? 2 : 1)) / RULES.brush);
+    g.poof = Math.max(0, g.poof - (DT * rate(p, 'brush', fluffer)) / RULES.brush);
     g.petT = 0.25;
     g.mood = 0;
     p.workP = 1 - g.poof;
@@ -60,18 +60,20 @@ export function doWork(S, p) {
       p.work = null;
       g.happy = 1;
       ev(S, 'brushed', g, { p: p.i, g: g.id, species: g.species });
-      if (paws > 1) gave(S, p, g, { sec: RULES.brush * SAVED });
+      if (paws > 1) gave(S, p, g, { sec: spared(p, 'brush', RULES.brush, fluffer) });
     }
     return;
   }
   if (w.kind === 'press' || w.kind === 'weave') {
     const press = w.kind === 'press',
-      m = (press ? S.mortars : S.benches)[w.i];
+      m = (press ? S.mortars : S.benches)[w.i],
+      herbalist = p.role === 'herbalist',
+      whole = press ? RULES.press : RULES.weave;
     if (!m.item || m.done) {
       p.work = null;
       return;
     }
-    m.p += (DT * b * (press ? paws : 1) * (p.role === 'herbalist' ? 2 : 1)) / (press ? RULES.press : RULES.weave);
+    m.p += (DT * rate(p, w.kind, herbalist)) / whole;
     p.workP = m.p;
     if (m.p >= 1) {
       m.p = 1;
@@ -79,7 +81,7 @@ export function doWork(S, p) {
       p.work = null;
       p.stats[press ? 'fizz' : 'crowns']++;
       ev(S, press ? 'pressDone' : 'weaveDone', w, { p: p.i, item: m.item });
-      if (press && paws > 1) gave(S, p, w, { sec: (RULES.press * SAVED) / (p.role === 'herbalist' ? 2 : 1) });
+      if (knack(p, w.kind) > 1) gave(S, p, w, { sec: spared(p, w.kind, whole, herbalist) });
       if (!p.item) {
         doA(S, p, { act: press ? 'takeMortar' : 'takeBench', i: w.i });
       }
@@ -96,14 +98,14 @@ export function doWork(S, p) {
         p.work = null;
         return;
       }
-      g.dryP += (DT * b * paws * (p.role === 'fluffer' ? 2 : 1)) / SPECIES[g.species].dry;
+      g.dryP += (DT * rate(p, 'towel', fluffer)) / SPECIES[g.species].dry;
       g.dryBy = 2;
       p.workP = g.dryP;
       g.log.dry0 ??= S.time;
       if (g.dryP >= 1) {
         finishDry(S, g);
         p.stats.dried++;
-        if (paws > 1) gave(S, p, g, { sec: (SPECIES[g.species].dry * SAVED) / (p.role === 'fluffer' ? 2 : 1) });
+        if (paws > 1) gave(S, p, g, { sec: spared(p, 'towel', SPECIES[g.species].dry, fluffer) });
         if (w.main) dampen(p);
         p.work = null;
       }
@@ -114,10 +116,10 @@ export function doWork(S, p) {
         return;
       }
       g.petT = 0.25;
-      p.pet += DT;
-      p.workP = p.pet / petTime;
+      p.pet += DT * rate(p, 'pet');
+      p.workP = p.pet / RULES.petTime;
       g.mood = 0;
-      if (p.pet >= petTime) {
+      if (p.pet >= RULES.petTime) {
         p.pet = 0;
         p.work = null;
         p.stats.pets++;
@@ -136,7 +138,12 @@ export function doWork(S, p) {
               ev(S, 'cheerup', o, { g: o.id, up: more });
               if (more) cheered++;
             }
-        if (p.trait === 'pj') gave(S, p, p, { hearts: cheered, sec: RULES.petTime - GIFT.petTime });
+        if (p.trait === 'pj') {
+          const pts = g.cuddled ? 0 : GIFT.cuddle;
+          g.cuddled = true;
+          g.extra = (g.extra || 0) + pts;
+          gave(S, p, p, { hearts: cheered, pts });
+        }
       }
     }
   }

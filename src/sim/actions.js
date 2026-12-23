@@ -3,6 +3,7 @@ import { LEVEL as L, has } from '../level.js';
 import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
+import { brewRate, dryerRate, dryerTime, knack, spared } from './gifts.js';
 import { GIFT, RULES, SPECIES } from './rules.js';
 import { empty, filled } from './state.js';
 import { snapTo } from './tick.js';
@@ -427,26 +428,30 @@ export function doA(S, p, t) {
       ev(S, 'freshen', p, { p: p.i });
       return;
     case 'mop':
-      startWork(p, { kind: 'mop', i: t.i, x: t.x, z: t.z });
+      startWork(p, { kind: 'mop', i: t.i, x: t.x, z: t.z }, S.tick);
       return;
     case 'wake':
-      startWork(p, { kind: 'wake', i: t.i, x: t.x, z: t.z });
+      startWork(p, { kind: 'wake', i: t.i, x: t.x, z: t.z }, S.tick);
       return;
     case 'brush':
-      startWork(p, { kind: 'brush', g: t.i, x: t.x, z: t.z });
+      startWork(p, { kind: 'brush', g: t.i, x: t.x, z: t.z }, S.tick);
       return;
     case 'putMortar':
-      S.mortars[t.i] = filled(it.type, brewK(p));
+      S.mortars[t.i] = filled(it.type, brewRate(p));
       p.item = null;
-      if (!has('kettle')) startWork(p, { kind: 'press', i: t.i, x: t.x, z: t.z });
+      if (has('kettle')) {
+        p.stats.fizz++;
+        if (knack(p, 'brew') > 1) gave(S, p, t, { sec: spared(p, 'brew', RULES.brew, p.role === 'herbalist') });
+      }
+      if (!has('kettle')) startWork(p, { kind: 'press', i: t.i, x: t.x, z: t.z }, S.tick);
       break;
     case 'putBench':
       S.benches[t.i] = filled(it.type);
       p.item = null;
-      startWork(p, { kind: 'weave', i: t.i, x: t.x, z: t.z });
+      startWork(p, { kind: 'weave', i: t.i, x: t.x, z: t.z }, S.tick);
       break;
     case 'work':
-      startWork(p, { kind: t.kind === 'mortar' ? 'press' : 'weave', i: t.i, x: t.x, z: t.z });
+      startWork(p, { kind: t.kind === 'mortar' ? 'press' : 'weave', i: t.i, x: t.x, z: t.z }, S.tick);
       return;
     case 'takeTable':
       p.item = S.tables[t.i];
@@ -484,7 +489,7 @@ export function doA(S, p, t) {
         const up = g.hearts < 3;
         g.hearts = Math.min(3, g.hearts + 1);
         g.mood = 0;
-        g.extra = GIFT.crown;
+        g.extra = (g.extra || 0) + GIFT.crown;
         ev(S, 'cheerup', g, { g: g.id, up });
         gave(S, p, g, { pts: GIFT.crown, hearts: up ? 1 : 0 });
       }
@@ -494,7 +499,7 @@ export function doA(S, p, t) {
       follow(S, p, guestById(S, t.i));
       return;
     case 'towel':
-      startWork(p, { kind: 'towel', g: t.i, x: t.x, z: t.z, main: !!it });
+      startWork(p, { kind: 'towel', g: t.i, x: t.x, z: t.z, main: !!it }, S.tick);
       return;
     case 'pool':
       usePool(S, p, t.i);
@@ -510,7 +515,7 @@ export function doA(S, p, t) {
           g.state = 'toMat';
           g.spot = i;
           g.leader = -1;
-          g.dryK = dryK(p);
+          seated(S, p, g);
           any++;
         }
       ev(S, 'place', t, { p: p.i });
@@ -523,7 +528,7 @@ export function doA(S, p, t) {
       b.state = 'toMat';
       b.spot = t.i;
       b.leader = -1;
-      b.dryK = dryK(p);
+      seated(S, p, b);
       S.mats[t.i] = null;
       a.spot = t.i;
       follow(S, p, a);
@@ -555,8 +560,14 @@ export function doA(S, p, t) {
   }
   if (ok) ev(S, p.item ? 'pickup' : 'put', p, { p: p.i, item: p.item || it });
 }
-const brewK = p => (p?.role === 'herbalist' ? 2 : 1) * (p?.trait === 'bee' ? GIFT.paws : 1),
-  dryK = p => (p.role === 'fluffer' ? 2 : 1) * (p.trait === 'bee' ? GIFT.paws : p.trait === 'marmalade' ? 1.5 : 1);
+// who sat them down decides how fast a dryer runs, and Marmalade brings the sunshine along
+function seated(S, p, g) {
+  g.dryK = dryerRate(p);
+  g.sunny = p.trait === 'marmalade' && !has('dryer') && !SPECIES[g.species].selfDry;
+  if (g.sunny) gave(S, p, g);
+  else if (has('dryer') && knack(p, 'dryer') > 1)
+    gave(S, p, g, { sec: spared(p, 'dryer', dryerTime(g), p.role === 'fluffer') });
+}
 function beltSpot(B, b, p) {
   // where on the belt this would land: right in front of you, if there is a gap
   const x = Math.max(Math.min(b.x0, b.x1) + 0.1, Math.min(Math.max(b.x0, b.x1) - 0.1, p.x + Math.sin(p.heading) * 0.3));
@@ -594,10 +605,13 @@ export const missed = (S, p, o) => {
     (o.item || Math.hypot(o.x - p.x, o.z - p.z) > 6)
   );
 }; // nobody means to throw a herb at the grinder
-export function startWork(p, w) {
+// Working means holding the button. Let go and the job waits, just as far along as you left it.
+export function startWork(p, w, tick = 0) {
   p.work = w;
+  w.from = tick;
   p.workP = 0;
   p.workFree = false;
+  p.strain = 0;
 }
 
 export function toss(S, p) {
@@ -675,7 +689,7 @@ export function land(S, t) {
   if (it.kind === 'herb')
     for (let i = 0; i < S.mortars.length; i++)
       if (!S.mortars[i].item && !S.mortars[i].foam && at(L.mortars[i], 0.6)) {
-        S.mortars[i] = filled(it.type, brewK(S.players[t.by]));
+        S.mortars[i] = filled(it.type, brewRate(S.players[t.by]));
         return e('put', { item: it });
       }
   if (it.kind === 'flower')

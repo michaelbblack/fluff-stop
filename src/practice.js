@@ -136,8 +136,23 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
       if (M[i].done)
         return free || st('take' + kind, fizz ? 'takeMortar' : 'takeBench', 'a', spots[i], T, `Done! Pick it up {a}.`);
       if (S.players.some(p => p.work && p.work.x === spots[i].x && p.work.z === spots[i].z))
-        return pause('working' + kind, T, 'Stay put while the ring fills up.', fizz ? 'Pressing…' : 'Weaving…');
-      return free || st('work' + kind, 'work', 'a', spots[i], T, `Keep going at the ${fizz ? 'bowl' : 'bench'} {a}.`);
+        return pause(
+          'working' + kind,
+          T,
+          'Keep holding {a} until the ring is full. Let go and it waits for you.',
+          fizz ? 'Pressing…' : 'Weaving…',
+        );
+      return (
+        free ||
+        st(
+          'work' + kind,
+          'work',
+          'a',
+          spots[i],
+          T,
+          `Not finished yet. Hold {a} at the ${fizz ? 'bowl' : 'bench'} until the ring is full.`,
+        )
+      );
     }
     if (holder(raw, type)) {
       const q = at(spots, i => !M[i].item);
@@ -149,8 +164,8 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
           q,
           T,
           fizz
-            ? 'Take it to a stone bowl and press {a} to crush it.'
-            : 'Take it to a craft table and press {a} to weave it.',
+            ? 'Take it to a stone bowl and hold {a} to crush it.'
+            : 'Take it to a craft table and hold {a} to weave it.',
           fizz ? `Crush the ${N} {a}` : `Weave the ${N} {a}`,
         );
       const h = holder(raw, type),
@@ -330,9 +345,9 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         }
         return pause('self', 'Shake, shake', 'Ducks dry themselves on a mat. No towel needed!', 'Drying in the sun…');
       }
-      if (g.dryBy > 0) return pause('drying', 'Towel time', 'Hold still while the ring fills up.', 'Drying…');
+      if (g.dryBy > 0) return pause('drying', 'Towel time', 'Keep holding {a} until the ring is full.', 'Drying…');
       if (holder('towel', 'dry'))
-        return st('dry', 'towel', 'a', g, 'Towel time', `Stand by ${n} and press {a} to rub them dry.`, `Dry ${n} {a}`);
+        return st('dry', 'towel', 'a', g, 'Towel time', `Stand by ${n} and hold {a} to rub them dry.`, `Dry ${n} {a}`);
       if (damp && humans().every(p => p.item)) return hang() || freePaw();
       const l = lying('towel', 'dry'),
         peg = at(L.pegs, i => S.pegs[i].state === 'dry');
@@ -533,7 +548,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
           'x',
           g,
           'Cheer someone up',
-          'Guests lose hearts while they wait. Stand close and press {x} to pet them.',
+          'Guests lose hearts while they wait. Stand close and hold {x} to pet them.',
         )
       );
     },
