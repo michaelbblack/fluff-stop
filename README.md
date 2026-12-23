@@ -69,6 +69,11 @@ The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in
 ## Change it
 `npm install`, then `npm run build` writes the whole game to `dist/fluff-stop.html`. `npm test` runs every test that needs no browser, and GitHub runs it on each push. Rules and scoring are in `src/sim.js`, the layout is in `src/level.js`.
 
+## Web version
+The build also writes `dist/site`, the same game as an installable web app that works offline. GitHub publishes it from `main` once the tests pass. An update downloads in the background and is used the next time the game opens. `tools/web.mjs` tests this in a browser, and `tools/icons.mjs` redraws the icons.
+
+Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score.
+
 ## Check it
 `tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.
 

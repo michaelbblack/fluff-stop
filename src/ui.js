@@ -25,7 +25,7 @@ export function createUI() {
     title(slots, inp) {
       set(`<div class="title fade"><div class="mark">${ICON.mark}</div><h1>The Fluff<br>Stop</h1><p>A hot-spring spa for very good animals</p></div>
       <div class="join">${slots.map((s, i) => `<div class="slot paper rise ${s ? 'on' : ''}" style="--pc:${PC[i]};animation-delay:${i * .1}s">${s ? `<span class="dot" style="background:${PC[i]};font-size:2em;margin:0"></span><div><b>Player ${i + 1} is in</b><span>${s === 'helper' ? 'A helper will join you' : inp.label(s)}</span></div>` : `<span class="bob">${key('g', 'a')}</span><div><b>Player ${i + 1}</b><span>Press A to join</span></div>`}</div>`).join('')}</div>
-      <div class="howto paper rise">${key(slots.find(q => q && q !== 'helper') || (inp.padCount() ? 'g0' : 'k1'), 'x', inp)} How to play</div>
+      <div class="howto paper rise">${key(slots.find(q => q && q !== 'helper') || (inp.padCount() ? 'g0' : 'k1'), 'x', inp)} How to play</div><button class="mv paper rise" data-saves>Move scores</button>
       <div class="hint">${api.muted ? api.touch ? 'Sound is asleep: tap the screen once to wake it' : 'Sound is asleep: click the window once, or press Space, to wake it' : slots[0] && !slots[1] ? `Playing solo? Press ${key(slots[0], 'y', inp)} to bring a helper` : inp.padCount() ? `${inp.padCount()} controller${inp.padCount() > 1 ? 's' : ''} connected` : api.touch ? 'No controller found yet: tap the screen once, then press any button on it' : 'No controller found yet: press any button on it. Keyboard works too: F or J to join'}</div>`, 'title');
     },
     choose(ps, inp) {
@@ -84,10 +84,10 @@ export function createUI() {
     },
   };
   // laptops have a mouse too: menu rows and anything with a button picture can be clicked
-  api.onGarden = api.onPick = api.onButton = api.onHover = api.onChoose = () => { }; api.touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  api.onSaves = api.onGarden = api.onPick = api.onButton = api.onHover = api.onChoose = () => { }; api.touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const wake = el('<div class="wake paper">Controller gone quiet? <b>Tap the screen once</b> to wake it.</div>'); root.append(wake); api.wake = v => wake.classList.toggle('on', v);
   api.heard = (i, v) => scr.querySelector(`.choose.p${i} .ear`)?.classList.toggle('on', v);
-  scr.addEventListener('click', e => { const o = e.target.closest('.o'); if (o) return api.onPick(+o.dataset.i); const gd = e.target.closest('[data-g]'); if (gd) return api.onGarden(+gd.dataset.g); const c = e.target.closest('[data-c]'); if (c) return api.onChoose(...c.dataset.c.split(',').map(Number)); const k = e.target.closest('span:has(>.key),div:has(>.key),.slot')?.querySelector('.key'); if (k) api.onButton(k.dataset.d, k.dataset.b); });
+  scr.addEventListener('click', e => { if (e.target.closest('[data-saves]')) return api.onSaves(); const o = e.target.closest('.o'); if (o) return api.onPick(+o.dataset.i); const gd = e.target.closest('[data-g]'); if (gd) return api.onGarden(+gd.dataset.g); const c = e.target.closest('[data-c]'); if (c) return api.onChoose(...c.dataset.c.split(',').map(Number)); const k = e.target.closest('span:has(>.key),div:has(>.key),.slot')?.querySelector('.key'); if (k) api.onButton(k.dataset.d, k.dataset.b); });
   scr.addEventListener('mousemove', e => { const o = e.target.closest('.o'); if (o && (e.movementX || e.movementY)) api.onHover(+o.dataset.i); });
   /* ---- HUD ---- */
   hud.innerHTML = `<div class="clock"><svg viewBox="0 0 200 100"><path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9"/><path id="arc" d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#ffb45c" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><g id="sun"><circle r="15" fill="#ffd95e" stroke="#e8923e" stroke-width="3"/><g id="lan" opacity="0"><rect x="-9" y="-11" width="18" height="22" rx="7" fill="#ff9a4d" stroke="#8a5232" stroke-width="2.5"/></g></g><text id="tm" x="100" y="86" text-anchor="middle" font-size="31" font-family="Mochiy Pop One" fill="#4a2c22" stroke="#fff8ec" stroke-width="7" paint-order="stroke" stroke-linejoin="round"></text></svg></div>

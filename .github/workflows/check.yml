@@ -1,9 +1,13 @@
-name: Check
+# Tests every push. When the tests pass on main, the web version is published.
+name: Check and publish
 on:
   push:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,8 +21,25 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      # the finished game, ready to download from the run's page
+      # the one-file game, ready to download from the run's page
       - uses: actions/upload-artifact@v4
         with:
           name: fluff-stop
           path: dist/fluff-stop.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/site
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # needs Settings > Pages > Source set to "GitHub Actions" once
+      - id: deploy
+        uses: actions/deploy-pages@v4

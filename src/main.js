@@ -7,7 +7,7 @@ import { initChars, createGuest, createStaff, setFurDetail } from './chars.js'; 
 import { createPractice } from './practice.js'; import { createLesson } from './lessons.js'; import { createDemo, BEATS } from './demo.js'; import { createProps, createItem } from './props.js'; import { createFx } from './fx.js'; import { createExtras } from './extras.js'; import { BELT_Y } from './gadgets.js'; import { TRICKS } from './tricks.js'; import { createSmooth } from './smooth.js'; import { createAudio } from './audio.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), PCOL = ['#ff8f6b', '#4fc3ff'];
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem('fluff.' + k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem('fluff.' + k, JSON.stringify(v)); } catch { } };
+import { load, save, bestKey as keyOfBest, openSaves } from './saves.js';
 // [species, coat, gift, voice pitch]
 const LOOKS = [['bee', 0, 'bee', 1], ['pj', 0, 'pj', 1], ['kiko', 0, 'kiko', 1], ['cat', 0, 'marmalade', .9], ['dog', 4, 'ranger', .9], ['cat', 2, 'patches', 1.2], ['cat', 3, 'juniper', 1.35], ['dog', 0, 'sunny', 1.1], ['dog', 1, 'crumpet', 1.3], ['dog', 2, 'koda', .95], ['dog', 3, 'cocoa', .82]], RK = Object.keys(ROLES);
 const settings = { music: true, sfx: true, hints: true, tips: 'garden', quality: 'auto', helper: 'easy', ...load('settings', {}) };
@@ -17,7 +17,7 @@ const smooth = t => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.min(b, Math.m
 const inp = createInput(), ui = createUI(), audio = createAudio(); ui.L = L; ui.hints = settings.hints;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .4, 280), R = createRenderer($('gl'), { quality }); let env, props, fx, extras;
 const ringGeo = new THREE.RingGeometry(.36, .47, 40).rotateX(-Math.PI / 2);
-let mode = 'load', S = null, bots = [null, null], slots = [null, null], picks = load('staff', [{ look: 0, role: 'herbalist' }, { look: 1, role: 'host' }]).map(p => ({ ...p, look: LOOKS[p.look] ? p.look : 0, row: 0, ready: false })), dayMode = 'regulars', t = 0, acc = 0, planner = null, pics = [], menu = null, resTab = 0, splits = [], bestRun = null, isBest = false, prevBest = 0, endT = 0, introT = 0, flash = 0, pendingPhoto = null, seedN = 0, moving = false, home = null, opened = [], gsel = 0; const hints = createHints();
+let savesOpen = false, mode = 'load', S = null, bots = [null, null], slots = [null, null], picks = load('staff', [{ look: 0, role: 'herbalist' }, { look: 1, role: 'host' }]).map(p => ({ ...p, look: LOOKS[p.look] ? p.look : 0, row: 0, ready: false })), dayMode = 'regulars', t = 0, acc = 0, planner = null, pics = [], menu = null, resTab = 0, splits = [], bestRun = null, isBest = false, prevBest = 0, endT = 0, introT = 0, flash = 0, pendingPhoto = null, seedN = 0, moving = false, home = null, opened = [], gsel = 0; const hints = createHints();
 
 /* ---------- views: sim objects -> characters ---------- */
 const staff = [null, null], gv = new Map(), itemObj = new Map(), heights = new Map();
@@ -136,7 +136,7 @@ function handle(e) {
   }
 }
 /* ---------- flow ---------- */
-const bestKey = (id = L.id, m = dayMode) => 'best2.' + (id === 'springs' ? '' : id + '.') + m; // 2: scores from before guests arrived at your own pace do not compare
+const bestKey = (id = L.id, m = dayMode) => keyOfBest(id, m);
 const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(bestKey(id, m), null)?.score || 0)), starsOf = id => LEVELS[id].stars.filter(s => bestOf(id) >= s).length, total = () => ORDER.reduce((a, id) => a + starsOf(id), 0), isOpen = (id, n = total()) => Q.has('all') || load('openall', false) || n >= LEVELS[id].need, gardens = () => ORDER.some(id => id !== 'springs' && isOpen(id));
 function loadLevel(id) { // a new garden is a new world; the animals, sounds and screens carry over
   clearViews(); for (const o of [env, props, fx, extras]) o?.dispose(); setLevel(id); build(); frameShots(); warm(); if (!home) save('garden', id);
@@ -293,7 +293,7 @@ function energy(dt) { // music energy: quick to rise, slow to settle, with a lif
 let wasAsleep = false;
 function update(dt, devs) {
   if (moving) return;
-  t += dt; menus(devs); ui.wake(inp.asleep); if (mode === 'choose') slots.forEach((s, i) => { const d = devs[s]; if (d) ui.heard(i, d.live && (!!(d.mx || d.mz) || d.a || d.b || d.x || d.y || d.start)); }); if (mode !== 'play' || prac) audio.prewarm(mode === 'demo' || prac ? 3 : 7); if (mode === 'title' && audio.state !== snd) { snd = audio.state; ui.muted = snd === 'suspended'; ui.title(slots, inp); } if (mode === 'title') { simulate(dt, {}); if (S.over || S.time > 200) { newDay(true); for (let i = 0; i < 60 * 30; i++) tick(); S.events.length = 0; } }
+  t += dt; if (!savesOpen) menus(devs); ui.wake(inp.asleep); if (mode === 'choose') slots.forEach((s, i) => { const d = devs[s]; if (d) ui.heard(i, d.live && (!!(d.mx || d.mz) || d.a || d.b || d.x || d.y || d.start)); }); if (mode !== 'play' || prac) audio.prewarm(mode === 'demo' || prac ? 3 : 7); if (mode === 'title' && audio.state !== snd) { snd = audio.state; ui.muted = snd === 'suspended'; ui.title(slots, inp); } if (mode === 'title') { simulate(dt, {}); if (S.over || S.time > 200) { newDay(true); for (let i = 0; i < 60 * 30; i++) tick(); S.events.length = 0; } }
   else if (mode === 'demo') stepDemo(dt);
   else if (mode === 'intro') { introT -= dt; if (introT <= 0) { ui.banner(''); holdOff(); mode = 'play'; } }
   else if (mode === 'play') { simulate(dt, devs); auras(dt); if (inp.asleep && !wasAsleep && slots.some(s => inp.isPad(s))) openPause('Tap the screen to carry on'); for (let i = 0; i < 2; i++) { const dead = isDead(i); if (dead && !gone[i]) { gone[i] = true; openPause(`Player ${i + 1}’s controller is asleep`); break; } if (!dead) gone[i] = false; }
@@ -312,6 +312,7 @@ function frame(now) {
 }
 ui.onHover = i => { if ((mode === 'pause' || mode === 'learn') && menu.sel !== i) { menu.sel = i; mode === 'learn' ? ui.pause(menu, inp) : drawPause(); } };
 ui.onPick = i => { if (mode === 'learn') { menu.sel = i; audio.play('ui_ok'); return learnAct(); } if (mode !== 'pause') return; menu.sel = i; audio.play('ui_ok'); pauseAct(inp.devs[firstDev()] || inp.devs.k1, 0); };
+ui.onSaves = () => { if (mode !== 'title' || savesOpen) return; savesOpen = true; openSaves(ui.root, () => { savesOpen = false; }); };
 ui.onGarden = i => { if (mode !== 'garden') return; if (gsel === i) return pickGarden(); gsel = i; audio.play('ui_move'); drawGardens(); };
 ui.onButton = (id, b) => { if (id === 'g' && ui.touch) { if (slots[0]) b = 'y'; id = slots[0] || (inp.padCount() ? Object.keys(inp.devs).find(d => d[0] === 'g' && inp.devs[d].live) : 'k1'); } else if (id === 'g') id = slots[0] ? 'k2' : 'k1'; inp.click(id, { b: 'fb', x: 'fx', y: 'fy' }[b] || b); };
 async function boot() {
