@@ -2,92 +2,480 @@
 import { LEVEL as L, has as rule } from './level.js';
 import { around, findPath, clearLine, followersOf, guestById, needOf, poolAccepts, SPECIES, RULES, DT } from './sim.js';
 // The stand-in for a missing player. An easy-going one takes its time and leaves things that went wrong, or are nearly done, for you to notice first.
-export const HELPER = { easy: { think: 1.2, grace: 10, walk: .84 }, steady: { think: .5, grace: 5, walk: .93 }, keen: {} };
-const YOURS = { wake: 1, mop: 1, brush: 1, pet: 1, freshen: .5, shutter: .5, takeMortar: .5, takeBench: .5, work: .5, pool: .3 };
+export const HELPER = {
+  easy: { think: 1.2, grace: 10, walk: 0.84 },
+  steady: { think: 0.5, grace: 5, walk: 0.93 },
+  keen: {},
+};
+const YOURS = {
+  wake: 1,
+  mop: 1,
+  brush: 1,
+  pet: 1,
+  freshen: 0.5,
+  shutter: 0.5,
+  takeMortar: 0.5,
+  takeBench: 0.5,
+  work: 0.5,
+  pool: 0.3,
+};
 export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 } = {}) {
   const since = new Map(); // when each job was first there to be done
-  let goal = null, wait = 0, path = null, stuck = 0, lx = 0, lz = 0, repath = 0, press = 0, still = 0, dodge = 0, side = 1, sig = '', stale = 0, oItem = null, oHeld = 0, spare = 0, stroll = null, last = null, away = null;
+  let goal = null,
+    wait = 0,
+    path = null,
+    stuck = 0,
+    lx = 0,
+    lz = 0,
+    repath = 0,
+    press = 0,
+    still = 0,
+    dodge = 0,
+    side = 1,
+    sig = '',
+    stale = 0,
+    oItem = null,
+    oHeld = 0,
+    spare = 0,
+    stroll = null,
+    last = null,
+    away = null;
   // patience: a job that gets nowhere for a while is put aside, so nothing can hold the helper up for long
-  const banned = new Map(), keyOf = j => `${j.acts?.[0]}|${j.x.toFixed(0)}|${j.z.toFixed(0)}`, PATIENCE = 6;
+  const banned = new Map(),
+    keyOf = j => `${j.acts?.[0]}|${j.x.toFixed(0)}|${j.z.toFixed(0)}`,
+    PATIENCE = 6;
   const out = { mx: 0, mz: 0, a: false, x: false, b: false, y: false };
   const go = (p, tx, tz, r) => {
-    const d = Math.hypot(tx - p.x, tz - p.z); if (d < r) { path = null; return true; }
-    if (!path || (repath -= DT) < 0) { path = findPath(p.x, p.z, tx, tz, true, 9); repath = .5; } // guests may step outside at the gates, staff may not
-    while (path.length > 1 && (Math.hypot(path[0].x - p.x, path[0].z - p.z) < .3 || clearLine(p.x, p.z, path[1].x, path[1].z))) path.shift();
-    const q = path[0] || { x: tx, z: tz }; let dx = q.x - p.x, dz = q.z - p.z; if (path.length <= 1 && Math.hypot(dx, dz) < .25) { dx = tx - p.x; dz = tz - p.z; } const l = Math.hypot(dx, dz) || 1; if (p.sideT > 0) p.sideT -= DT; out.mx = dx / l; out.mz = dz / l; if (d < 1) [out.mx, out.mz] = around(p, .32, out.mx, out.mz, l); if (w?.dash && l > 1.9 && p.dashCd <= 0 && Math.abs(((Math.atan2(dx, dz) - p.heading + Math.PI * 9) % (Math.PI * 2)) - Math.PI) < .3) out.b = true; return false;
+    const d = Math.hypot(tx - p.x, tz - p.z);
+    if (d < r) {
+      path = null;
+      return true;
+    }
+    if (!path || (repath -= DT) < 0) {
+      path = findPath(p.x, p.z, tx, tz, true, 9);
+      repath = 0.5;
+    } // guests may step outside at the gates, staff may not
+    while (
+      path.length > 1 &&
+      (Math.hypot(path[0].x - p.x, path[0].z - p.z) < 0.3 || clearLine(p.x, p.z, path[1].x, path[1].z))
+    )
+      path.shift();
+    const q = path[0] || { x: tx, z: tz };
+    let dx = q.x - p.x,
+      dz = q.z - p.z;
+    if (path.length <= 1 && Math.hypot(dx, dz) < 0.25) {
+      dx = tx - p.x;
+      dz = tz - p.z;
+    }
+    const l = Math.hypot(dx, dz) || 1;
+    if (p.sideT > 0) p.sideT -= DT;
+    out.mx = dx / l;
+    out.mz = dz / l;
+    if (d < 1) [out.mx, out.mz] = around(p, 0.32, out.mx, out.mz, l);
+    if (
+      w?.dash &&
+      l > 1.9 &&
+      p.dashCd <= 0 &&
+      Math.abs(((Math.atan2(dx, dz) - p.heading + Math.PI * 9) % (Math.PI * 2)) - Math.PI) < 0.3
+    )
+      out.b = true;
+    return false;
   };
   // each job: {x,z, btn, act(s) expected, r}
   function jobsOf(S, p) {
-    const o = S.players[1 - i], fl = followersOf(S, i), it = p.item, J = (x, z, btn, acts, r = .55, face) => ({ x, z, btn, acts, r, fx: face?.x ?? x, fz: face?.z ?? z }); const jobs = []; const add = (v, j) => { const d = Math.hypot(j.x - p.x, j.z - p.z); const k = (j.acts && j.acts[0]) || 'none'; jobs.push([Math.round((v * (w ? w[k] || 1 : 1) - d * (w ? w.dist : 2.2)) * 1e4) / 1e4, j]); };
-    const at = (q, dz = .85) => J(q.x, q.z + dz, 'a', null, .3, q);
-    const has = (kind, type) => (oHeld < PATIENCE && o.item?.kind === kind && o.item.type === type) || S.tables.some(t => t?.kind === kind && t.type === type) || (kind === 'fizz' ? S.mortars : S.benches).some(m => m.item === type) || (oHeld < PATIENCE && o.item?.type === type) || S.floor.some(f => f.item.type === type) || S.belts.some(B => B.some(q => q.item.type === type && q.item.kind === kind));
-    const wanted = t => t.kind === 'log' ? false : t.kind === 'crown' ? S.guests.some(g => g.wantCrown === t.type && !g.crown && g.soaked && g.wet === 0) : t.kind === 'fizz' ? S.guests.some(g => g.scent === t.type && !g.soaked) && S.pools.some(P => !P.scent) : t.kind === 'herb' ? stale > 2 && S.mortars.some(m => !m.item && !m.foam) && S.guests.some(g => g.scent === t.type && !g.soaked) : t.kind === 'towel';
+    const o = S.players[1 - i],
+      fl = followersOf(S, i),
+      it = p.item,
+      J = (x, z, btn, acts, r = 0.55, face) => ({ x, z, btn, acts, r, fx: face?.x ?? x, fz: face?.z ?? z });
+    const jobs = [];
+    const add = (v, j) => {
+      const d = Math.hypot(j.x - p.x, j.z - p.z);
+      const k = (j.acts && j.acts[0]) || 'none';
+      jobs.push([Math.round((v * (w ? w[k] || 1 : 1) - d * (w ? w.dist : 2.2)) * 1e4) / 1e4, j]);
+    };
+    const at = (q, dz = 0.85) => J(q.x, q.z + dz, 'a', null, 0.3, q);
+    const has = (kind, type) =>
+      (oHeld < PATIENCE && o.item?.kind === kind && o.item.type === type) ||
+      S.tables.some(t => t?.kind === kind && t.type === type) ||
+      (kind === 'fizz' ? S.mortars : S.benches).some(m => m.item === type) ||
+      (oHeld < PATIENCE && o.item?.type === type) ||
+      S.floor.some(f => f.item.type === type) ||
+      S.belts.some(B => B.some(q => q.item.type === type && q.item.kind === kind));
+    const wanted = t =>
+      t.kind === 'log'
+        ? false
+        : t.kind === 'crown'
+          ? S.guests.some(g => g.wantCrown === t.type && !g.crown && g.soaked && g.wet === 0)
+          : t.kind === 'fizz'
+            ? S.guests.some(g => g.scent === t.type && !g.soaked) && S.pools.some(P => !P.scent)
+            : t.kind === 'herb'
+              ? stale > 2 &&
+                S.mortars.some(m => !m.item && !m.foam) &&
+                S.guests.some(g => g.scent === t.type && !g.soaked)
+              : t.kind === 'towel';
     if (it) {
-      if (it.kind === 'herb') S.mortars.forEach((m, k) => !m.item && !m.foam && add(80, { ...at(L.mortars[k], -.85), acts: ['putMortar'] }));
-      if (it.kind === 'flower') S.benches.forEach((m, k) => !m.item && add(80, { ...at(L.benches[k], -.85), acts: ['putBench'] }));
-      if (it.kind === 'fizz') S.pools.forEach((P, k) => { if (!P.scent) { const w = P.seats.filter(id => guestById(S, id)?.scent === it.type).length; const mine = S.guests.some(g => !g.soaked && g.scent === it.type); if (w || (mine && P.seats.every(s => s === null))) add(80 + w * 30, { ...J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pour'], .3, L.pools[k]) }); } });
-      if (it.kind === 'log') S.pools.forEach((P, k) => P.warm < .9 && add(92 - P.warm * 30, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['stoke'], .3, L.pools[k])));
-      if (it.wilt) S.pools.forEach((P, k) => add(92, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['freshen'], .3, L.pools[k])));
-      if (it.kind === 'crown' && !it.wilt) for (const g of S.guests) if (g.wantCrown === it.type && !g.crown && g.soaked && g.wet === 0 && ['mat', 'follow', 'idle'].includes(g.state)) add(95, { ...J(g.x, g.z + .7, 'a', ['crown'], .4, g) });
-      if (it.kind === 'towel' && it.type === 'damp') S.pegs.forEach((m, k) => m.state === 'empty' && add(85, { ...at(L.pegs[k]), acts: ['putPeg'] }));
-      if (it.kind === 'towel' && it.type === 'dry') { S.mats.forEach(id => { const g = guestById(S, id); if (g && g.wet > 0 && !SPECIES[g.species].selfDry && (!o.work || o.work.g !== g.id)) add(90, J(g.x, g.z + .8, 'x', ['towel'], .35, g)); }); if (!jobs.length) add(stale > 3 ? 8 : 30, J(L.mats[1].x, L.mats[1].z + 1, null, null, .4)); }
+      if (it.kind === 'herb')
+        S.mortars.forEach((m, k) => !m.item && !m.foam && add(80, { ...at(L.mortars[k], -0.85), acts: ['putMortar'] }));
+      if (it.kind === 'flower')
+        S.benches.forEach((m, k) => !m.item && add(80, { ...at(L.benches[k], -0.85), acts: ['putBench'] }));
+      if (it.kind === 'fizz')
+        S.pools.forEach((P, k) => {
+          if (!P.scent) {
+            const w = P.seats.filter(id => guestById(S, id)?.scent === it.type).length;
+            const mine = S.guests.some(g => !g.soaked && g.scent === it.type);
+            if (w || (mine && P.seats.every(s => s === null)))
+              add(80 + w * 30, { ...J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pour'], 0.3, L.pools[k]) });
+          }
+        });
+      if (it.kind === 'log')
+        S.pools.forEach(
+          (P, k) =>
+            P.warm < 0.9 &&
+            add(92 - P.warm * 30, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['stoke'], 0.3, L.pools[k])),
+        );
+      if (it.wilt)
+        S.pools.forEach((P, k) => add(92, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['freshen'], 0.3, L.pools[k])));
+      if (it.kind === 'crown' && !it.wilt)
+        for (const g of S.guests)
+          if (
+            g.wantCrown === it.type &&
+            !g.crown &&
+            g.soaked &&
+            g.wet === 0 &&
+            ['mat', 'follow', 'idle'].includes(g.state)
+          )
+            add(95, { ...J(g.x, g.z + 0.7, 'a', ['crown'], 0.4, g) });
+      if (it.kind === 'towel' && it.type === 'damp')
+        S.pegs.forEach((m, k) => m.state === 'empty' && add(85, { ...at(L.pegs[k]), acts: ['putPeg'] }));
+      if (it.kind === 'towel' && it.type === 'dry') {
+        S.mats.forEach(id => {
+          const g = guestById(S, id);
+          if (g && g.wet > 0 && !SPECIES[g.species].selfDry && (!o.work || o.work.g !== g.id))
+            add(90, J(g.x, g.z + 0.8, 'x', ['towel'], 0.35, g));
+        });
+        if (!jobs.length) add(stale > 3 ? 8 : 30, J(L.mats[1].x, L.mats[1].z + 1, null, null, 0.4));
+      }
     } else {
-      S.mortars.forEach((m, k) => m.foam > 0 && add(56, { ...at(L.mortars[k], -.85), acts: ['mop'] })); S.pools.forEach((P, k) => P.seats.some(id => guestById(S, id)?.asleep) && o.work?.kind !== 'wake' && add(80, J(L.pools[k].door.x, L.pools[k].door.z, 'x', ['wake'], .3, L.pools[k]))); for (const g of S.guests) if (g.poof && g.state === 'mat' && o.work?.g !== g.id) add(76, J(g.x, g.z + .8, 'x', ['brush'], .35, g));
-      if (rule('stove') && !(oHeld < PATIENCE && o.item?.kind === 'log')) { const c = Math.min(...S.pools.map(P => P.warm)); if (c < .3) add(66 + (c < .1 ? 24 : 0), J(L.wood.x, L.wood.z - .85, 'a', ['takeLog'], .3, L.wood)); }
-      S.belts.forEach((B, k) => { for (const q of B) if (Math.abs(q.x - L.belts[k].x1) < .7 && wanted(q.item)) add(84, J(q.x, L.belts[k].z + (p.z < L.belts[k].z ? -.75 : .75), 'a', ['takeBelt'], .3, { x: q.x, z: L.belts[k].z })); });
-      if (!rule('dryer')) S.mats.forEach(id => { const g = guestById(S, id); if (g && g.wet > 0 && !SPECIES[g.species].selfDry && !(oHeld < PATIENCE && o.item?.kind === 'towel' && o.item.type === 'dry')) S.pegs.forEach((m, k) => m.state === 'dry' && add(70, { ...at(L.pegs[k]), acts: ['takePeg'] })); });
-      if (!rule('kettle')) S.mortars.forEach((m, k) => m.item && !m.done && o.work?.x !== L.mortars[k].x && add(58, { ...at(L.mortars[k], -.85), acts: ['work'] })); S.benches.forEach((m, k) => m.item && !m.done && o.work?.x !== L.benches[k].x && add(58, { ...at(L.benches[k], -.85), acts: ['work'] }));
-      S.mortars.forEach((m, k) => m.done && add(60 + (rule('kettle') ? 12 + m.late * 2 : 0), { ...at(L.mortars[k], -.85), acts: ['takeMortar'] })); S.benches.forEach((m, k) => m.done && S.guests.some(g => g.wantCrown === m.item && !g.crown && g.soaked) && add(60, { ...at(L.benches[k], -.85), acts: ['takeBench'] }));
-      for (const g of S.guests) { if (g.scent && !g.soaked && !(g.state === 'soak' && S.pools[g.pool].scent === g.scent) && !has('fizz', g.scent) && !S.pools.some(P => P.scent === g.scent && P.seats.includes(null))) { const h = L.herbs.find(h => h.type === g.scent); if (S.mortars.some(m => !m.item && !m.foam) && S.pools.some(P => !P.scent)) add(46 + (g.state === 'soak' ? 25 : 0), { ...at(h), acts: ['takeHerb'] }); }
-        if (g.wantCrown && !g.crown && (g.soaked || g.state === 'soak') && !has('crown', g.wantCrown)) { const h = L.flowers.find(h => h.type === g.wantCrown); if (S.benches.some(m => !m.item)) add(48 + (g.soaked ? 15 : 0), { ...at(h, -.85), acts: ['takeFlower'] }); } }
-      if (S.benches.every(m => m.item)) S.benches.forEach((m, k) => m.done && add(30, { ...at(L.benches[k], -.85), acts: ['takeBench'] })); // clear a crown nobody asked for
-      S.tables.forEach((t, k) => t && wanted(t) && add(62, { ...at(L.tables[k]), acts: ['takeTable'] })); S.floor.forEach(f => wanted(f.item) && add(62, J(f.x, f.z, 'a', ['takeFloor'], .4)));
-      for (const g of S.guests) if (['wait', 'idle', 'mat'].includes(g.state) && g.hearts < 3 && g.wet === 0) add(24, J(g.x + .75, g.z + .3, 'x', ['pet'], .35, g));
+      S.mortars.forEach((m, k) => m.foam > 0 && add(56, { ...at(L.mortars[k], -0.85), acts: ['mop'] }));
+      S.pools.forEach(
+        (P, k) =>
+          P.seats.some(id => guestById(S, id)?.asleep) &&
+          o.work?.kind !== 'wake' &&
+          add(80, J(L.pools[k].door.x, L.pools[k].door.z, 'x', ['wake'], 0.3, L.pools[k])),
+      );
+      for (const g of S.guests)
+        if (g.poof && g.state === 'mat' && o.work?.g !== g.id) add(76, J(g.x, g.z + 0.8, 'x', ['brush'], 0.35, g));
+      if (rule('stove') && !(oHeld < PATIENCE && o.item?.kind === 'log')) {
+        const c = Math.min(...S.pools.map(P => P.warm));
+        if (c < 0.3) add(66 + (c < 0.1 ? 24 : 0), J(L.wood.x, L.wood.z - 0.85, 'a', ['takeLog'], 0.3, L.wood));
+      }
+      S.belts.forEach((B, k) => {
+        for (const q of B)
+          if (Math.abs(q.x - L.belts[k].x1) < 0.7 && wanted(q.item))
+            add(
+              84,
+              J(q.x, L.belts[k].z + (p.z < L.belts[k].z ? -0.75 : 0.75), 'a', ['takeBelt'], 0.3, {
+                x: q.x,
+                z: L.belts[k].z,
+              }),
+            );
+      });
+      if (!rule('dryer'))
+        S.mats.forEach(id => {
+          const g = guestById(S, id);
+          if (
+            g &&
+            g.wet > 0 &&
+            !SPECIES[g.species].selfDry &&
+            !(oHeld < PATIENCE && o.item?.kind === 'towel' && o.item.type === 'dry')
+          )
+            S.pegs.forEach((m, k) => m.state === 'dry' && add(70, { ...at(L.pegs[k]), acts: ['takePeg'] }));
+        });
+      if (!rule('kettle'))
+        S.mortars.forEach(
+          (m, k) =>
+            m.item &&
+            !m.done &&
+            o.work?.x !== L.mortars[k].x &&
+            add(58, { ...at(L.mortars[k], -0.85), acts: ['work'] }),
+        );
+      S.benches.forEach(
+        (m, k) =>
+          m.item && !m.done && o.work?.x !== L.benches[k].x && add(58, { ...at(L.benches[k], -0.85), acts: ['work'] }),
+      );
+      S.mortars.forEach(
+        (m, k) =>
+          m.done &&
+          add(60 + (rule('kettle') ? 12 + m.late * 2 : 0), { ...at(L.mortars[k], -0.85), acts: ['takeMortar'] }),
+      );
+      S.benches.forEach(
+        (m, k) =>
+          m.done &&
+          S.guests.some(g => g.wantCrown === m.item && !g.crown && g.soaked) &&
+          add(60, { ...at(L.benches[k], -0.85), acts: ['takeBench'] }),
+      );
+      for (const g of S.guests) {
+        if (
+          g.scent &&
+          !g.soaked &&
+          !(g.state === 'soak' && S.pools[g.pool].scent === g.scent) &&
+          !has('fizz', g.scent) &&
+          !S.pools.some(P => P.scent === g.scent && P.seats.includes(null))
+        ) {
+          const h = L.herbs.find(h => h.type === g.scent);
+          if (S.mortars.some(m => !m.item && !m.foam) && S.pools.some(P => !P.scent))
+            add(46 + (g.state === 'soak' ? 25 : 0), { ...at(h), acts: ['takeHerb'] });
+        }
+        if (g.wantCrown && !g.crown && (g.soaked || g.state === 'soak') && !has('crown', g.wantCrown)) {
+          const h = L.flowers.find(h => h.type === g.wantCrown);
+          if (S.benches.some(m => !m.item)) add(48 + (g.soaked ? 15 : 0), { ...at(h, -0.85), acts: ['takeFlower'] });
+        }
+      }
+      if (S.benches.every(m => m.item))
+        S.benches.forEach((m, k) => m.done && add(30, { ...at(L.benches[k], -0.85), acts: ['takeBench'] })); // clear a crown nobody asked for
+      S.tables.forEach((t, k) => t && wanted(t) && add(62, { ...at(L.tables[k]), acts: ['takeTable'] }));
+      S.floor.forEach(f => wanted(f.item) && add(62, J(f.x, f.z, 'a', ['takeFloor'], 0.4)));
+      for (const g of S.guests)
+        if (['wait', 'idle', 'mat'].includes(g.state) && g.hearts < 3 && g.wet === 0)
+          add(24, J(g.x + 0.75, g.z + 0.3, 'x', ['pet'], 0.35, g));
     }
     // leading guests works with full or empty paws
     if (fl.length) {
-      const n = needOf(fl[0]); if (n === 'soak') { S.pools.forEach((P, k) => { const g = fl[0]; const swap = P.seats.some(id => guestById(S, id)?.state === 'ready' && !guestById(S, id).asleep) && (!g.scent || P.scent === g.scent); if (poolAccepts(S, k, g) || swap) add(78 + (P.scent === g.scent ? 12 : 0) + (g.scent ? 0 : k * 2), J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pool'], .3, L.pools[k])); }); }
-      if (fl.some(g => needOf(g) === 'dry')) S.mats.forEach((m, k) => (m === null || (!S.mats.includes(null) && guestById(S, m)?.wet === 0 && !guestById(S, m)?.poof)) && add(92, J(L.mats[k].x, L.mats[k].z + .5, 'a', ['mat', 'matSwap'], .4, L.mats[k])));
-      if (fl.some(g => needOf(g) === 'photo')) L.photo.spots.forEach((m, k) => S.photo.spots[k] === null && add(90, J(m.x, m.z + .5, 'a', ['spot'], .4, m)));
+      const n = needOf(fl[0]);
+      if (n === 'soak') {
+        S.pools.forEach((P, k) => {
+          const g = fl[0];
+          const swap =
+            P.seats.some(id => guestById(S, id)?.state === 'ready' && !guestById(S, id).asleep) &&
+            (!g.scent || P.scent === g.scent);
+          if (poolAccepts(S, k, g) || swap)
+            add(
+              78 + (P.scent === g.scent ? 12 : 0) + (g.scent ? 0 : k * 2),
+              J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pool'], 0.3, L.pools[k]),
+            );
+        });
+      }
+      if (fl.some(g => needOf(g) === 'dry'))
+        S.mats.forEach(
+          (m, k) =>
+            (m === null || (!S.mats.includes(null) && guestById(S, m)?.wet === 0 && !guestById(S, m)?.poof)) &&
+            add(92, J(L.mats[k].x, L.mats[k].z + 0.5, 'a', ['mat', 'matSwap'], 0.4, L.mats[k])),
+        );
+      if (fl.some(g => needOf(g) === 'photo'))
+        L.photo.spots.forEach((m, k) => S.photo.spots[k] === null && add(90, J(m.x, m.z + 0.5, 'a', ['spot'], 0.4, m)));
     }
     const cp = (p.role === 'host' ? 3 : 2) - fl.length;
     if (cp > 0) {
-      S.pools.forEach((P, k) => { const n = P.seats.filter(id => { const g = guestById(S, id); return g && g.state === 'ready' && !g.asleep; }).length; if (n) add(72 + n * 8, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pool'], .3, L.pools[k])); });
-      for (const g of S.guests) { if (g.state === 'mat' && rule('dryer') && g.wet === 0 && needOf(g) === 'crown' && g.late > RULES.poof * .5 && !g.poofed) add(74, J(g.x, g.z + .7, 'a', ['invite'], .35, g)); if ((g.state === 'mat' && g.wet === 0 && needOf(g) === 'photo') || (g.state === 'idle' && needOf(g) === 'photo')) add(66 + (rule('dryer') && !g.poofed ? 14 : 0), J(g.x, g.z + .7, 'a', ['invite'], .35, g));
-        if ((g.state === 'wait' || g.state === 'idle') && !g.soaked && (S.pools.some((P, k) => poolAccepts(S, k, g))) && fl.every(f => !f.soaked)) add(50, J(g.x + .8, g.z, 'a', ['invite'], .3, g));
-        if (g.state === 'idle' && g.soaked && needOf(g) === 'dry') add(60, J(g.x + .8, g.z, 'a', ['invite'], .3, g)); }
+      S.pools.forEach((P, k) => {
+        const n = P.seats.filter(id => {
+          const g = guestById(S, id);
+          return g && g.state === 'ready' && !g.asleep;
+        }).length;
+        if (n) add(72 + n * 8, J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pool'], 0.3, L.pools[k]));
+      });
+      for (const g of S.guests) {
+        if (
+          g.state === 'mat' &&
+          rule('dryer') &&
+          g.wet === 0 &&
+          needOf(g) === 'crown' &&
+          g.late > RULES.poof * 0.5 &&
+          !g.poofed
+        )
+          add(74, J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
+        if (
+          (g.state === 'mat' && g.wet === 0 && needOf(g) === 'photo') ||
+          (g.state === 'idle' && needOf(g) === 'photo')
+        )
+          add(66 + (rule('dryer') && !g.poofed ? 14 : 0), J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
+        if (
+          (g.state === 'wait' || g.state === 'idle') &&
+          !g.soaked &&
+          S.pools.some((P, k) => poolAccepts(S, k, g)) &&
+          fl.every(f => !f.soaked)
+        )
+          add(50, J(g.x + 0.8, g.z, 'a', ['invite'], 0.3, g));
+        if (g.state === 'idle' && g.soaked && needOf(g) === 'dry') add(60, J(g.x + 0.8, g.z, 'a', ['invite'], 0.3, g));
+      }
     }
-    const posed = S.photo.spots.filter(id => guestById(S, id)?.state === 'spot').length, coming = S.guests.some(g => g.soaked && ((g.state === 'follow' && g.wet === 0) || g.state === 'toSpot' || g.state === 'mat')); if (posed && S.photo.t === null && (posed >= (w ? w.trio : 3) || !coming || S.dayLength - S.time < 5)) add(88, J(L.photo.camera.x - .2, L.photo.camera.z - .75, 'a', ['shutter'], .3, L.photo.camera));
-    if (it) { const useless = it.kind === 'crown' ? !S.guests.some(g => g.wantCrown === it.type && !g.crown) : it.kind === 'fizz' ? !S.guests.some(g => g.scent === it.type && !g.soaked) : false; const free = S.tables.map((t, k) => t ? -1 : k).filter(k => k >= 0);
-      if (it.kind === 'log' && S.pools.every(P => P.warm > .85)) add(30, J(L.wood.x, L.wood.z - .85, 'a', ['putBack'], .3, L.wood)); if (free.length) free.forEach(k => add(it.type === 'dry' ? 5 : 22, { ...at(L.tables[k]), acts: ['putTable'] })); else if (!jobs.length || useless) add(12, { ...J(p.x, p.z, 'a', ['DROP'], 9) }); }
+    const posed = S.photo.spots.filter(id => guestById(S, id)?.state === 'spot').length,
+      coming = S.guests.some(
+        g => g.soaked && ((g.state === 'follow' && g.wet === 0) || g.state === 'toSpot' || g.state === 'mat'),
+      );
+    if (posed && S.photo.t === null && (posed >= (w ? w.trio : 3) || !coming || S.dayLength - S.time < 5))
+      add(88, J(L.photo.camera.x - 0.2, L.photo.camera.z - 0.75, 'a', ['shutter'], 0.3, L.photo.camera));
+    if (it) {
+      const useless =
+        it.kind === 'crown'
+          ? !S.guests.some(g => g.wantCrown === it.type && !g.crown)
+          : it.kind === 'fizz'
+            ? !S.guests.some(g => g.scent === it.type && !g.soaked)
+            : false;
+      const free = S.tables.map((t, k) => (t ? -1 : k)).filter(k => k >= 0);
+      if (it.kind === 'log' && S.pools.every(P => P.warm > 0.85))
+        add(30, J(L.wood.x, L.wood.z - 0.85, 'a', ['putBack'], 0.3, L.wood));
+      if (free.length) free.forEach(k => add(it.type === 'dry' ? 5 : 22, { ...at(L.tables[k]), acts: ['putTable'] }));
+      else if (!jobs.length || useless) add(12, { ...J(p.x, p.z, 'a', ['DROP'], 9) });
+    }
     return jobs.sort((a, b) => b[0] - a[0]);
   }
   function choose(S, p) {
-    const o = S.players[1 - i], other = S.tick - (o.botAt ?? -1e9) < 60 ? o.botGoal : null, jobs = jobsOf(S, p).filter(([, j]) => { const u = banned.get(keyOf(j)); return !u || u < S.tick; }).filter(([, j]) => { if (!grace) return true; const k = keyOf(j), y = YOURS[j.acts?.[0]], q = since.get(k); if (!q || S.tick - q.seen > 120) since.set(k, { t: S.tick, seen: S.tick }); else q.seen = S.tick; return !y || (p.item && !['shutter', 'pool'].includes(j.acts[0])) || S.tick - since.get(k).t > y * grace * 60; });
-    const j = jobs.find(([, j]) => !(other && other.fx === j.fx && other.fz === j.fz && other.btn === j.btn && !(j.acts || []).includes('towel'))); if (j) return j[1];
+    const o = S.players[1 - i],
+      other = S.tick - (o.botAt ?? -1e9) < 60 ? o.botGoal : null,
+      jobs = jobsOf(S, p)
+        .filter(([, j]) => {
+          const u = banned.get(keyOf(j));
+          return !u || u < S.tick;
+        })
+        .filter(([, j]) => {
+          if (!grace) return true;
+          const k = keyOf(j),
+            y = YOURS[j.acts?.[0]],
+            q = since.get(k);
+          if (!q || S.tick - q.seen > 120) since.set(k, { t: S.tick, seen: S.tick });
+          else q.seen = S.tick;
+          return !y || (p.item && !['shutter', 'pool'].includes(j.acts[0])) || S.tick - since.get(k).t > y * grace * 60;
+        });
+    const j = jobs.find(
+      ([, j]) =>
+        !(other && other.fx === j.fx && other.fz === j.fz && other.btn === j.btn && !(j.acts || []).includes('towel')),
+    );
+    if (j) return j[1];
     return p.item && stale > 2 ? { x: p.x, z: p.z, btn: 'a', acts: ['DROP'], r: 9, fx: p.x, fz: p.z } : null; // better on the grass than in the way
   }
-  function potter(S, p) { // nothing to do yet: wander over to whoever is closest to being ready, rather than standing like a statue
-    if ((spare += DT) < 1.2) return; if (!stroll || (stroll.t -= DT) < 0) { const D = L.pools.map(q => q.door), A = [...D, L.photo.camera, L.tables[0]], k = (S.tick / 97 | 0) % A.length, q = Math.hypot(A[k].x - p.x, A[k].z - p.z) < 1.6 ? A[(k + 1) % A.length] : A[k]; stroll = { x: q.x, z: q.z + .5, t: 4 }; path = null; }
-    if (go(p, stroll.x, stroll.z, .6)) stroll.t = Math.min(stroll.t, 1); else { out.mx *= .7; out.mz *= .7; } out.b = false;
-  }
-  const act = (S) => {
-    const p = S.players[i]; out.mx = out.mz = 0; out.a = out.b = out.x = out.y = false; const o = S.players[1 - i]; p.botAt = S.tick;
-    if (o.item !== oItem) { oItem = o.item; oHeld = 0; } else if (oItem && !o.work) oHeld += DT;
-    const now = `${p.item?.kind}${p.item?.type}${p.work?.kind}${followersOf(S, i).length}`; if (now !== sig || p.work) { sig = now; stale = 0; } else if (!spare) stale += DT;
-    if (stale > PATIENCE && last) { if (last.acts?.[0] !== 'DROP') banned.set(keyOf(last), S.tick + 480); goal = last = null; stale = 3; path = null; }
-    if (p.work) { still = 0; return out; } if (dodge > 0) { dodge -= DT; const h = away ??= p.heading + side * 1.7; out.mx = Math.sin(h); out.mz = Math.cos(h); if (L.water === 'stream' && L.streams.some(w => (w.x - p.x) * out.mx > 0 && Math.abs(w.x - p.x) < w.half + 1.1)) { out.mx = 0; out.mz = Math.sign(out.mz) || 1; } return out; } away = null; if (press > 0) { press--; return out; } if (wait > 0) { wait -= DT; return out; }
-    if (!goal || (S.tick + i * 7) % 20 === 0) { const g = choose(S, p); if (!goal || !g || g.x !== goal.x || g.z !== goal.z) path = null; goal = g; last = g || last; p.botGoal = goal; }
-    if (!goal) { potter(S, p); return out; } spare = 0; stroll = null;
-    if (goal.acts?.[0] === 'DROP') { if (!p.target) out.a = true; dodge = .45; side = S.tick % 3 ? side : -side; goal = null; return out; }
-    const aim = goal.btn === 'x' ? p.xtarget : p.target, live = ['towel', 'brush', 'pet', 'crown', 'invite'].includes(goal.acts?.[0]) && Math.hypot(goal.fx - p.x, goal.fz - p.z) < .95 || (goal.acts?.[0] === 'wake' && p.xtarget?.act === 'wake') || (stale > 2 && aim && goal.acts?.includes(aim.act) && Math.hypot(aim.x - goal.fx, aim.z - goal.fz) < .3); // any side of a guest will do
-    if (live || go(p, goal.x, goal.z, goal.r)) {
-      const h = Math.atan2(goal.fx - p.x, goal.fz - p.z); let d = Math.abs((h - p.heading) % (Math.PI * 2)); if (d > Math.PI) d = Math.PI * 2 - d; if (d > .5 && Math.hypot(goal.fx - p.x, goal.fz - p.z) > .15) { out.mx = Math.sin(h) * .3; out.mz = Math.cos(h) * .3; return out; }
-      const t = goal.btn === 'x' ? p.xtarget : p.target; if (goal.btn && t && (!goal.acts || goal.acts.includes(t.act) || (t.act === 'wake' && goal.acts[0] === 'pool'))) { out[goal.btn] = true; press = slack + Math.round(think * 60 * (.6 + (S.tick * 37 % 100) / 125)); goal = null; } else { wait = .1; goal = null; stuck++; }
+  function potter(S, p) {
+    // nothing to do yet: wander over to whoever is closest to being ready, rather than standing like a statue
+    if ((spare += DT) < 1.2) return;
+    if (!stroll || (stroll.t -= DT) < 0) {
+      const D = L.pools.map(q => q.door),
+        A = [...D, L.photo.camera, L.tables[0]],
+        k = ((S.tick / 97) | 0) % A.length,
+        q = Math.hypot(A[k].x - p.x, A[k].z - p.z) < 1.6 ? A[(k + 1) % A.length] : A[k];
+      stroll = { x: q.x, z: q.z + 0.5, t: 4 };
+      path = null;
     }
-    if (Math.hypot(p.x - lx, p.z - lz) > .35) { lx = p.x; lz = p.z; still = 0; } else if (Math.hypot(out.mx, out.mz) > .5 && !S.tram?.shut && (still += DT) > 1) { still = 0; dodge = .35; side = -side; path = null; } // somebody is in the way: step around them
+    if (go(p, stroll.x, stroll.z, 0.6)) stroll.t = Math.min(stroll.t, 1);
+    else {
+      out.mx *= 0.7;
+      out.mz *= 0.7;
+    }
+    out.b = false;
+  }
+  const act = S => {
+    const p = S.players[i];
+    out.mx = out.mz = 0;
+    out.a = out.b = out.x = out.y = false;
+    const o = S.players[1 - i];
+    p.botAt = S.tick;
+    if (o.item !== oItem) {
+      oItem = o.item;
+      oHeld = 0;
+    } else if (oItem && !o.work) oHeld += DT;
+    const now = `${p.item?.kind}${p.item?.type}${p.work?.kind}${followersOf(S, i).length}`;
+    if (now !== sig || p.work) {
+      sig = now;
+      stale = 0;
+    } else if (!spare) stale += DT;
+    if (stale > PATIENCE && last) {
+      if (last.acts?.[0] !== 'DROP') banned.set(keyOf(last), S.tick + 480);
+      goal = last = null;
+      stale = 3;
+      path = null;
+    }
+    if (p.work) {
+      still = 0;
+      return out;
+    }
+    if (dodge > 0) {
+      dodge -= DT;
+      const h = (away ??= p.heading + side * 1.7);
+      out.mx = Math.sin(h);
+      out.mz = Math.cos(h);
+      if (L.water === 'stream' && L.streams.some(w => (w.x - p.x) * out.mx > 0 && Math.abs(w.x - p.x) < w.half + 1.1)) {
+        out.mx = 0;
+        out.mz = Math.sign(out.mz) || 1;
+      }
+      return out;
+    }
+    away = null;
+    if (press > 0) {
+      press--;
+      return out;
+    }
+    if (wait > 0) {
+      wait -= DT;
+      return out;
+    }
+    if (!goal || (S.tick + i * 7) % 20 === 0) {
+      const g = choose(S, p);
+      if (!goal || !g || g.x !== goal.x || g.z !== goal.z) path = null;
+      goal = g;
+      last = g || last;
+      p.botGoal = goal;
+    }
+    if (!goal) {
+      potter(S, p);
+      return out;
+    }
+    spare = 0;
+    stroll = null;
+    if (goal.acts?.[0] === 'DROP') {
+      if (!p.target) out.a = true;
+      dodge = 0.45;
+      side = S.tick % 3 ? side : -side;
+      goal = null;
+      return out;
+    }
+    const aim = goal.btn === 'x' ? p.xtarget : p.target,
+      live =
+        (['towel', 'brush', 'pet', 'crown', 'invite'].includes(goal.acts?.[0]) &&
+          Math.hypot(goal.fx - p.x, goal.fz - p.z) < 0.95) ||
+        (goal.acts?.[0] === 'wake' && p.xtarget?.act === 'wake') ||
+        (stale > 2 && aim && goal.acts?.includes(aim.act) && Math.hypot(aim.x - goal.fx, aim.z - goal.fz) < 0.3); // any side of a guest will do
+    if (live || go(p, goal.x, goal.z, goal.r)) {
+      const h = Math.atan2(goal.fx - p.x, goal.fz - p.z);
+      let d = Math.abs((h - p.heading) % (Math.PI * 2));
+      if (d > Math.PI) d = Math.PI * 2 - d;
+      if (d > 0.5 && Math.hypot(goal.fx - p.x, goal.fz - p.z) > 0.15) {
+        out.mx = Math.sin(h) * 0.3;
+        out.mz = Math.cos(h) * 0.3;
+        return out;
+      }
+      const t = goal.btn === 'x' ? p.xtarget : p.target;
+      if (goal.btn && t && (!goal.acts || goal.acts.includes(t.act) || (t.act === 'wake' && goal.acts[0] === 'pool'))) {
+        out[goal.btn] = true;
+        press = slack + Math.round(think * 60 * (0.6 + ((S.tick * 37) % 100) / 125));
+        goal = null;
+      } else {
+        wait = 0.1;
+        goal = null;
+        stuck++;
+      }
+    }
+    if (Math.hypot(p.x - lx, p.z - lz) > 0.35) {
+      lx = p.x;
+      lz = p.z;
+      still = 0;
+    } else if (Math.hypot(out.mx, out.mz) > 0.5 && !S.tram?.shut && (still += DT) > 1) {
+      still = 0;
+      dodge = 0.35;
+      side = -side;
+      path = null;
+    } // somebody is in the way: step around them
     return out;
   };
-  if (walk < 1) { const step = S => { const o = act(S); if (o.mx || o.mz) { o.mx *= walk; o.mz *= walk; } return o; }; step.jobs = S => jobsOf(S, S.players[i]); return step; }
-  act.jobs = S => jobsOf(S, S.players[i]); return act;
+  if (walk < 1) {
+    const step = S => {
+      const o = act(S);
+      if (o.mx || o.mz) {
+        o.mx *= walk;
+        o.mz *= walk;
+      }
+      return o;
+    };
+    step.jobs = S => jobsOf(S, S.players[i]);
+    return step;
+  }
+  act.jobs = S => jobsOf(S, S.players[i]);
+  return act;
 }

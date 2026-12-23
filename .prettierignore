@@ -1,0 +1,7 @@
+dist
+shots
+node_modules
+package-lock.json
+src/demo-day.json
+*.md
+*.svg

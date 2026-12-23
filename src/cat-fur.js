@@ -22,17 +22,35 @@ void RE_Direct_Cat(const in IncidentLight L,const in vec3 gp,const in vec3 N,con
 #define RE_Direct RE_Direct_Cat`;
 
 export function catFurMaterial(U, a2c) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.alphaToCoverage = a2c; m.shadowSide = THREE.FrontSide;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
+  m.alphaToCoverage = a2c;
+  m.shadowSide = THREE.FrontSide;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${SKIN}${POS}\nin vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out vec4 vR; out vec4 vM; out vec3 vT;`)
-      .replace('#include <beginnormal_vertex>', 'mat4 sk=skinM(); vec3 objectNormal=normalize(mat3(sk)*normal); float h=max(0.,1.-float(gl_InstanceID)/max(1.,uN-1.));')
-      .replace('#include <begin_vertex>', `vec3 transformed=furPos(sk,h); vA=aA; vCB=aB; vC=aC; vR=vec4(position,h); vM=vec4(aMis.x,aFur.w,aMis.z,length(aFur.xyz)); float cl=length(aFur.xyz);
-vT=normalize(normalMatrix*(mat3(sk)*(normal*(.7-.68*h*cl)+aFur.xyz*1.62*pow(max(h,.02),.2)+vec3(0.,.0001,0.))));`)
-      .replace('#include <worldpos_vertex>', 'vec4 worldPosition=modelMatrix*vec4(furPos(sk,1.)+mat3(sk)*normal*.022,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + FRAG)
+    s.vertexShader = s.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>\n${SKIN}${POS}\nin vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out vec4 vR; out vec4 vM; out vec3 vT;`,
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        'mat4 sk=skinM(); vec3 objectNormal=normalize(mat3(sk)*normal); float h=max(0.,1.-float(gl_InstanceID)/max(1.,uN-1.));',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `vec3 transformed=furPos(sk,h); vA=aA; vCB=aB; vC=aC; vR=vec4(position,h); vM=vec4(aMis.x,aFur.w,aMis.z,length(aFur.xyz)); float cl=length(aFur.xyz);
+vT=normalize(normalMatrix*(mat3(sk)*(normal*(.7-.68*h*cl)+aFur.xyz*1.62*pow(max(h,.02),.2)+vec3(0.,.0001,0.))));`,
+      )
+      .replace(
+        '#include <worldpos_vertex>',
+        'vec4 worldPosition=modelMatrix*vec4(furPos(sk,1.)+mat3(sk)*normal*.022,1.);',
+      );
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>' + FRAG)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + LIGHT)
-      .replace('#include <map_fragment>', `
+      .replace(
+        '#include <map_fragment>',
+        `
   float h=vR.w; vec3 rp=vR.xyz*uDens; vec4 n1=texture(uFur,rp); vec4 n2=texture(uFur,rp*2.1+.37); vec4 n3=texture(uFur,rp*.17+.31);
   float clump=n3.r; float sf=smoothstep(.02,.009,vM.y); float guard=n1.r*(.66+.6*clump)*(1.-.62*sf), under=n2.r*mix(.62,1.05,sf); float lf=smoothstep(.003,.013,length(fwidth(rp))); under+=lf*sf*.3; float st=max(guard,under);
   vec3 a3=vec3(abs(vR.x),vR.yz); float hz=(a3.z-.048)/uPaw.x, fx=(a3.x-.122-.02*(uPaw.y-1.))/uPaw.y; float hq=min(abs(hz),abs(abs(hz)-.0298))*uPaw.x, fq=min(abs(fx),abs(abs(fx)-.0296))*uPaw.y;
@@ -45,9 +63,15 @@ vT=normalize(normalMatrix*(mat3(sk)*(normal*(.7-.68*h*cl)+aFur.xyz*1.62*pow(max(
   c=mix(c,vec3(.75,.7,.66),step(1.-uStray,n1.g)*dark*step(.35,h)*gFur);           // a few pale guard hairs
   c=mix(c,c*.8+uTip*.12,dark*smoothstep(.45,1.,h)*(.2+.8*clump)*gFur);              // black coats rust slightly at the tips
   float depth=mix(1.,smoothstep(.02,.95,h*.8+(st-.35)*.55),.95*gFur); vec3 deep=mix(vec3(.32,.28,.28),vec3(.6,.47,.4),smoothstep(.1,.6,lum)); c*=mix(deep,vec3(1.),depth);
-  c*=1.+gFur*((gId-.5)*.34+(n3.b-.5)*.2); c*=mix(vec3(.5,.4,.38),vec3(1.),vM.x); c*=mix(vec3(1.),vec3(.34,.25,.24),toe); diffuseColor.rgb=c;`)
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normalize(vNormal)+(vec3(n1.g,n2.g,n1.b)-.5)*.3*gFur+gT*.12*gFur);')
-      .replace('#include <opaque_fragment>', `
+  c*=1.+gFur*((gId-.5)*.34+(n3.b-.5)*.2); c*=mix(vec3(.5,.4,.38),vec3(1.),vM.x); c*=mix(vec3(1.),vec3(.34,.25,.24),toe); diffuseColor.rgb=c;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        'normal=normalize(normalize(vNormal)+(vec3(n1.g,n2.g,n1.b)-.5)*.3*gFur+gT*.12*gFur);',
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
   vec3 Ve=normalize(vViewPosition); float nv=saturate(dot(normalize(vNormal),Ve)); vec3 sky=vec3(.55,.65,.75), gnd=vec3(.4,.34,.28);
 #if NUM_HEMI_LIGHTS>0
   sky=hemisphereLights[0].skyColor; gnd=hemisphereLights[0].groundColor; vec3 up=hemisphereLights[0].direction;
@@ -57,22 +81,126 @@ vT=normalize(normalMatrix*(mat3(sk)*(normal*(.7-.68*h*cl)+aFur.xyz*1.62*pow(max(
   float ut=dot(gT,normalize(up+Ve*.6)); float us=pow(sqrt(max(0.,1.-ut*ut)),9.)*saturate(dot(normal,up)*.6+.45); vec3 amb=sky*us*(.012+uTip*.05)*(.35+.65*gId);
   float rim=pow(1.-nv,3.); amb+=mix(gnd,sky,saturate(dot(normal,up)*.5+.5))*rim*(.03+uTip*.3)*h; outgoingLight+=amb*gFur*mix(.25,1.,h)*vM.x;
   outgoingLight+=reflectedLight.indirectDiffuse*vec3(.05,.01,-.01)*gFur;
-#include <opaque_fragment>`);
+#include <opaque_fragment>`,
+      );
   };
-  m.customProgramCacheKey = () => 'catFur' + a2c; return m;
+  m.customProgramCacheKey = () => 'catFur' + a2c;
+  return m;
 }
 export function catDepthMaterial(U) {
-  const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN + POS).replace('#include <begin_vertex>', 'vec3 transformed=furPos(skinM(),.3)-mat3(skinM())*normal*.008*(1.-aMis.z);'); };
-  m.customProgramCacheKey = () => 'catDepth'; return m;
+  const m = new THREE.MeshDepthMaterial();
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\n' + SKIN + POS)
+      .replace('#include <begin_vertex>', 'vec3 transformed=furPos(skinM(),.3)-mat3(skinM())*normal*.008*(1.-aMis.z);');
+  };
+  m.customProgramCacheKey = () => 'catDepth';
+  return m;
 }
 
 export function catAttributes(bk) {
-  const sp = bk.sp, n = bk.n, fur = new Float32Array(n * 4), mis = new Float32Array(n * 3), c = { t: {} }, o = {}, g = new THREE.Vector3(), N = new THREE.Vector3();
-  for (let v = 0; v < n; v++) { ctxOf(bk, v, c); sp.fur(c, o); sp.comb(c, g); N.set(c.nx, c.ny, c.nz); g.normalize().addScaledVector(N, -g.dot(N)); if (sp.o.tail.bush) g.multiplyScalar(1 - .5 * c.t.tail); g.multiplyScalar(1 - .72 * c.t.ear - .4 * c.t.arm * (Math.abs(c.x) < .2 ? 1 : 0));  const l = g.length(); if (l > .92) g.multiplyScalar(.92 / l); fur.set([g.x, g.y, g.z, o.len], v * 4); mis.set([bk.ao[v] + (1 - bk.ao[v]) * Math.max(c.t.ear * .5, (c.t.head + c.t.bridge + c.t.muzzle) * (c.y > .85 ? .5 : .25)), c.t.tail, o.thin], v * 3); }
+  const sp = bk.sp,
+    n = bk.n,
+    fur = new Float32Array(n * 4),
+    mis = new Float32Array(n * 3),
+    c = { t: {} },
+    o = {},
+    g = new THREE.Vector3(),
+    N = new THREE.Vector3();
+  for (let v = 0; v < n; v++) {
+    ctxOf(bk, v, c);
+    sp.fur(c, o);
+    sp.comb(c, g);
+    N.set(c.nx, c.ny, c.nz);
+    g.normalize().addScaledVector(N, -g.dot(N));
+    if (sp.o.tail.bush) g.multiplyScalar(1 - 0.5 * c.t.tail);
+    g.multiplyScalar(1 - 0.72 * c.t.ear - 0.4 * c.t.arm * (Math.abs(c.x) < 0.2 ? 1 : 0));
+    const l = g.length();
+    if (l > 0.92) g.multiplyScalar(0.92 / l);
+    fur.set([g.x, g.y, g.z, o.len], v * 4);
+    mis.set(
+      [
+        bk.ao[v] +
+          (1 - bk.ao[v]) * Math.max(c.t.ear * 0.5, (c.t.head + c.t.bridge + c.t.muzzle) * (c.y > 0.85 ? 0.5 : 0.25)),
+        c.t.tail,
+        o.thin,
+      ],
+      v * 3,
+    );
+  }
   // even out length and lay so neighbouring strands never fold through each other
-  const S = new Float32Array(n * 4), K = new Float32Array(n), I = bk.idx, relax = k => { for (let it = 0; it < k; it++) { S.fill(0); K.fill(0); for (let i = 0; i < I.length; i += 3) for (let e = 0; e < 3; e++) { const a = I[i + e], b = I[i + (e + 1) % 3]; for (let d = 0; d < 4; d++) { S[a * 4 + d] += fur[b * 4 + d]; S[b * 4 + d] += fur[a * 4 + d]; } K[a]++; K[b]++; } for (let v = 0; v < n; v++) for (let d = 0; d < 4; d++) { const m = S[v * 4 + d] / K[v], q = fur[v * 4 + d]; fur[v * 4 + d] = d === 3 && it > 2 ? Math.min(q + (m - q) * .6, m * 1.02) : q + (m - q) * .6; } } };
+  const S = new Float32Array(n * 4),
+    K = new Float32Array(n),
+    I = bk.idx,
+    relax = k => {
+      for (let it = 0; it < k; it++) {
+        S.fill(0);
+        K.fill(0);
+        for (let i = 0; i < I.length; i += 3)
+          for (let e = 0; e < 3; e++) {
+            const a = I[i + e],
+              b = I[i + ((e + 1) % 3)];
+            for (let d = 0; d < 4; d++) {
+              S[a * 4 + d] += fur[b * 4 + d];
+              S[b * 4 + d] += fur[a * 4 + d];
+            }
+            K[a]++;
+            K[b]++;
+          }
+        for (let v = 0; v < n; v++)
+          for (let d = 0; d < 4; d++) {
+            const m = S[v * 4 + d] / K[v],
+              q = fur[v * 4 + d];
+            fur[v * 4 + d] = d === 3 && it > 2 ? Math.min(q + (m - q) * 0.6, m * 1.02) : q + (m - q) * 0.6;
+          }
+      }
+    };
   // hair lies over the body, never into it: where a combed strand would dive below the skin, lift it
-  const lift = () => { for (let v = 0; v < n; v++) { const o = v * 4, q = v * 3, L = fur[o + 3]; if (L < .003) continue; const nx = bk.nor[q], ny = bk.nor[q + 1], nz = bk.nor[q + 2]; for (let k = 0; k < 3; k++) for (const h of [.55, 1]) { const c = Math.hypot(fur[o], fur[o + 1], fur[o + 2]), a = L * h * (.7 - .34 * h * c), b = L * 1.35 * h ** 1.2, d = bk.f(bk.pos[q] + nx * a + fur[o] * b, bk.pos[q + 1] + ny * a + fur[o + 1] * b, bk.pos[q + 2] + nz * a + fur[o + 2] * b), want = L * h * .42; if (d < want) { const u = (want - d) / b; fur[o] += nx * u; fur[o + 1] += ny * u; fur[o + 2] += nz * u; } } const l = Math.hypot(fur[o], fur[o + 1], fur[o + 2]); if (l > 1) for (let i = 0; i < 3; i++) fur[o + i] /= l; } };
-  relax(8); lift(); relax(2); lift(); relax(1);
-  const A = (a, s, nrm = false) => new THREE.BufferAttribute(a, s, nrm); return { index: A(bk.idx, 1), position: A(bk.pos, 3), normal: A(bk.nor, 3), aBI: A(bk.bi, 4), aBW: A(bk.bw, 4, true), aFur: A(fur, 4), aMis: A(mis, 3) };
+  const lift = () => {
+    for (let v = 0; v < n; v++) {
+      const o = v * 4,
+        q = v * 3,
+        L = fur[o + 3];
+      if (L < 0.003) continue;
+      const nx = bk.nor[q],
+        ny = bk.nor[q + 1],
+        nz = bk.nor[q + 2];
+      for (let k = 0; k < 3; k++)
+        for (const h of [0.55, 1]) {
+          const c = Math.hypot(fur[o], fur[o + 1], fur[o + 2]),
+            a = L * h * (0.7 - 0.34 * h * c),
+            b = L * 1.35 * h ** 1.2,
+            d = bk.f(
+              bk.pos[q] + nx * a + fur[o] * b,
+              bk.pos[q + 1] + ny * a + fur[o + 1] * b,
+              bk.pos[q + 2] + nz * a + fur[o + 2] * b,
+            ),
+            want = L * h * 0.42;
+          if (d < want) {
+            const u = (want - d) / b;
+            fur[o] += nx * u;
+            fur[o + 1] += ny * u;
+            fur[o + 2] += nz * u;
+          }
+        }
+      const l = Math.hypot(fur[o], fur[o + 1], fur[o + 2]);
+      if (l > 1) for (let i = 0; i < 3; i++) fur[o + i] /= l;
+    }
+  };
+  relax(8);
+  lift();
+  relax(2);
+  lift();
+  relax(1);
+  const A = (a, s, nrm = false) => new THREE.BufferAttribute(a, s, nrm);
+  return {
+    index: A(bk.idx, 1),
+    position: A(bk.pos, 3),
+    normal: A(bk.nor, 3),
+    aBI: A(bk.bi, 4),
+    aBW: A(bk.bw, 4, true),
+    aFur: A(fur, 4),
+    aMis: A(mis, 3),
+  };
 }

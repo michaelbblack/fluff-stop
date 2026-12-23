@@ -1,14 +1,47 @@
 // The rules that change from garden to garden. Each has a name, a line that says how it works, and (if leaving it alone
 // goes wrong) how to put it right. Every place that explains a rule reads it from here.
 export const TRICKS = {
-  doze: { icon: 'zzz', name: 'Sleepyheads', text: 'Guests left in a warm pool too long doze off.', late: 'Press A beside the pool to wake them gently.' },
-  kettle: { icon: 'kettle', name: 'Kettles', text: 'Drop a herb in and walk away. The kettle brews by itself.', late: 'Forget it and it boils over. Press A to mop up.' },
+  doze: {
+    icon: 'zzz',
+    name: 'Sleepyheads',
+    text: 'Guests left in a warm pool too long doze off.',
+    late: 'Press A beside the pool to wake them gently.',
+  },
+  kettle: {
+    icon: 'kettle',
+    name: 'Kettles',
+    text: 'Drop a herb in and walk away. The kettle brews by itself.',
+    late: 'Forget it and it boils over. Press A to mop up.',
+  },
   leaves: { icon: 'leaf', name: 'Leaf piles', text: 'Run through a leaf pile for a burst of zoomies.' },
-  dryer: { icon: 'dryer', name: 'Warm-air dryers', text: 'No towels here. Seat a guest on a dryer and it does the rest.', late: 'Stay too long and they go poof! Press A to brush them smooth.' },
+  dryer: {
+    icon: 'dryer',
+    name: 'Warm-air dryers',
+    text: 'No towels here. Seat a guest on a dryer and it does the rest.',
+    late: 'Stay too long and they go poof! Press A to brush them smooth.',
+  },
   ice: { icon: 'snow', name: 'Frozen river', text: 'Cross the ice anywhere. It is slippery, so start stopping early.' },
-  stove: { icon: 'log', name: 'Feed the fires', text: 'Pools cool down. Carry a log from the woodpile to warm one up.', late: 'In a cool pool, baths stop until somebody brings a log.' },
-  wilt: { icon: 'wilt', name: 'Thirsty flowers', text: 'Crowns droop if you hang on to them.', late: 'Dip a droopy crown in any pool to freshen it.' },
-  fireflies: { icon: 'sparkle', name: 'Fireflies', text: 'Fireflies visit one pool at a time. Guests who hop in there score 30 extra.' },
-  tram: { icon: 'tram', name: 'The tram', text: 'A bell rings, then the gates close while the tram rolls by. It waits until everyone is clear.' },
+  stove: {
+    icon: 'log',
+    name: 'Feed the fires',
+    text: 'Pools cool down. Carry a log from the woodpile to warm one up.',
+    late: 'In a cool pool, baths stop until somebody brings a log.',
+  },
+  wilt: {
+    icon: 'wilt',
+    name: 'Thirsty flowers',
+    text: 'Crowns droop if you hang on to them.',
+    late: 'Dip a droopy crown in any pool to freshen it.',
+  },
+  fireflies: {
+    icon: 'sparkle',
+    name: 'Fireflies',
+    text: 'Fireflies visit one pool at a time. Guests who hop in there score 30 extra.',
+  },
+  tram: {
+    icon: 'tram',
+    name: 'The tram',
+    text: 'A bell rings, then the gates close while the tram rolls by. It waits until everyone is clear.',
+  },
   belt: { icon: 'belt', name: 'Belts', text: 'Put anything on a belt and it rides across to your partner.' },
 };
