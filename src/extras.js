@@ -29,7 +29,7 @@ export function createExtras(scene, { quality = 2 } = {}) {
     gadgets = createGadgets(root, quality),
     kitMat = getKit(quality).mat;
   if (has('leaves')) {
-    const N = [90, 130, 170][quality],
+    const N = [90, 130, 170, 210][quality],
       g = mapleLeaf(),
       m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide });
     const core = new THREE.SphereGeometry(1, 20, 10, 0, 6.2832, 0, 1.5708);

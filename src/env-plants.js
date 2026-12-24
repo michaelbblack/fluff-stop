@@ -1,5 +1,6 @@
 // Leaf-card foliage (all trees, shrubs, vines, blossoms in one draw), grass and lawn flowers.
 import * as THREE from 'three';
+import { RICH } from './render-rich.js';
 import { U, WIND, DOM_GLSL, rng, clamp, sstep, noise3, season } from './env-core.js';
 
 export const CELL = { blossom: 0, leaf: 1, maple: 2, willow: 3, box: 4, hydra: 5, fern: 6, ivy: 7 };
@@ -7,11 +8,13 @@ let LT;
 const leafTex = () => (LT ||= drawLeaves());
 function drawLeaves() {
   const S = 256,
+    px = RICH.on ? 3 : 1,
     cv = document.createElement('canvas');
-  cv.width = S * 4;
-  cv.height = S * 2;
+  cv.width = S * 4 * px;
+  cv.height = S * 2 * px;
   const x = cv.getContext('2d'),
     r = rng(3);
+  x.scale(px, px);
   const cell = (i, f) => {
     x.save();
     x.beginPath();
@@ -167,7 +170,7 @@ function drawLeaves() {
   );
   const t = new THREE.CanvasTexture(cv);
   t.premultiplyAlpha = true;
-  t.anisotropy = 4;
+  t.anisotropy = RICH.on ? 12 : 4;
   t.flipY = true;
   return t;
 }
@@ -356,7 +359,7 @@ function leafDepth(map) {
 }
 
 export function createGrass(quality, H, edgeDist, grassAt, blocked) {
-  const N = [4000, 7000, 9600][quality],
+  const N = [4000, 7000, 9600, 26000][quality],
     r = rng(77),
     P = [],
     A = [];
@@ -430,15 +433,16 @@ export function createGrass(quality, H, edgeDist, grassAt, blocked) {
   g.instanceCount = P.length / 3;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
-    for (const k of ['uTime', 'uGround', 'uData', 'uLamp', 'uGlow', 'uSunCol', 'uSunDir']) s.uniforms[k] = U[k];
+    for (const k of ['uTime', 'uWalk', 'uGround', 'uData', 'uLamp', 'uGlow', 'uSunCol', 'uSunDir'])
+      s.uniforms[k] = U[k];
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
-        `#include <common>\nattribute vec3 aP; attribute vec4 aA; attribute float aT; uniform float uTime; uniform sampler2D uGround,uData; varying vec3 vC,vWP; varying float vT,vGl; ${WIND} ${DOM_GLSL}`,
+        `#include <common>\nattribute vec3 aP; attribute vec4 aA; attribute float aT; uniform float uTime; uniform vec3 uWalk[10]; uniform sampler2D uGround,uData; varying vec3 vC,vWP; varying float vT,vGl; ${WIND} ${DOM_GLSL}`,
       )
       .replace(
         '#include <begin_vertex>',
-        `float ca=cos(aA.y),sa=sin(aA.y); vec3 transformed=vec3(position.x*ca-position.z*sa,position.y*aA.x,position.x*sa+position.z*ca)*vec3(aA.w,1.,aA.w)+aP; { vec3 w=windAt(aP,uTime); transformed.xz+=w.xz*aT*aT*aA.x*.55; transformed.xz+=(aA.z-.5)*aT*aA.x*.5; }
+        `float ca=cos(aA.y),sa=sin(aA.y); vec3 transformed=vec3(position.x*ca-position.z*sa,position.y*aA.x,position.x*sa+position.z*ca)*vec3(aA.w,1.,aA.w)+aP; { vec3 w=windAt(aP,uTime); transformed.xz+=w.xz*aT*aT*aA.x*.55; transformed.xz+=(aA.z-.5)*aT*aA.x*.5; for(int i=0;i<10;i++){ vec2 d=aP.xz-uWalk[i].xy; float l=length(d)+1e-3,k=smoothstep(uWalk[i].z,uWalk[i].z*.25,l)*step(.01,uWalk[i].z)*aT; transformed.xz+=d/l*k*min(aA.x,.16)*.9; transformed.y-=k*aA.x*.55; } }
       vec2 gu=(aP.xz-DOM.xy)/DOM.zw; vec3 gc=texture2D(uGround,gu).rgb; gc*=gc; vC=gc*mix(.82,1.,aT)+aT*aT*vec3(.075,.085,.012)*(.5+aA.z); vT=aT; vGl=texture2D(uData,gu).a; vWP=transformed;`,
       );
     s.fragmentShader = s.fragmentShader
@@ -463,7 +467,7 @@ export function createGrass(quality, H, edgeDist, grassAt, blocked) {
 }
 const FC = ['#ffffff', '#ffd3e0', '#ffe27a', '#cfc2ff', '#ff9fb8', '#ffffff'].map(c => new THREE.Color(c));
 export function createFlowers(quality, H, edgeDist, grassAt, blocked) {
-  const N = [220, 400, 600][quality],
+  const N = [220, 400, 600, 1100][quality],
     r = rng(41),
     M = [],
     C = [];

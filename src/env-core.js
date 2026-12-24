@@ -152,6 +152,7 @@ export function getNoiseTex() {
 // Uniform objects shared by reference between every env shader
 export const U = {
   uTime: { value: 0 },
+  uWalk: { value: Array.from({ length: 10 }, () => new THREE.Vector3()) }, // x, z and reach of everyone whose feet part the grass
   uNoise: { value: null },
   uNight: { value: 0 },
   uGlow: { value: 0 },

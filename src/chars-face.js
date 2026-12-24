@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { B } from './chars-bake.js';
 import { ss, col } from './chars-species.js';
+import { RICH } from './render-rich.js';
 import { skinnedMaterial } from './chars-fur.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z),
   { PI, sin, cos, abs, min, max, sqrt, sign } = Math;
@@ -341,6 +342,9 @@ export function buildFace(bk, f, coat) {
   g.boundingSphere = new THREE.Sphere(V(0, 0.7, 0), 1.2);
   return g;
 }
+// the showpiece eye: streaked iris, a lit bowl opposite the light, a window of sky in the wet of it
+const EYE = `{ float an=atan(u.y,u.x),q=length(u-vec2(0.,.05)); float st=.5+.5*sin(an*23.+sin(an*7.)*2.); st=mix(st,.5+.5*sin(an*51.+1.7),.4); float band=smoothstep(.54,.66,q)*(1.-smoothstep(.80,.93,r)); diffuseColor.rgb*=1.+band*(st-.45)*.55; diffuseColor.rgb+=vCol*band*smoothstep(.1,-.8,u.y)*.35;
+  diffuseColor.rgb+=vCol*.10*smoothstep(.62,.50,q)*smoothstep(.2,-.5,u.y); float sky=smoothstep(.05,.95,u.y+.12*u.x)*smoothstep(1.,.72,r); diffuseColor.rgb+=vec3(.20,.27,.34)*sky*.38; float rim=smoothstep(.80,.97,r); diffuseColor.rgb+=vec3(.10,.11,.13)*rim*smoothstep(-.4,-.9,u.y); }`;
 // U.uFace = (open, sleepy 0..1, smile, spare)
 export function faceMaterial(U) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.42, side: THREE.DoubleSide });
@@ -366,6 +370,7 @@ bool hide=(pt>.5&&pt<1.5&&uFace.x<.14)||(pt>1.5&&pt<2.5&&uFace.x>=.14)||(pt>3.5&
     vec3 ir=mix(vCol*.32,vCol*1.25,smoothstep(.35,-.85,u.y)); vec3 dk=vec3(.018,.010,.014);
     diffuseColor.rgb=mix(dk,ir,smoothstep(.56,.68,pup)*(1.-smoothstep(.84,.95,r)));
     diffuseColor.rgb+=vCol*.22*smoothstep(.5,0.,length((u-vec2(0.,-.42))*vec2(.8,1.5)));
+    ${RICH.on ? EYE : ''}
     float aa=max(fwidth(u.x),.02); hi=smoothstep(.29+aa,.29-aa,length((u-vec2(-.27,.36))*vec2(1.,.92)))+smoothstep(.125+aa,.125-aa,length(u-vec2(.33,-.36)))*.85; }
   if(eye&&uFace.w>0.){ float y=1.-uFace.w*1.6-vU.x*vU.x*.18-(vU.z>1.1?-1.:1.)*vU.x*uSlant; float a=max(fwidth(vU.y),.02),k=smoothstep(y-a,y+a,vU.y); diffuseColor.rgb=mix(diffuseColor.rgb,mix(uLid*.35,uLid,smoothstep(y+.05,y+.13,vU.y)),k); hi*=1.-k; }
   if(vU.z>4.5&&vU.z<5.5) hi=smoothstep(.34,.12,length((vU.xy-vec2(-.25,.42))*vec2(.8,1.7)))*.42;`,
@@ -374,7 +379,7 @@ bool hide=(pt>.5&&pt<1.5&&uFace.x<.14)||(pt>1.5&&pt<2.5&&uFace.x>=.14)||(pt>3.5&
       .replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vec3(.92,.94,.96)*hi;');
   };
-  m.customProgramCacheKey = () => 'plushFace';
+  m.customProgramCacheKey = () => 'plushFace' + RICH.on;
   return m;
 }
 

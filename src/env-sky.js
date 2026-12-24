@@ -42,8 +42,8 @@ export function createSky(quality) {
   if (LEVEL.city) return { group }; // the skyline belongs to the city, see city-build.js
   // sea of clouds: polar sheet with billowing domes
   {
-    const nr = [50, 76, 104][quality],
-      na = [72, 100, 128][quality],
+    const nr = [50, 76, 104, 150][quality],
+      na = [72, 100, 128, 180][quality],
       p = [],
       ix = [];
     for (let j = 0; j <= nr; j++) {
@@ -109,7 +109,7 @@ export function createSky(quality) {
       [52, -54, 7, 12, 0.6, 0, 0.22],
       [10, -84, 7, 15, 0.6, 0, 0.36],
     ];
-    const n = [18, 24, 30][quality],
+    const n = [18, 24, 30, 40][quality],
       p = [],
       a = [],
       ix = [];
@@ -186,7 +186,7 @@ export function createSky(quality) {
   }
   // soft puffs wrapping the terrace
   {
-    const N = [26, 46, 70][quality],
+    const N = [26, 46, 70, 90][quality],
       r = rng(5),
       g = new THREE.InstancedBufferGeometry(),
       pl = new THREE.PlaneGeometry(1, 1);

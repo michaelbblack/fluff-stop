@@ -308,7 +308,7 @@ export function createUI() {
       set(
         `<div class="scrim"></div><div class="menu paper rep"><h2>Smoothness report</h2><p>${d.n ? `${d.n} hitch${d.n > 1 ? 'es' : ''} longer than a tenth of a second in ${d.minutes < 1.5 ? 'the last minute' : Math.round(d.minutes) + ' minutes'}. ${d.own * 2 > d.n ? 'Most were the game’s own work.' : 'In most of them the game’s own code was quick, so the wait was in the graphics, the browser or the screen.'}` : 'No hitches noted since the game loaded.'}</p>
       ${d.rows.length ? `<table><tr><th>Day clock</th><th>Pause</th><th>Game code</th><th>Just before</th></tr>${d.rows.map(r => `<tr><td>${t(r.at)}</td><td>${r.gap} ms</td><td>${r.own} ms${r.part ? ' ' + r.part : ''}</td><td>${r.did || '–'}</td></tr>`).join('')}</table>` : ''}
-      <p class="fine">${d.fps} frames a second on average, ${(d.late * 100).toFixed(1)}% late. Picture ${d.size}${d.tier ? `, sharpness lowered ${d.tier}` : ''}. ${Math.round(d.tris / 1000)}k triangles, ${d.calls} draws.<br>${d.gpu.replace(/</g, '')}</p><div class="mnav"><span>${key(q.dev, 'b', inp)} Back</span></div></div>`,
+      <p class="fine">${d.fps} frames a second on average, ${(d.late * 100).toFixed(1)}% late. ${d.look} picture, ${d.size}${d.tier ? `, sharpness lowered ${d.tier}` : ''}${d.extras === 1 ? ', beams off' : d.extras === 0 ? ', reflections and soft shadows off' : ''}${d.tried ? `, ${d.tried} ms at the gate` : ''}. ${Math.round(d.tris / 1000)}k triangles, ${d.calls} draws.<br>${d.gpu.replace(/</g, '')}</p><div class="mnav"><span>${key(q.dev, 'b', inp)} Back</span></div></div>`,
         'report',
       );
     },

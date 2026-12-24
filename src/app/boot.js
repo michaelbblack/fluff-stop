@@ -53,6 +53,7 @@ async function boot() {
   await say('Opening the gate');
   warm();
   update(1 / 60, inp.poll(0));
+  if (quality > 2 && settings.quality === 'auto' && !Q.has('quality')) smoother.trial();
   R.render();
   $('load').style.opacity = 0;
   setTimeout(() => $('load').remove(), 900);

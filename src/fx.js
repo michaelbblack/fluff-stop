@@ -213,7 +213,7 @@ export function createFx(scene, { quality = 2 } = {}) {
   const root = new THREE.Group();
   root.name = 'fx';
   scene.add(root);
-  const Q = [0.5, 0.8, 1][quality];
+  const Q = [0.5, 0.8, 1, 1.35][quality];
   const amb = new Pool(260, uni, 10, root),
     bst = new Pool(900, uni, 11, root);
   const D = bst.d,

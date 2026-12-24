@@ -37,10 +37,24 @@ export const settings = {
   rumble: true,
   ...load('settings', {}),
 };
+// worth trying the showpiece picture? A computer with a graphics card of its own; the trial at the gate has the last word
+function promising() {
+  if (Q.has('try')) return true;
+  if (navigator.maxTouchPoints > 1) return false;
+  try {
+    const g = document.createElement('canvas').getContext('webgl2'),
+      e = g.getExtension('WEBGL_debug_renderer_info'),
+      name = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER));
+    g.getExtension('WEBGL_lose_context')?.loseContext();
+    return !/swiftshader|llvmpipe|software|basic render|mali|adreno|powervr/i.test(name);
+  } catch {
+    return false;
+  }
+}
 export const quality = Q.has('quality')
   ? +Q.get('quality')
   : settings.quality === 'auto'
-    ? (a => (a && Date.now() - a.at < 2592e5 ? a.q : 2))(load('autoq', null))
+    ? (a => (a && Date.now() - a.at < 2592e5 ? a.q : promising() ? 3 : 2))(load('autoq3', null))
     : +settings.quality;
 export const smooth = t => t * t * (3 - 2 * t),
   clamp = (v, a, b) => Math.min(b, Math.max(a, v));

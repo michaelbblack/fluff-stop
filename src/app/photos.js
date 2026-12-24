@@ -5,13 +5,13 @@ import { createGuest } from '../chars.js';
 import { LEVEL as L } from '../level.js';
 import { ITEM_KEYS } from '../props-items.js';
 import { createItem } from '../props.js';
-import { R, camera, game, scene, ui } from './context.js';
+import { R, camera, game, quality, scene, ui } from './context.js';
 import { drawResults } from './draw.js';
 import { spare, staff } from './views.js';
 /* ---------- photographs ---------- */
 const photoCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.2, 300),
-  PW = 480,
-  PH = 360;
+  PW = quality > 2 ? 960 : 480,
+  PH = PW * 0.75;
 const photoRT = new THREE.WebGLRenderTarget(PW, PH, { samples: 4, type: THREE.HalfFloatType }),
   printRT = new THREE.WebGLRenderTarget(PW, PH, { depthBuffer: false }),
   pcv = document.createElement('canvas'),

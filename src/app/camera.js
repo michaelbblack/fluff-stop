@@ -5,6 +5,7 @@ import { LEVEL as L } from '../level.js';
 import { placeGameCamera } from '../render.js';
 import { R, camera, clamp, game, smooth } from './context.js';
 import { demoCam } from './demo-screen.js';
+const v = new THREE.Vector3();
 export const cam = { from: null, to: null, k: 1, dur: 1, p: new THREE.Vector3(), l: new THREE.Vector3(), f: 30 };
 const shot = (p, l, f) => ({ p: new THREE.Vector3(...p), l: new THREE.Vector3(...l), f });
 export function look(name, dur = 1.8) {
@@ -34,6 +35,14 @@ export function updateCam(dt) {
   camera.updateProjectionMatrix();
   const low = clamp((13 - camera.position.y) / 8, 0, 1);
   R.grade.tilt.value = 1 - 0.65 * low;
+  if (R.rich) {
+    // close shots get a real lens, focused on whoever is in front of it
+    const f = game.shots.choose,
+      near = cam.to === f ? cam.k : cam.from && cam.from.f === f.f && cam.from.p.distanceTo(f.p) < 0.1 ? 1 - cam.k : 0;
+    R.rich.lens = 0.0075 * smooth(near);
+    R.rich.focus = camera.position.distanceTo(v.set(game.day.players[0].x, 0.9, game.day.players[0].z));
+    if (near > 0) R.grade.tilt.value *= 1 - near;
+  }
 }
 export function frameShots() {
   const c = new THREE.PerspectiveCamera(30, camera.aspect);

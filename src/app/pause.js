@@ -67,7 +67,7 @@ export function pauseAct(d, dir) {
     return ui.report(smoother.report(), { dev: d.id }, inp);
   }
   if (k === 12 && !dir) return seat([0, 1].find(isDead), 'helper');
-  const q = ['auto', '2', '1', '0'];
+  const q = ['auto', '3', '2', '1', '0'];
   if (k === 0 && !dir) return closePause();
   if (k === 1 && !dir) {
     audio.duck(false);
@@ -107,7 +107,7 @@ export function pauseAct(d, dir) {
   }
   if (k === 7) s.tips = KT[(KT.indexOf(s.tips) + (dir || 1) + 3) % 3];
   if (k === 8) {
-    s.quality = q[(q.indexOf(String(s.quality)) + (dir || 1) + 4) % 4];
+    s.quality = q[(q.indexOf(String(s.quality)) + (dir || 1) + q.length) % q.length];
     game.menu.qnote = 'Graphics change next time the game loads.';
   }
   if (k === 9) {
@@ -118,7 +118,7 @@ export function pauseAct(d, dir) {
     } catch {}
     setTimeout(() => game.mode === 'pause' && drawPause(), 300);
   }
-  if (k === 8) save('autoq', null);
+  if (k === 8) save('autoq3', null);
   save('settings', s);
   drawPause();
 }

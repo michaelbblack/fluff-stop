@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { NB } from './chars-bake.js';
 import { ss } from './chars-species.js';
+import { RICH } from './render-rich.js';
 
 const TAGS = [
   'torso',
@@ -211,17 +212,22 @@ export const SKIN = `
 uniform mat4 uB[${NB}]; in vec4 aBI; in vec4 aBW;
 mat4 skinM(){ return uB[int(aBI.x)]*aBW.x+uB[int(aBI.y)]*aBW.y+uB[int(aBI.z)]*aBW.z+uB[int(aBI.w)]*aBW.w; }`;
 const FURV = `
-uniform float uN,uWet,uFluff,uWool,uTime; uniform vec3 uWind; uniform highp sampler3D uFur;
+uniform float uN,uWet,uFluff,uWool,uTime,uLong; uniform vec3 uWind; uniform highp sampler3D uFur;
 in vec4 aFur; in vec2 aMis;
 float lump(vec3 p){ return textureLod(uFur,p*(uWool>.5?1.05:.7),1.).b; }
-float furLen(vec3 p){ float l=mix(uWool>.5?.62:.78,uWool>.5?1.5:1.2,lump(p)); float f=1.+uFluff*aMis.y*(uWool>.5?2.6:2.1); return aFur.w*l*mix(1.,.42,uWet)*f; }
+float furLen(vec3 p){ float l=mix(uWool>.5?.62:.78,uWool>.5?1.5:1.2,lump(p)); float f=1.+uFluff*aMis.y*(uWool>.5?2.6:2.1); return aFur.w*uLong*l*mix(1.,.42,uWet)*f; }
 vec3 furPos(mat4 sk,float h){ float L=furLen(position); float b=mix(uWool>.5?.25:.75,.28,uFluff); b=mix(b,1.1,uWet);
   vec3 d=normal*h*(1.-.28*h*b)+aFur.xyz*h*h*b*.8; vec3 p=(sk*vec4(position,1.)).xyz+mat3(sk)*d*L;
   p+=uWind*L*h*h; p.y-=L*h*h*(.12+.1*uFluff+.25*uWet); p.x+=sin(uTime*1.7+position.y*9.+position.z*5.)*L*h*h*.05; return p; }
 // billowy shading for wool and fluff: tilt normals by the slope of the lumps
 vec3 billow(){ float k=max(uWool*.7,uFluff)*(1.-uWet); if(k<.02) return normal; float e=.02,l=lump(position); vec3 g=vec3(lump(position+vec3(e,0.,0.))-l,lump(position+vec3(0.,e,0.))-l,lump(position+vec3(0.,0.,e))-l)/e; g-=normal*dot(g,normal); return normalize(normal-g*k*min(.09,furLen(position)*.9)); }`;
 
+// the showpiece coat: every strand catches the light along its length, over a softer undercoat
+const STRANDS = `
+vec3 strand(vec3 L,vec3 N,vec3 V,vec3 lc,vec3 dif){ float nl=dot(N,L); vec3 H=normalize(L+V); vec3 t1=normalize(gT+N*(gId*.22-.18)),t2=normalize(gT+N*(gId*.26+.08)); float a=dot(t1,H),b=dot(t2,H); float s1=pow(sqrt(max(0.,1.-a*a)),90.),s2=pow(sqrt(max(0.,1.-b*b)),18.);
+  float vis=saturate(nl*1.5+.2)*mix(.1,1.,gTip); return lc*gFurry*vis*(s1*vec3(.020)+s2*(dif*.13+.006)); }`;
 export function furMaterial(tex, U, a2c) {
+  const rich = RICH.on;
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   m.alphaToCoverage = a2c;
   m.onBeforeCompile = s => {
@@ -231,7 +237,7 @@ export function furMaterial(tex, U, a2c) {
         '#include <common>',
         `#include <common>
 ${SKIN}${FURV}
-in vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out vec4 vR; out vec2 vM;`,
+in vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out vec4 vR; out vec2 vM; out vec3 vT;`,
       )
       .replace(
         '#include <beginnormal_vertex>',
@@ -239,7 +245,7 @@ in vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out 
       )
       .replace(
         '#include <begin_vertex>',
-        `vec3 transformed=furPos(sk,h); vA=aA; vCB=aB; vC=aC; vR=vec4(position,ht); vM=vec2(aMis.x,aFur.w);`,
+        `vec3 transformed=furPos(sk,h); vA=aA; vCB=aB; vC=aC; vR=vec4(position,ht); vM=vec2(aMis.x,aFur.w); vT=normalize(normalMatrix*(mat3(sk)*(normal*(.75-.5*h)+aFur.xyz*(.5+h)+vec3(0.,.0001,0.))));`,
       )
       // all shells look up the shadow of the fur tips: no self-shadow acne between layers
       .replace('#include <worldpos_vertex>', `vec4 worldPosition=modelMatrix*vec4(furPos(sk,1.),1.);`);
@@ -247,7 +253,7 @@ in vec4 aA; in vec4 aB; in vec3 aC; out vec4 vA; out vec4 vCB; out vec3 vC; out 
       .replace(
         '#include <common>',
         `#include <common>
-uniform highp sampler3D uFur; uniform float uWet,uFluff,uWool,uHappy,uDens; uniform vec4 uCheek; uniform vec3 uBlush; in vec4 vA; in vec4 vCB; in vec3 vC; in vec4 vR; in vec2 vM; float gWetSpec;`,
+uniform highp sampler3D uFur; uniform float uWet,uFluff,uWool,uHappy,uDens; uniform vec4 uCheek; uniform vec3 uBlush; in vec4 vA; in vec4 vCB; in vec3 vC; in vec4 vR; in vec2 vM; in vec3 vT; float gWetSpec,gId,gTip,gFurry; vec3 gT;${rich ? STRANDS : ''}`,
       )
       .replace(
         '#include <lights_physical_pars_fragment>',
@@ -256,7 +262,7 @@ void RE_Direct_Fur(const in IncidentLight L,const in vec3 gp,const in vec3 N,con
   float w=.3; float d=saturate((dot(N,L.direction)+w)/(1.+w)); d=mix(d,d*d,.25); r.directDiffuse+=d*L.color*BRDF_Lambert(m.diffuseColor);
   // light glowing through the tips
   float back=pow(saturate(dot(-V,L.direction)*.5+.5),3.)*pow(1.-saturate(dot(N,V)),2.); r.directDiffuse+=back*L.color*m.diffuseColor*.35*vR.w;
-  vec3 H=normalize(L.direction+V); r.directSpecular+=L.color*gWetSpec*pow(saturate(dot(N,H)),38.)*d; }
+  vec3 H=normalize(L.direction+V); r.directSpecular+=L.color*gWetSpec*pow(saturate(dot(N,H)),38.)*d;${rich ? ' r.directDiffuse+=strand(L.direction,N,V,L.color,m.diffuseColor);' : ''} }
 #undef RE_Direct
 #define RE_Direct RE_Direct_Fur`,
       )
@@ -267,17 +273,18 @@ void RE_Direct_Fur(const in IncidentLight L,const in vec3 gp,const in vec3 N,con
   vec4 n1=texture(uFur,rp); vec4 n2=texture(uFur,rp*.31+.31);
   float st=n1.r; float wetS=n2.r*1.15; st=mix(st*(.62+.75*n2.r),wetS*.85+st*.25,uWet);
   if(uWool>.5) st=mix(st,n2.r*.9+st*.35,.65*(1.-uWet));
+${rich ? ' vec4 n4=texture(uFur,rp*2.3+.17); st=mix(max(n1.r*(.42+1.05*n2.r),n4.r*.55),st,max(uWet,uWool*.5));' : ''}
   float thr=h*h*.42+h*.22; float bald=smoothstep(.007,.003,vM.y);
   float aw=max(fwidth(st),.02); float al=h<.001?1.:smoothstep(-aw,aw,st-thr); al*=1.-step(.001,h)*bald;
   if(al<${a2c ? '.06' : '.5'}) discard;
   diffuseColor.a=${a2c ? 'al' : '1.'};
   float j=(n1.g-.5)*.012+(n2.b-.5)*.02; vec3 c=mix(vA.rgb,vCB.rgb,smoothstep(-.006,.006,vA.w+j)); c=mix(c,vC,smoothstep(-.006,.006,vCB.w+j));
   vec3 q=vec3(abs(vR.x),vR.yz)-uCheek.xyz; float bl=smoothstep(uCheek.w,uCheek.w*.25,length(q)); c=mix(c,uBlush,bl*(.42+.28*uHappy));
-  float furry=1.-bald; float lum=dot(c,vec3(.3,.6,.1));
+  float furry=1.-bald; gId=n1.g; gTip=h; gFurry=furry*(1.-uWet)*(1.-.6*uWool); gT=normalize(vT); float lum=dot(c,vec3(.3,.6,.1));
   // roots deeper and more saturated, tips lighter
   vec3 root=c*mix(vec3(.62,.5,.5),vec3(.72,.62,.58),smoothstep(.1,.7,lum)); float tip=smoothstep(0.,.85,h+(n1.r-.4)*.35);
   c=mix(c,mix(root,c*(1.02+.08*h),tip),furry);
-  c*=1.+furry*((n1.g-.5)*.16+(n2.b-.5)*.14);
+  c*=1.+furry*((n1.g-.5)*${rich ? '.30' : '.16'}+(n2.b-.5)*${rich ? '.20' : '.14'});
   c*=mix(vec3(.6,.44,.42),vec3(1.),vM.x);
   c=mix(c,c*c*.55+c*.33,uWet*.62*furry); gWetSpec=uWet*furry*.2*h*(.4+n2.r)*(.06+lum);
   c=mix(c,c*1.05+.015,uFluff*h*.8);
@@ -292,7 +299,7 @@ void RE_Direct_Fur(const in IncidentLight L,const in vec3 gp,const in vec3 N,con
 #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'plush' + a2c;
+  m.customProgramCacheKey = () => 'plush' + a2c + rich;
   return m;
 }
 export function furDepthMaterial(U) {

@@ -84,7 +84,7 @@ export const smoother = createSmooth({
   setFurDetail,
   quality,
   auto: () => settings.quality === 'auto' && !Q.has('quality'),
-  saveQ: q => q >= 0 && save('autoq', { q, at: Date.now() }),
+  saveQ: q => q >= 0 && save('autoq3', { q, at: Date.now() }),
   state: () => (game.mode === 'play' ? game.day.time : -1),
 });
 const LAST = 60;

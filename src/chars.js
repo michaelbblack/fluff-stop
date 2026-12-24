@@ -6,6 +6,8 @@ import { CATS } from './cat-sculpt.js';
 import { catFurMaterial, catDepthMaterial, catAttributes } from './cat-fur.js';
 import { catEyes, buildCatFace, catFaceMaterial, buildEarHair, buildTailTip, hairMaterial } from './cat-face.js';
 import { furTexture, buildAttributes, buildCoat, furMaterial, furDepthMaterial } from './chars-fur.js';
+import { RICH } from './render-rich.js';
+import { createFlair } from './flair.js';
 import { placeFace, buildFace, faceMaterial, buildApron, apronMaterial } from './chars-face.js';
 
 const { sin, cos, abs, min, max, PI, sqrt, exp } = Math,
@@ -21,16 +23,23 @@ const LIB = {};
 
 export async function initChars({ quality = 2 } = {}) {
   Q = quality;
-  if (!TEX) TEX = furTexture(quality > 0 ? 96 : 64, quality > 0 ? 20 : 14);
+  if (!TEX) TEX = furTexture(quality > 2 ? 128 : quality > 0 ? 96 : 64, quality > 2 ? 24 : quality > 0 ? 20 : 14);
   for (const k of Object.keys(SPECIES)) {
     lib(k);
     await new Promise(r => setTimeout(r, 0));
   }
 }
+const neckOf = bk => {
+  const y = 0.7,
+    z = -0.012,
+    r = 1 - bk.ray(1, y, z, -1, 0, 0),
+    f = 1 - bk.ray(0, y, 1, 0, 0, -1) - z;
+  return { y, z, r: r + 0.03, d: (f + 0.022) / (r + 0.03) };
+};
 function lib(key) {
   if (LIB[key]) return LIB[key];
   const sp = SPECIES[key],
-    bk = bakeSpecies(sp, sp.real ? sp.cellLo / sp.cell : Q > 0 ? 1 : 1.18),
+    bk = bakeSpecies(sp, sp.real ? sp.cellLo / sp.cell : Q > 2 ? 0.72 : Q > 0 ? 1 : 1.18),
     hi = sp.real && Q > 0 ? bakeSpecies(sp) : null,
     face = sp.real ? {} : placeFace(bk),
     attrs = sp.real ? catAttributes(bk) : buildAttributes(bk, face),
@@ -67,6 +76,7 @@ function lib(key) {
     hiCoat: hi && buildCoat(hi, 0),
     earHair: sp.tufts ? [1, -1].map(s => buildEarHair(sp, sp.coats[0], s)) : null,
     tailHair: sp.real ? buildTailTip(sp, sp.coats[0]) : null,
+    neck: sp.real && neckOf(bk),
     crown: new THREE.Vector3(0, top - 0.03 + (sp.crownUp || 0), hz),
     crownR: sideR,
   });
@@ -566,7 +576,7 @@ let serial = 0;
 const RESTL = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, -0.62)),
   RESTR = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0.62)); // modelled arm -> hanging arm
 
-function make(L, coat, apronColor) {
+function make(L, coat, apronColor, who) {
   const sp = L.sp,
     info = sp.coats[coat],
     staff = sp.kind === 'staff',
@@ -590,6 +600,7 @@ function make(L, coat, apronColor) {
     uFur: { value: TEX },
     uHappy: { value: 0.3 },
     uDens: { value: sp.dens || 7.5 },
+    uLong: { value: RICH.on && !sp.wool && sp.kind !== 'duck' ? 1.6 : 1 },
     uCheek: { value: L.face.cheek },
     uBlush: { value: new THREE.Color().fromArray(col(info.blush || '#fff')) },
     uFace: { value: new THREE.Vector4(1, 0, 0.1, 0) },
@@ -672,6 +683,10 @@ function make(L, coat, apronColor) {
     group.add(hands);
   }
 
+  const flair = who && createFlair(who, L.neck);
+  if (flair) (flair.userData.at === 'neck' ? hands : headO).add(flair);
+  if (flair?.userData.at === 'neck') flair.position.set(0, -0.335, -0.37); // back to the animal's own coordinates
+
   const seed = (serial++ * 2.399) % 6.28;
   const S = {
     phase: 0,
@@ -704,8 +719,8 @@ function make(L, coat, apronColor) {
     tx: 0,
     ty2: 0,
   };
-  const shellBase = [8, 11, 12][Q],
-    shellMax = [14, 24, 32][Q];
+  const shellBase = [8, 11, 12, 15][Q],
+    shellMax = [14, 24, 32, 44][Q];
   fur.onBeforeRender = (r, sc, cam) => {
     // more shells the bigger we are on screen
     r.getDrawingBufferSize(_v2);
@@ -718,7 +733,7 @@ function make(L, coat, apronColor) {
     S.camYaw = Math.atan2(_p.x, _p.z);
     if (sp.real) {
       const k = clamp((px - 60) / 700, 0, 1),
-        n = Math.round([10, 14, 16][Q] + ([14, 30, 40][Q] - [10, 14, 16][Q]) * Math.sqrt(k) * thrift);
+        n = Math.round([10, 14, 16, 18][Q] + ([14, 30, 40, 48][Q] - [10, 14, 16, 18][Q]) * Math.sqrt(k) * thrift);
       U.uN.value = n;
       U.uDens.value = 10 + 11 * k;
       fur.geometry.instanceCount = n;
@@ -730,6 +745,7 @@ function make(L, coat, apronColor) {
         (1 - 0.3 * U.uWet.value),
     );
     U.uN.value = n;
+    if (RICH.on) U.uDens.value = (sp.dens || 7.5) * (1 + 0.75 * clamp((px - 90) / 420, 0, 1));
     g.instanceCount = n;
   };
   fur.onBeforeShadow = () => {
@@ -969,11 +985,16 @@ function make(L, coat, apronColor) {
   return api;
 }
 export const createGuest = (species, variant = 0) => make(lib(species), variant % 3);
+const STAFF_NAMES = {
+  cat: ['marmalade', null, 'patches', 'juniper'],
+  dog: ['sunny', 'crumpet', 'koda', 'cocoa', 'ranger'],
+};
 export const createStaff = (kind, coat = 0, apronColor = '#ff7a6b') =>
   make(
     lib(CATS[kind] ? kind : kind === 'cat' ? 'cat' : coat === 1 || coat === 2 || coat === 4 ? 'dogP' : 'dogF'),
     CATS[kind] ? 0 : coat % (kind === 'dog' ? 5 : 4),
     apronColor,
+    CATS[kind] ? kind : STAFF_NAMES[kind][coat],
   );
 export const COATS = {
   cat: SPECIES.cat.coats.map(c => c.name),

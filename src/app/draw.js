@@ -2,12 +2,13 @@
 import { LEVELS, ORDER } from '../level.js';
 import { load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
-import { LOOKS, game, inp, settings, ui } from './context.js';
+import { LOOKS, game, inp, quality, settings, ui } from './context.js';
 import { bestKey, bestOf, gardens, isOpen, starsOf, total } from './days.js';
 import { smoother } from './loop.js';
 import { isDead } from './menus.js';
 import { HL } from './pause.js';
 import { learnt } from './teaching.js';
+const PICTURE = { 0: 'Light', 1: 'Medium', 2: 'Full', 3: 'Showpiece' };
 export const drawGardens = () =>
   ui.garden(
     {
@@ -79,7 +80,7 @@ export function drawPause() {
     ['Sounds', on(settings.sfx)],
     ['Button hints', on(settings.hints)],
     ['What next? hints', { garden: 'By garden', on: 'Always', off: 'Off' }[settings.tips]],
-    ['Graphics', { auto: 'Auto', 0: 'Light', 1: 'Medium', 2: 'Full' }[settings.quality]],
+    ['Graphics', settings.quality === 'auto' ? `Auto (${PICTURE[quality]})` : PICTURE[settings.quality]],
     ['Fullscreen', document.fullscreenElement ? 'On' : 'Off'],
     ['Quit to title'],
     ['Smoothness report', smoother.diary.length ? smoother.diary.length + ' noted' : 'No hitches'],

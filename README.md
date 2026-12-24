@@ -43,6 +43,13 @@ Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city 
 ## Smoothness
 Pause menu, "Smoothness report": every pause longer than a tenth of a second, with how much of it was the game's own code and what had just happened. `src/smooth.js` keeps it, and lowers the sharpness in menus (or mid-day only if the game is crawling). `warm()` in `src/main.js` draws one of everything before play; `tools/late-shaders.mjs` checks that nothing is left to prepare mid-day.
 
+## Picture quality
+Four settings: Light, Medium, Full and Showpiece (`quality` 0 to 3 in the code, `?quality=3` to force one). On Auto, a computer with a graphics chip of its own starts on Showpiece, and `trial()` in `src/smooth.js` times real frames before the gate opens to choose how sharp the picture can be. If the machine can't manage it, the game drops the extras at once and loads Full next time.
+
+Showpiece draws through `src/render-rich.js`: contact shadows, light beams, dappled light, reflections of the garden in water, ice and wet streets, and a soft background on the choosing screen. It also has longer strand-lit fur, richer eyes, denser grass and more pixels (up to 4K). When a day runs slow it gives up the beams first, then sharpness, then reflections and contact shadows; `tools/shed.mjs` checks that order.
+
+Each staff member's hat, bow or collar is in `src/flair.js` and shows at every setting. `node tools/shot.mjs tools/cast.js out.png --q='q=3&who=bee,cat:0,dog:1'` takes portraits.
+
 ## The staff
 Everyone is good at something and not so good at something else, on top of whichever apron they wear. The numbers are `TRAITS` and `GIFT` in `src/sim/rules.js`; `src/sim/gifts.js` turns them into speeds.
 

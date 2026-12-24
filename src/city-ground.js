@@ -159,4 +159,6 @@ export function neonMap(lights) {
   t.needsUpdate = true;
   return t;
 }
+// the showpiece picture: puddles mirror the street itself
+export const WETSSR = `{ float pud=smoothstep(.36,.70,texture2D(uNoise,vWP.xz*vec2(.16,.10)+.21).r+.3*(gH-.7)); vec3 v=normalize(cameraPosition-vWP); float a=texture2D(uNoise,vWP.xz*vec2(.5,.9)+uTime*vec2(.004,.012)).a-.5; vec4 S=ssr(vWP+vec3(0.,.03,0.),reflect(-v,normalize(vec3(a*.05,1.,a*.09)))); totalEmissiveRadiance+=S.rgb*S.a*(.06+.24*pud); }`;
 export const WET = `{ float pud=smoothstep(.36,.70,texture2D(uNoise,vWP.xz*vec2(.16,.10)+.21).r+.3*(gH-.7)); vec4 sn=texture2D(uNoise,vWP.xz*vec2(.62,.05)+vec2(.3,uTime*.004)); vec2 wv=vec2((texture2D(uNoise,vWP.xz*vec2(.3,.55)+uTime*vec2(.003,.01)).a-.5)*.045,0.); vec3 ng=texture2D(uNeon,guv+wv).rgb*uGlow*(.35+1.5*smoothstep(.3,.72,sn.a)); totalEmissiveRadiance+=ng*(diffuseColor.rgb*.35+.05+.26*pud); }`;

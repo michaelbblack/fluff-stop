@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LEVEL } from './level.js';
 import { U, getNoiseTex, solidMaterial, clamp, season } from './env-core.js';
 import { theme } from './theme.js';
+import { RICH } from './render-rich.js';
 import { H, edgeDist, buildData, bake, terrain, groundMaterial } from './env-ground.js';
 import { createWater, WATER_Y } from './env-water.js';
 import { createSky } from './env-sky.js';
@@ -158,6 +159,7 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
   const TH = theme();
   season.fn = TH.leaf;
   U.uSnow.value = TH.snow;
+  RICH.uDapple.value = !LEVEL.city ? (TH.snow ? 0.55 : 1) : LEVEL.theme === 'neon' ? 0 : 0.45;
   const K = KEYS.map(k => {
     const o = {};
     for (const n in k) o[n] = k[n]?.isColor ? k[n].clone() : k[n];
@@ -223,7 +225,7 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
 
   const sun = new THREE.DirectionalLight('#fff', 2.5);
   sun.castShadow = true;
-  const ms = [1024, 2048, 2048][quality];
+  const ms = [1024, 2048, 2048, 4096][quality];
   sun.shadow.mapSize.set(ms, ms);
   const sc = sun.shadow.camera;
   sc.left = -13;
@@ -234,7 +236,7 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
   sc.far = 50;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.035;
-  sun.shadow.radius = 2.2;
+  sun.shadow.radius = quality > 2 ? 3.4 : 2.2;
   sun.target.position.set(0, 0.4, -0.6);
   root.add(sun, sun.target);
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1);
@@ -307,6 +309,8 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
     tod: TH.tod,
     update(dt, S) {
       U.uTime.value += dt;
+      const who = S ? [...S.players, ...S.guests] : [];
+      U.uWalk.value.forEach((w, i) => (who[i] && !(who[i].y > 0.4) ? w.set(who[i].x, who[i].z, 0.42) : w.set(0, 0, 0)));
       water.update(dt, S);
     },
     groundY,

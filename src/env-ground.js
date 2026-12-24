@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { LEVEL, onLevel } from './level.js';
 import { U, DOM, DOM_GLSL, clamp, lerp, sstep, fbm, noise3, KIND, season } from './env-core.js';
-import { cityLoop, cityH, cityShader, WET } from './city-ground.js';
+import { RICH, SSR } from './render-rich.js';
+import { cityLoop, cityH, cityShader, WET, WETSSR } from './city-ground.js';
 
 const LOOP_PTS = [
   [-10.9, 4.7],
@@ -249,7 +250,7 @@ ${
 }`;
 };
 export function bake(renderer, quality) {
-  const W = [1536, 2048, 2816][quality],
+  const W = [1536, 2048, 2816, 4096][quality],
     Hh = Math.round((W * DOM.h) / DOM.w);
   const fs = (w, h, mode, mips) => {
     const rt = new THREE.WebGLRenderTarget(w, h, {
@@ -257,7 +258,7 @@ export function bake(renderer, quality) {
       generateMipmaps: mips,
       minFilter: mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
-      anisotropy: mips ? 8 : 1,
+      anisotropy: mips ? (quality > 2 ? 16 : 8) : 1,
     });
     const m = new THREE.ShaderMaterial({
       uniforms: { uNoise: U.uNoise, uData: U.uData, uMode: { value: mode } },
@@ -302,7 +303,7 @@ export function terrain(quality) {
   const xs = [],
     zs = [],
     flat = !!LEVEL.city;
-  const k = [1.5, 1.2, 1][quality];
+  const k = [1.5, 1.2, 1, 0.8][quality];
   for (let x = -14; x < 14.2;) {
     xs.push(x);
     const q = near(x),
@@ -370,17 +371,18 @@ export function terrain(quality) {
 export function groundMaterial() {
   const wet = LEVEL.theme === 'neon',
     m = new THREE.MeshStandardMaterial({ roughness: wet ? 0.55 : 0.9 });
-  m.customProgramCacheKey = () => 'ground' + wet;
+  m.customProgramCacheKey = () => 'ground' + wet + (RICH.on ? 'r' : '');
   m.onBeforeCompile = s => {
     for (const k of ['uTime', 'uNoise', 'uGlow', 'uGround', 'uData', 'uLamp', 'uTexel', 'uSunCol', 'uNight', 'uNeon'])
       s.uniforms[k] = U[k];
+    if (RICH.on && wet) for (const k of ['uHist', 'uSSR', 'uVP']) s.uniforms[k] = RICH[k];
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=position;');
     s.fragmentShader = s.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vWP; uniform sampler2D uNoise,uGround,uData; uniform vec2 uTexel; uniform float uTime,uGlow,uNight; uniform vec3 uLamp,uSunCol;${wet ? ' uniform sampler2D uNeon;' : ''} ${DOM_GLSL} float gH;`,
+        `#include <common>\nvarying vec3 vWP; uniform sampler2D uNoise,uGround,uData; uniform vec2 uTexel; uniform float uTime,uGlow,uNight; uniform vec3 uLamp,uSunCol;${wet ? ' uniform sampler2D uNeon;' : ''} ${DOM_GLSL} float gH;${RICH.on && wet ? SSR : ''}`,
       )
       .replace(
         '#include <color_fragment>',
@@ -394,7 +396,7 @@ export function groundMaterial() {
       .replace(
         '#include <emissivemap_fragment>',
         `{ float gl=texture2D(uData,guv).a; float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1)); totalEmissiveRadiance+=(mix(diffuseColor.rgb,vec3(1.35,1.,.8)*lm,.55)*1.2*mix(1.,.55,smoothstep(.0,.07,diffuseColor.g-diffuseColor.r))+.015)*uLamp*gl*uGlow;
-        if(vWP.y<-.12&&vWP.z>-6.4){ vec2 cp=vWP.xz*.42; float a=texture2D(uNoise,cp+vec2(uTime*.021,uTime*.013)).b; float b=texture2D(uNoise,cp*1.23-vec2(uTime*.017,-uTime*.019)+.37).b; float ca=smoothstep(.2,.02,max(a,b)*.75+min(a,b)*.25); totalEmissiveRadiance+=vec3(.75,1.,.9)*(uSunCol*.35+uLamp*uGlow*.22)*ca*diffuseColor.rgb*1.6*smoothstep(-.12,-.35,vWP.y); } }${wet ? WET : ''}`,
+        if(vWP.y<-.12&&vWP.z>-6.4){ vec2 cp=vWP.xz*.42; float a=texture2D(uNoise,cp+vec2(uTime*.021,uTime*.013)).b; float b=texture2D(uNoise,cp*1.23-vec2(uTime*.017,-uTime*.019)+.37).b; float ca=smoothstep(.2,.02,max(a,b)*.75+min(a,b)*.25); totalEmissiveRadiance+=vec3(.75,1.,.9)*(uSunCol*.35+uLamp*uGlow*.22)*ca*diffuseColor.rgb*1.6*smoothstep(-.12,-.35,vWP.y); } }${wet ? WET : ''}${wet && RICH.on ? WETSSR : ''}`,
       );
   };
   return m;

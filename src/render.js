@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { RICH, RichPass } from './render-rich.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const GradeShader = {
@@ -29,7 +30,7 @@ const GradeShader = {
     gl_FragColor=vec4(c,1.); }`,
 };
 
-// quality: 0 low, 1 medium, 2 high
+// quality: 0 low, 1 medium, 2 high, 3 showpiece
 export function createRenderer(canvas, { quality = 2, shadows = true } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -46,17 +47,23 @@ export function createRenderer(canvas, { quality = 2, shadows = true } = {}) {
   let composer,
     bloom,
     grade,
+    rich = null,
     scene,
     camera,
     scale = 1;
+  RICH.on = quality > 2;
   const api = {
     renderer,
     setup(s, c) {
       scene = s;
       camera = c;
-      const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: quality > 0 ? 4 : 0 });
+      const rt = new THREE.WebGLRenderTarget(8, 8, {
+        type: THREE.HalfFloatType,
+        samples: quality > 0 && quality < 3 ? 4 : 0,
+      });
       composer = new EffectComposer(renderer, rt);
-      composer.addPass(new RenderPass(scene, camera));
+      rich = quality > 2 ? new RichPass(scene, camera) : null;
+      composer.addPass(rich || new RenderPass(scene, camera));
       bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.65, 0.92);
       composer.addPass(bloom);
       grade = new ShaderPass(GradeShader);
@@ -65,6 +72,7 @@ export function createRenderer(canvas, { quality = 2, shadows = true } = {}) {
       api.bloom = bloom;
       api.grade = grade.uniforms;
       api.composer = composer;
+      api.rich = rich;
       api.resize();
     },
     setScale(v) {
@@ -77,9 +85,10 @@ export function createRenderer(canvas, { quality = 2, shadows = true } = {}) {
     resize() {
       const w = canvas.clientWidth || innerWidth,
         h = canvas.clientHeight || innerHeight;
-      const cap = [1, 1.5, 2][quality];
-      const most = [1.4e6, 2.6e6, 4.2e6][quality]; // a 4K television has more pixels than anyone can see from a sofa, and every one costs time
-      const pr = Math.min(devicePixelRatio || 1, cap, Math.sqrt(most / (w * h))) * scale;
+      const cap = [1, 1.5, 2, 2][quality];
+      const most = [1.4e6, 2.6e6, 4.2e6, 8.3e6][quality]; // a 4K television has more pixels than anyone can see from a sofa, and every one costs time
+      const dpr = Math.max(devicePixelRatio || 1, quality > 2 ? 1.5 : 0); // on a plain screen the showpiece draws finer than it shows, which smooths every edge
+      const pr = Math.min(dpr, cap, Math.sqrt(most / (w * h))) * scale;
       renderer.setPixelRatio(pr);
       renderer.setSize(w, h, false);
       if (composer) {
