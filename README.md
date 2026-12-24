@@ -68,6 +68,12 @@ Everyone is good at something and not so good at something else, on top of which
 - **Dash:** golden butterflies (Maple Hollow, Tramline Square) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
 - **Pet:** every third guest in Sunset Rooftop and Neon Lane is shy and comes along only after a hello.
 
+### One message per place
+
+The cards at the top carry the words; over the mats there are only pictures. Guests near somebody at work fade, a new want waits for the "Done!" to pass, and a player gets one prompt plus at most one more. `ui.float` ranks its words: in one spot the more important one wins and the rest are dropped.
+
+Under the arch people come before items, so guests can be handed over with full paws, and a crown they want goes on in the same press. Where a guest cannot be handed over, `whyNot` in `src/sim/actions.js` says what is missing, and A does not drop the item unless pressed again. `whoEnters` picks who gets into a pool when the guests behind you want different baths.
+
 Kettles are carried: lift, pour, and bring the empty kettle back to a stove, or nothing brews there. When jobs are left too long (`neglect` in `src/sim/tick.js`) the music begins to wobble and limp, and recovers when the garden does. Guests still in the garden at closing get a rain check on the results screen.
 
 Grinding, weaving, drying, brushing, mopping, waking and petting are held, not tapped: the button is down while you work, your feet stay put, and letting go leaves the job where it was. `src/app/feel.js` gives each stroke a sound (rising as the job fills up), a bounce of the ring, sparks and a pulse of rumble. "Working" in the pause menu switches to one press per job, and "Rumble" turns the shaking off. Job lengths are in `RULES`. A plain job is about as long as the time a guest, kettle or dryer can be left alone, so stopping halfway is often right.

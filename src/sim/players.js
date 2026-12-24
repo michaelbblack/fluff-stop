@@ -1,6 +1,6 @@
 // Players: walking, dashing, leaping and falling in.
 import { LEVEL as L } from '../level.js';
-import { ASIDE, aim, doA, missed, resolveA, resolveX, startWork, toss } from './actions.js';
+import { ASIDE, aim, doA, missed, resolveA, resolveX, startWork, toss, whyNot } from './actions.js';
 import { ev, gave } from './events.js';
 import { knack } from './gifts.js';
 import { follow, followersOf, inviteable } from './guests.js';
@@ -156,6 +156,8 @@ export function stepPlayer(S, p, I) {
     const beside = Math.hypot(o.x - p.x, o.z - p.z) < 1.8;
     p.ytarget = beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null;
     p.target = resolveA(S, p);
+    p.why = whyNot(S, p);
+    if (p.whyT > 0) p.whyT -= DT;
     p.xtarget = resolveX(S, p);
     p.aim = p.item && !p.xtarget && (!p.target || ASIDE.has(p.target.act)) ? aim(S, p) : null;
     if (hit & 1) {
@@ -163,6 +165,10 @@ export function stepPlayer(S, p, I) {
         const q = p.target;
         doA(S, p, q);
         if (q.kind !== 'photo' && q.kind !== 'mat' && !p.work?.g) p.heading = Math.atan2(q.x - p.x, q.z - p.z);
+      } else if (p.why && p.item && !(p.whyT > 0)) {
+        // they were trying to hand somebody over, not to litter. Press again to put it down all the same.
+        p.whyT = 3;
+        ev(S, 'nope', p, { p: p.i });
       } else if (p.item && !solid[cell(p.x + Math.sin(p.heading) * 0.6, p.z + Math.cos(p.heading) * 0.6)]) {
         S.floor.push({
           id: ++S.ids,
@@ -236,6 +242,7 @@ export function stepPlayer(S, p, I) {
     }
   } else {
     p.target = null;
+    p.why = null;
     p.xtarget = null;
     p.ytarget = null;
     p.aim = null;

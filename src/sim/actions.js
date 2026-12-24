@@ -1,5 +1,5 @@
 // What A and X do right now, and tossing.
-import { LEVEL as L, has } from '../level.js';
+import { FLOWER, LEVEL as L, SCENT, has } from '../level.js';
 import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
@@ -31,6 +31,31 @@ export function poolAccepts(S, i, g) {
 }
 export const isUp = g => g?.state === 'ready' && !g.asleep,
   asleepIn = (S, i) => S.pools[i].seats.some(id => guestById(S, id)?.asleep);
+// Which of the guests behind you would get into this pool on one press: everyone who fits and can share the water.
+export function whoEnters(S, p, i) {
+  const P = S.pools[i],
+    seated = P.seats.map(id => guestById(S, id)),
+    outs = seated.filter(g => g && isUp(g)),
+    stay = seated.filter(g => g && !isUp(g)),
+    free = P.seats.length - stay.length,
+    fl = followersOf(S, p.i).filter(g => !g.soaked);
+  const pick = scent => {
+    let sc = scent || stay.find(g => g.scent && !g.soaked)?.scent || null;
+    const list = [];
+    for (const g of fl) {
+      if (list.length >= free) break;
+      if (sc && g.scent && g.scent !== sc) continue;
+      sc ||= g.scent;
+      list.push(g);
+    }
+    return list;
+  };
+  const same = pick(P.scent);
+  if (same.length || !P.scent || stay.length || !outs.some(g => g.scent === P.scent)) return same;
+  // everybody leaves and the used water runs clear, if there is room for all of them behind you
+  const fresh = pick(null);
+  return outs.length <= cap(p) - parade(S, p.i) + fresh.length ? fresh : same;
+}
 function usePool(S, p, i) {
   // bring rested guests out, let waiting ones in: one press
   const P = S.pools[i],
@@ -40,13 +65,7 @@ function usePool(S, p, i) {
   let room = cap(p) - parade(S, p.i);
   // guests coming in free up places in the parade, so do both sides together
   const outs = P.seats.map((id, s) => [guestById(S, id), s]).filter(([g]) => g && isUp(g));
-  let free = P.seats.filter(x => x === null).length + outs.length;
-  const entering = [],
-    vac = outs.length > 0 && P.seats.every(id => id === null || outs.some(([g]) => g.id === id));
-  for (const g of fl)
-    if (!g.soaked && entering.length < free) {
-      if (vac || !g.scent || !P.scent || P.scent === g.scent) entering.push(g);
-    }
+  const entering = whoEnters(S, p, i);
   room += entering.length;
   let k = 0;
   for (const [g, s] of outs) {
@@ -277,15 +296,11 @@ export function resolveA(S, p) {
     const d = poolDist(p, L.pools[i]);
     if (d > RULES.reach) return;
     const ready = P.seats.some(id => isUp(guestById(S, id))),
-      enter = fl.some(
-        g =>
-          poolAccepts(S, i, g) ||
-          (ready &&
-            !g.soaked &&
-            (!g.scent || g.scent === P.scent || P.seats.every(id => id === null || isUp(guestById(S, id))))),
-      );
+      who = whoEnters(S, p, i),
+      enter = who.length > 0,
+      some = enter && fl.some(g => !g.soaked && !who.includes(g)); // not everyone: say who
     if (ready && (!full || enter)) c(d, R('pool', i, L.pools[i], 'pool', enter ? 'Swap' : 'Come out'), it ? 0.2 : -0.1);
-    else if (enter) c(d, R('pool', i, L.pools[i], 'pool', 'Hop in'), it ? 0.2 : -0.1);
+    else if (enter) c(d, R('pool', i, L.pools[i], 'pool', some ? who[0].name + ' hops in' : 'Hop in'), it ? 0.2 : -0.1);
     else if (asleepIn(S, i)) c(d, R('pool', i, L.pools[i], 'wake', 'Wake gently'), it ? 0.3 : 0);
   });
   if (fl.some(g => needOf(g) === 'dry') && S.mats.includes(null))
@@ -298,14 +313,48 @@ export function resolveA(S, p) {
       if (g?.state === 'mat' && g.wet === 0 && !g.poof)
         c(near(p, m) - 0.15, R('mat', i, m, 'matSwap', 'Swap'), it ? 0.1 : -0.1);
     });
-  if (fl.some(g => needOf(g) === 'photo') && S.photo.spots.includes(null))
-    L.photo.spots.forEach(
-      (m, i) =>
-        S.photo.spots[i] === null && c(near(p, m) - 0.15, R('photo', i, m, 'spot', 'Pose here'), it ? 0.1 : -0.1),
+  // under the arch people come first, whatever you are holding. A crown one of them wants goes on in the same press.
+  const free = S.photo.spots.indexOf(null) < 0 ? -1 : nearestFree(S.photo.spots, L.photo.spots, p),
+    posers = fl.filter(g => canPose(g, it));
+  if (posers.length && free >= 0)
+    c(
+      stageDist(p) - 0.3,
+      R(
+        'photo',
+        free,
+        L.photo.spots[free],
+        'spot',
+        posers.some(g => needOf(g) === 'crown') ? 'Crown and pose' : 'Pose here',
+      ),
+      -0.1,
     );
   if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
     c(near(p, L.photo.camera), R('camera', 0, L.photo.camera, 'shutter', 'Take photo'), -0.2);
   return best;
+}
+const fits = (g, it) => it?.kind === 'crown' && !it.wilt && it.type === g.wantCrown,
+  canPose = (g, it) => needOf(g) === 'photo' || (needOf(g) === 'crown' && fits(g, it)),
+  stageDist = p => Math.min(...L.photo.spots.map(m => near(p, m)));
+// Leading somebody to a place that cannot take them yet: say what is missing.
+export function whyNot(S, p) {
+  const fl = followersOf(S, p.i);
+  if (!fl.length || p.target) return null;
+  if (stageDist(p) < 1.3) {
+    const g = fl[0],
+      n = needOf(g);
+    if (fl.some(g => canPose(g, p.item))) return 'Full: take the photo first';
+    if (n === 'crown')
+      return p.item?.wilt && p.item.type === g.wantCrown
+        ? 'Dip the droopy crown first'
+        : `${g.name} wants a ${FLOWER[g.wantCrown].name.toLowerCase()} crown first`;
+    return `${g.name} needs ${n === 'soak' ? 'a bath' : n === 'dry' ? 'drying' : 'a brush'} first`;
+  }
+  const g = fl.find(g => !g.soaked),
+    i = g ? L.pools.findIndex(P => poolDist(p, P) < 0.7) : -1;
+  if (i < 0) return null;
+  const P = S.pools[i];
+  if (!P.seats.includes(null) && !P.seats.some(id => isUp(guestById(S, id)))) return 'This bath is full';
+  return g.scent ? `${g.name} wants ${SCENT[g.scent].name.toLowerCase()}` : null;
 }
 const rubbing = (S, p, g) => {
   const w = S.players[1 - p.i].work;
@@ -522,23 +571,9 @@ export function doA(S, p, t) {
     case 'pour':
       if (pour(S, t.i, it.type, p.i)) p.item = bare(it);
       return;
-    case 'crown': {
-      const g = guestById(S, t.i);
-      g.crown = it.type;
-      p.item = null;
-      g.log.crown = S.time;
-      g.happy = 1;
-      ev(S, 'crown', g, { p: p.i, g: g.id, flower: it.type });
-      if (p.trait === 'patches') {
-        const up = g.hearts < 3;
-        g.hearts = Math.min(3, g.hearts + 1);
-        g.mood = 0;
-        g.extra = (g.extra || 0) + GIFT.crown;
-        ev(S, 'cheerup', g, { g: g.id, up });
-        gave(S, p, g, { pts: GIFT.crown, hearts: up ? 1 : 0 });
-      }
+    case 'crown':
+      crown(S, p, guestById(S, t.i));
       return;
-    }
     case 'invite':
       follow(S, p, guestById(S, t.i));
       return;
@@ -582,9 +617,10 @@ export function doA(S, p, t) {
     }
     case 'spot': {
       for (const g of followersOf(S, p.i))
-        if (needOf(g) === 'photo') {
+        if (canPose(g, p.item)) {
           const i = nearestFree(S.photo.spots, L.photo.spots, g);
           if (i < 0) break;
+          if (needOf(g) === 'crown') crown(S, p, g);
           S.photo.spots[i] = g.id;
           g.state = 'toSpot';
           g.spot = i;
@@ -603,6 +639,20 @@ export function doA(S, p, t) {
       ok = false;
   }
   if (ok) ev(S, p.item ? 'pickup' : 'put', p, { p: p.i, item: p.item || it });
+}
+function crown(S, p, g) {
+  g.crown = p.item.type;
+  p.item = null;
+  g.log.crown = S.time;
+  g.happy = 1;
+  ev(S, 'crown', g, { p: p.i, g: g.id, flower: g.crown });
+  if (p.trait !== 'patches') return;
+  const up = g.hearts < 3;
+  g.hearts = Math.min(3, g.hearts + 1);
+  g.mood = 0;
+  g.extra = (g.extra || 0) + GIFT.crown;
+  ev(S, 'cheerup', g, { g: g.id, up });
+  gave(S, p, g, { pts: GIFT.crown, hearts: up ? 1 : 0 });
 }
 // who sat them down decides how fast a dryer runs, and Marmalade brings the sunshine along
 function seated(S, p, g) {

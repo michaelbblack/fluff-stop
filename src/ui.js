@@ -475,7 +475,7 @@ export function createUI() {
         d.p = q;
         d.fg.setAttribute('stroke-dasharray', `${q} 200`);
       }
-      if (!w && d.halt && d.off > 0) taken.add(d.over);
+      if (!w && d.off > 0) taken.add(d.over); // the next want waits until this one has had its moment
       d.el.style.display = d.off > 0 ? '' : 'none';
       if (d.off > 0) {
         project(...d.at, out);
@@ -808,11 +808,17 @@ export function createUI() {
       }
     // bubbles: 'side' ones sit to the right of guests waiting on their cushions, the rest float overhead
     const taken = drawDials(S, dt, project, out, devs);
+    // while somebody is busy with their paws, the guests around them keep quiet
+    const busy = S.players.filter((p, i) => p.work && devs[i] !== 'helper'),
+      hush = g => busy.some(p => Math.hypot(p.work.x - g.x, p.work.z - g.z) < 2.6);
     const put = (id, x, y, z, icon, prog, cls, hearts, col, text = '', l = -1) => {
       if (taken.has(id)) return; // the big ring says it better
       const b = bubble(id);
       b.seen = frame;
       b.s += (1 - b.s) * Math.min(1, dt * 12);
+      if (b.icon && b.icon !== icon) b.hold = 0.7; // let the last thing finish before asking for the next
+      b.hold = Math.max(0, (b.hold || 0) - dt);
+      if (b.hold > 0) b.s = 0;
       project(x, y, z, out);
       const pulse =
         cls === 'late'
@@ -858,7 +864,10 @@ export function createUI() {
         need = needOf(g),
         icon = wantOf(g),
         l = who(S, g);
-      const h3 = (g.petT > 0 || g.hearts < 3) && g.state !== 'follow' && g.state !== 'soak' ? g.hearts : 0;
+      // the cards always show the hearts, so out here only when they change hands or run low
+      const h3 = (g.petT > 0 || g.hearts === 1) && g.state !== 'follow' && g.state !== 'soak' ? g.hearts : 0,
+        calm = hush(g) ? ' calm' : '',
+        sat = g.state === 'mat';
       if (g.shy && g.state === 'idle') put(g.id, g.x, y, g.z, 'shy', 0, '', h3, '', WORD.shy, l);
       else if (g.state === 'soak') put(g.id, g.x, y, g.z, icon, g.soakP, 'small', 0, '#2fb3ae');
       else if (g.asleep) put(g.id, g.x, y, g.z, 'zzz', S.pools[g.pool].wakeP, '', 0, '#7f8cf0', WORD.zzz);
@@ -883,13 +892,13 @@ export function createUI() {
           g.z,
           icon,
           1 - g.late / RULES.poof,
-          g.late > RULES.poof * 0.5 ? 'late' : '',
+          g.late > RULES.poof * 0.5 ? 'late' : 'mid' + calm,
           h3,
           '#ff7a4d',
-          g.late > RULES.poof * 0.5 ? 'Toasty!' : WORD[icon],
+          '',
           l,
         );
-      else if (g.poof) put(g.id, g.x, y, g.z, 'brush', 1 - g.poof, '', 0, '#ff8ac0', WORD.brush, l);
+      else if (g.poof) put(g.id, g.x, y, g.z, 'brush', 1 - g.poof, 'mid' + calm, 0, '#ff8ac0', '', l);
       else if (g.state === 'ready') {
         const glow = g.zen || g.glow > 0;
         put(
@@ -916,10 +925,10 @@ export function createUI() {
           g.z,
           icon,
           g.state === 'mat' && need === 'dry' ? g.dryP : 0,
-          ['follow', 'wait', 'arrive', 'toMat', 'toSpot'].includes(g.state) ? 'small' : '',
+          (sat ? 'mid' : ['follow', 'wait', 'arrive', 'toMat', 'toSpot'].includes(g.state) ? 'small' : '') + calm,
           h3,
           '#5aa9f0',
-          ['follow', 'wait', 'arrive', 'toMat', 'toSpot'].includes(g.state) ? '' : WORD[icon],
+          sat || ['follow', 'wait', 'arrive', 'toMat', 'toSpot'].includes(g.state) ? '' : WORD[icon],
           l,
         );
     }
@@ -1004,9 +1013,15 @@ export function createUI() {
       const o2 = S.players[1 - i];
       if (d !== 'helper' && p.work) {
         const k = key(d, p.work.kind === 'pet' ? 'x' : 'a', inp);
-        t = S.tapWork
-          ? ''
-          : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
+        if (q.was !== p.work) {
+          q.was = p.work;
+          q.jobs = (q.jobs || 0) + 1;
+        }
+        // the ring already shows the work: the words are for the first few jobs, or when they try to walk off
+        t =
+          S.tapWork || (!marks && q.jobs > 3 && p.strain <= 0.25)
+            ? ''
+            : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
       } else if (d !== 'helper' && !p.work) {
         // A does the job in front of you. X is only ever petting and tossing.
         const held = r => !S.tapWork && HELD.has(r.act) && r.label !== 'Brew';
@@ -1031,15 +1046,21 @@ export function createUI() {
                   Math.hypot(p.x - A.x, p.z - A.z) < 9
                 ? 'Get in the picture!'
                 : '';
+        // one line for the job, and at most one more
+        const more =
+          (dash ? line('b', { label: dash }, 'sm') : '') ||
+          (p.ytarget && !(marks && asks !== 'hipaw') && (marks || S.spirit >= 1)
+            ? line('y', { label: p.ytarget }, 'sm')
+            : '');
         t =
           line('a', p.target) +
-          (p.xtarget?.act === 'pet' && !(marks && asks !== 'pet')
-            ? line('x', p.xtarget, p.target ? 'sm' : '')
-            : toss
-              ? line('x', { label: aim.label }, 'sm')
-              : '') +
-          (p.ytarget && !(marks && asks !== 'hipaw') ? line('y', { label: p.ytarget }, 'sm') : '') +
-          (dash ? line('b', { label: dash }, 'sm') : '');
+          (more ||
+            (p.xtarget?.act === 'pet' && !(marks && asks !== 'pet')
+              ? line('x', p.xtarget, p.target ? 'sm' : '')
+              : toss
+                ? line('x', { label: aim.label }, 'sm')
+                : ''));
+        if (p.why && !marks) t = `<div class="busy">${p.why}</div>` + more;
         if (p.raise > 0) t = `<div class="busy">${ic('paw')} Paw up!</div>`;
       }
       if (api.demoing) {
@@ -1056,11 +1077,13 @@ export function createUI() {
       if (t !== q.html) {
         q.html = t;
         q.el.innerHTML = t;
+        q.w = q.el.offsetWidth;
       }
       if (t) {
         project(p.x, 1.05, p.z, out);
         const o = S.players[1 - i],
-          left = o.x > p.x && Math.hypot(o.x - p.x, o.z - p.z) < 3;
+          left =
+            (o.x > p.x && Math.hypot(o.x - p.x, o.z - p.z) < 3 && out.x > q.w + W * 0.03) || out.x + W * 0.03 + q.w > W;
         q.el.style.transform = left
           ? `translate(${out.x - W * 0.024}px,${out.y}px) translateX(-100%)`
           : `translate(${out.x + W * 0.024}px,${out.y}px)`;
@@ -1084,7 +1107,7 @@ export function createUI() {
     tips.forEach((e, i) => {
       const q = marks ? null : api.tips[i],
         p = S.players[i],
-        txt = q?.text || '';
+        txt = (!p.work && q?.text) || '';
       if (e._t !== txt) {
         e._t = txt;
         e.innerHTML = txt ? `<span>${txt}</span>` : '';
@@ -1111,10 +1134,19 @@ export function createUI() {
       }
     }
   };
-  api.float = (x, y, z, text, sub = '', life = 1.8, cls = '') => {
+  // Words never pile up. rank 1: nice to know, 2: something happened, 3: points. In one spot the higher rank wins,
+  // and of two equals the newer one. Points may stand together, and a tick is only a picture.
+  api.float = (x, y, z, text, sub = '', life = 1.8, cls = '', rank = 2) => {
+    if (cls === 'tk') rank = 0;
+    if (rank) {
+      const by = floats.filter(f => f.rank && f.life - f.t > 0.25 && Math.hypot(f.x - x, f.z - z) < 2.6);
+      if (by.some(f => f.rank > rank)) return;
+      if (rank === 1 && by.length) return;
+      if (rank < 3 || by.some(f => f.rank < 3)) by.forEach(f => f.rank < 3 && (f.life = Math.min(f.life, f.t + 0.12)));
+    }
     const e = el(`<div class="float ${cls}">${text}${sub ? `<small>${sub}</small>` : ''}</div>`);
     lay.append(e);
-    floats.push({ el: e, x, y, z, t: 0, life });
+    floats.push({ el: e, x, y, z, t: 0, life, rank });
   };
   api.tick = (x, y, z) => api.float(x, y, z, ic('check'), '', 0.75, 'tk'); // done, and done right
   api.pace = diff => {

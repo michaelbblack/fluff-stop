@@ -68,9 +68,14 @@ function showGift(e, y) {
   if (e.trait === 'cocoa') game.fx.burst('wave', e.x, 0.2, e.z, { r: 1.7, color: c, life: 1.2 });
   if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });
   const [w, sub] = SAYS[e.trait];
+  // in words the first three times a day, at the feet of whoever has the gift; after that the sparkle says it
   if (!w || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
+  const day = (game.giftSaid ||= {}),
+    p = game.day.players[e.p];
+  if (day.S !== game.day) Object.assign(day, { S: game.day, 0: 0, 1: 0 });
+  if (++day[e.p] > 3) return;
   said[e.p] = game.time;
-  ui.float(e.x, y + 2.25, e.z, w, sub(e), 1.7, 'gift');
+  ui.float(p.x, 0, p.z + 0.6, w, sub(e), 1.7, 'gift', 1);
   if (e.trait !== 'kiko' && e.trait !== 'sunny') audio.play('star', { gain: 0.3 });
 }
 export function auras(dt) {
@@ -141,7 +146,7 @@ export function handle(e) {
       play('hop');
       game.fx.burst('splash', e.x, 0.2, e.z);
       if (e.perfect) {
-        ui.float(e.x, 1.7, e.z, 'Glowing!', '+40');
+        ui.float(e.x, 1.7, e.z, 'Glowing!', '+40', 1.8, '', 3);
         game.fx.burst('sparkle', e.x, 1, e.z);
         play('star', { gain: 0.5 });
       }
@@ -174,7 +179,6 @@ export function handle(e) {
       play('floof');
       play('voice_' + e.species, { gain: 0.7 });
       game.fx.burst('floof', e.x, 0.6, e.z);
-      ui.float(e.x, 2.15, e.z, 'Floof!');
       game.day.players.forEach((p, i) => p.stats && Math.hypot(p.x - e.x, p.z - e.z) < 1.6 && hap(i, 0.4, 0.6, 180));
       break;
     case 'pickup':
@@ -343,14 +347,14 @@ export function handle(e) {
       game.fx.burst('sparkle', e.x, 1.2, e.z, { count: 4 });
       break;
     case 'score':
-      ui.float(e.x, 1.5 + (e.g % 3) * 0.12, e.z, '+' + e.pts, '', 2.2);
+      ui.float(e.x, 1.5 + (e.g % 3) * 0.12, e.z, '+' + e.pts, '', 2.2, '', 3);
       break;
     case 'photo':
       play('shutter');
       setTimeout(() => audio.play('score'), 260);
       game.flash = 1;
       game.fx.burst('confetti', e.x, 1.8, e.z);
-      if (e.n > 1) ui.float(e.x, 2.7, e.z - 0.3, e.n === 3 ? 'Perfect trio!' : 'Together!', '', 2.4);
+      if (e.n > 1) ui.float(e.x, 2.7, e.z - 0.3, e.n === 3 ? 'Perfect trio!' : 'Together!', '', 2.4, '', 3);
       game.pendingPhoto = e;
       game.splits.push([+game.day.time.toFixed(2), game.day.score]);
       if (game.bestRun?.splits && game.mode === 'play') {

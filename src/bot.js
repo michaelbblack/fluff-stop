@@ -49,6 +49,9 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
     oHeld = 0,
     spare = 0,
     stroll = null,
+    wedged = 0,
+    wx = 0,
+    wz = 0,
     last = null,
     away = null;
   // patience: a job that gets nowhere for a while is put aside, so nothing can hold the helper up for long
@@ -259,14 +262,11 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
     }
     // leading guests works with full or empty paws
     if (fl.length) {
-      const n = needOf(fl[0]);
-      if (n === 'soak') {
+      if (fl.some(g => !g.soaked)) {
         S.pools.forEach((P, k) => {
-          const g = fl[0];
-          const swap =
-            P.seats.some(id => guestById(S, id)?.state === 'ready' && !guestById(S, id).asleep) &&
-            (!g.scent || P.scent === g.scent);
-          if (poolAccepts(S, k, g) || swap)
+          const up = P.seats.some(id => guestById(S, id)?.state === 'ready' && !guestById(S, id).asleep),
+            g = fl.find(g => !g.soaked && (poolAccepts(S, k, g) || (up && (!g.scent || P.scent === g.scent))));
+          if (g)
             add(
               78 + (P.scent === g.scent ? 12 : 0) + (g.scent ? 0 : k * 2),
               J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pool'], 0.3, L.pools[k]),
@@ -376,6 +376,18 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
     }
     if (go(p, stroll.x, stroll.z, 0.6)) stroll.t = Math.min(stroll.t, 1);
     else {
+      // wedged between a guest and a bank: step around, as with any other errand
+      if (Math.hypot(p.x - wx, p.z - wz) > 0.3) {
+        wedged = 0;
+        wx = p.x;
+        wz = p.z;
+      }
+      if ((wedged += DT) > 1) {
+        wedged = 0;
+        dodge = 0.5;
+        side = -side;
+        stroll = null;
+      }
       out.mx *= 0.7;
       out.mz *= 0.7;
     }

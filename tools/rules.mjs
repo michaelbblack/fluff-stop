@@ -647,4 +647,70 @@ for (const [name, set] of Object.entries(HELPER))
   S.guests.forEach(g => (g.asleep = true));
   ok('slipping is heard, waiting is not', calm === 0 && neglect(S) > 0.3);
 }
+// ---- handing guests over: under the arch, and to two different baths
+{
+  const { admit } = await import('../src/sim.js');
+  const lead = (S, o) => admit(S, ['bunny', 0, 'Mochi', null, null], { state: 'follow', leader: 0, ...o });
+  const arch = (item, o) => {
+    const S = calmDay('springs'),
+      m = LV.photo.spots[1];
+    seat(S, 0, m.x, m.z, Math.PI, item);
+    const g = lead(S, { soaked: true, wet: 0, x: m.x, z: m.z + 1, ...o });
+    tapOn(S, 'a');
+    return [S, g, S.players[0]];
+  };
+  for (const item of [
+    null,
+    { kind: 'towel', type: 'damp' },
+    { kind: 'herb', type: 'mint' },
+    { kind: 'crown', type: 'poppy', age: 0 },
+  ]) {
+    const [, g, p] = arch(item, {});
+    ok(`a guest poses while you hold ${item?.kind || 'nothing'}`, g.state === 'toSpot' && p.item?.kind === item?.kind);
+  }
+  {
+    const [, g, p] = arch({ kind: 'crown', type: 'daisy', age: 0 }, { wantCrown: 'daisy' });
+    ok('one press crowns them and lets them pose', g.crown === 'daisy' && g.state === 'toSpot' && !p.item);
+  }
+  {
+    const [S, g, p] = arch({ kind: 'crown', type: 'poppy', age: 0 }, { wantCrown: 'daisy', name: 'Mochi' });
+    ok('the wrong crown stays in your paws, and it says why', p.item && g.state === 'follow' && /daisy/.test(p.why));
+    tapOn(S, 'a');
+    ok('pressing again does put it down', !p.item && S.floor.length === 1);
+  }
+  ok('a wet guest is told to dry first', /drying/.test(arch(null, { wet: 1 })[2].why));
+  const baths = (scents, order, seated) => {
+    const S = calmDay('springs');
+    scents.forEach((q, i) => (S.pools[i].scent = q));
+    if (seated) S.pools[0].seats[0] = lead(S, { scent: seated, state: 'soak', leader: -1, pool: 0, spot: 0 }).id;
+    const gs = order.map((scent, i) => lead(S, { scent, name: scent, order: i, x: 0, z: 1.4 }));
+    for (const k of [0, 1]) {
+      seat(S, 0, LV.pools[k].door.x, LV.pools[k].door.z, Math.PI);
+      run(S, N, N, 3);
+      const says = S.players[0].target?.label;
+      tapOn(S, 'a');
+      if (k === 0)
+        ok(
+          `the prompt names who gets in (${says})`,
+          gs.some(g => says === g.name + ' hops in' && g.pool === 0),
+        );
+      run(S, N, N, 20);
+    }
+    return gs.every(g => g.state !== 'follow') && gs[0].pool !== gs[1].pool;
+  };
+  for (const order of [
+    ['mint', 'yuzu'],
+    ['yuzu', 'mint'],
+  ]) {
+    ok('two wishes, two baths: clear pools', baths([null, null, null], order));
+    ok('two wishes, two baths: scented pools', baths(['yuzu', 'mint', null], order));
+    ok('two wishes, two baths: a mint guest is already in', baths([null, null, null], order, 'mint'));
+  }
+  const S = calmDay('springs');
+  S.pools[0].scent = 'mint';
+  lead(S, { scent: 'yuzu', name: 'Mochi', x: 0, z: 1.4 });
+  seat(S, 0, LV.pools[0].door.x, LV.pools[0].door.z, Math.PI);
+  run(S, N, N, 2);
+  ok('the wrong bath says what they want', S.players[0].why === 'Mochi wants yuzu');
+}
 process.exit(f ? 1 : 0);

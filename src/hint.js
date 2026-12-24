@@ -1,7 +1,7 @@
 // "What next?": looks at the garden the way the helper does and points at one sensible job, in plain words.
 import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
 import { createBot } from './bot.js';
-import { followersOf, guestById, needOf, SPECIES } from './sim.js';
+import { followersOf, guestById, needOf, poolAccepts, SPECIES } from './sim.js';
 const HOLD = 7,
   IDLE = 5; // seconds a hint stays after the button; seconds without progress before one is offered
 const near = (S, j, f = () => true) =>
@@ -45,7 +45,7 @@ export function say(S, i, j) {
           .filter(q => q?.state === 'ready')
           .map(q => q.name);
       return fl.length && needOf(fl[0]) === 'soak' && !ready.length
-        ? `Bring ${names(q => needOf(q) === 'soak')} to this pool`
+        ? `Bring ${names(q => needOf(q) === 'soak' && poolAccepts(S, k, q)) || names(q => needOf(q) === 'soak')} to this pool`
         : ready.length
           ? `${list(ready)} ${ready.length > 1 ? 'are' : 'is'} ready to get out`
           : 'Bring your guest to this pool';

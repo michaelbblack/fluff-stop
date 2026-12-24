@@ -2173,3 +2173,18 @@ kbd {
 .hud.closing :is(.bub, .orders, .callout, .pawm, .ask, .prompt) {
   display: none;
 }
+
+/* a word-free want over a mat: big enough to read, narrow enough to sit side by side */
+.bub.mid .ico {
+  width: 4.1em;
+  height: 4.1em;
+}
+.bub .pill {
+  transition: opacity 0.25s;
+}
+.bub.calm .pill {
+  opacity: 0.4;
+}
+.bub.calm .hs {
+  display: none;
+}

@@ -1385,11 +1385,7 @@ export function createProps(scene, { quality = 2 } = {}) {
       h.set(p.rx + q, p.rz + q, 2, 0);
     } else {
       f = FOOT[t.kind] || FOOT.guest;
-      const s = LISTS[t.kind]
-        ? L[LISTS[t.kind]][t.i || 0]
-        : t.kind === 'camera' || t.kind === 'photo'
-          ? L.photo.camera
-          : t;
+      const s = LISTS[t.kind] ? L[LISTS[t.kind]][t.i || 0] : t.kind === 'camera' ? L.photo.camera : t;
       x = s.x;
       z = s.z;
       h.set(f[0], f[1], f[2], 0);
