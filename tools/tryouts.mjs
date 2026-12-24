@@ -98,15 +98,14 @@ for (const id of only ? [only] : ORDER) {
       S = C.S;
     C.before();
     S.mortars[j].foam = 1;
-    S.players[0].item = { kind: 'fizz', type: 'mint' };
+    S.mortars[1 - j] = { ...S.mortars[1 - j], pot: null, gone: true };
+    S.players[0].item = { kind: 'fizz', type: 'mint', pot: 1 - j };
     try {
       C.look();
-      if (C.now?.key !== 'mop') bad++;
-      S.players[1].item = { kind: 'herb', type: 'mint' };
-      C.look();
-      if (C.now?.key !== 'free') bad++;
+      if (C.now?.key !== 'pour') bad++;
       S.players[0].item = null;
-      C.look();
+      S.mortars[1 - j] = { ...S.mortars[1 - j], pot: 1 - j, gone: false };
+      C.after([{ type: 'pour' }, { type: 'stand' }]);
       if (C.now?.key !== 'mop' || Math.abs(C.now.target.x - L.mortars[j].x) > 0.01) bad++;
     } catch (e) {
       bad++;

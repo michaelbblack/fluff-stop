@@ -5,6 +5,7 @@ import { WATER_Y, groundY } from '../env.js';
 import { BELT_Y } from '../gadgets.js';
 import { APRON, LEVEL as L } from '../level.js';
 import { createItem } from '../props.js';
+import { REST } from '../sim.js';
 import { strokePhase } from './feel.js';
 import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
 /* ---------- views: sim objects -> characters ---------- */
@@ -144,7 +145,7 @@ export function syncViews(dt, al) {
                   : 'work'
             : p.dash > 0 || p.hop
               ? 'dash'
-              : p.call > 0.3 && !p.item
+              : (p.call > 0.3 || p.raise > 0) && !p.item
                 ? 'wave'
                 : p.item
                   ? 'carry'
@@ -227,25 +228,27 @@ export function syncViews(dt, al) {
     st.pose =
       g.petT > 0
         ? 'pet'
-        : g.state === 'soak'
-          ? 'soak'
-          : g.state === 'ready'
-            ? g.asleep || (!L.tricks.includes('doze') && !g.zen && g.glow <= 0)
-              ? 'doze'
-              : 'soak'
-            : g.state === 'mat'
-              ? g.dryBy > 0
-                ? 'towel'
-                : 'sit'
-              : g.state === 'spot'
-                ? game.day.photo.t !== null
-                  ? 'pose'
+        : game.mode === 'outro' && REST[g.state]
+          ? 'wave'
+          : g.state === 'soak'
+            ? 'soak'
+            : g.state === 'ready'
+              ? g.asleep || (!L.tricks.includes('doze') && !g.zen && g.glow <= 0)
+                ? 'doze'
+                : 'soak'
+              : g.state === 'mat'
+                ? g.dryBy > 0
+                  ? 'towel'
                   : 'sit'
-                : g.state === 'wave'
-                  ? 'wave'
-                  : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
-                    ? 'sit'
-                    : 'stand';
+                : g.state === 'spot'
+                  ? game.day.photo.t !== null
+                    ? 'pose'
+                    : 'sit'
+                  : g.state === 'wave'
+                    ? 'wave'
+                    : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
+                      ? 'sit'
+                      : 'stand';
     let lk = null;
     if (g.state === 'spot' && game.day.photo.t !== null) {
       v.look.x = L.photo.camera.x;

@@ -27,7 +27,7 @@ export function stepStations(S) {
           ev(S, 'whistle', q, { i });
         }
       } else if ((m.late += DT) > RULES.boil) {
-        S.mortars[i] = { ...empty(), foam: 1 };
+        S.mortars[i] = { ...empty(), foam: 1, pot: m.pot };
         S.late.kettle++;
         ev(S, 'boilOver', q, { i });
       }

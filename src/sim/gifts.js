@@ -11,7 +11,10 @@ export function knack(p, job) {
 /** How fast p does a job right now. Good things add up rather than multiply, so no pairing runs away with the day. */
 export function rate(p, job, role) {
   const k = knack(p, job),
-    extra = (role ? APRON_EXTRA : 0) + (p.buff > 0 ? (p.trait === 'kiko' ? GIFT.zoomWork : 0.22) : 0);
+    extra =
+      (role ? APRON_EXTRA : 0) +
+      (p.buff > 0 ? (p.trait === 'kiko' ? GIFT.zoomWork : 0.22) : 0) +
+      (p.power > 0 ? RULES.powerWork : 0);
   return k >= 1 ? k + extra : k * (1 + extra);
 }
 

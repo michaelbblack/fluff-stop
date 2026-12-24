@@ -1,5 +1,6 @@
 // Carryable items. Every item is ONE merged geometry + the shared material, so createItem is just `new Mesh`.
 import * as THREE from 'three';
+import { carriedPot } from './kettle.js';
 import { SCENT, FLOWER } from './level.js';
 import {
   Builder,
@@ -569,6 +570,16 @@ export function itemGeometry(item) {
     const k = 'wilt:' + item.type;
     let g = cache.get(k);
     if (!g) cache.set(k, (g = droop(itemGeometry({ kind: 'crown', type: item.type }))));
+    return g;
+  }
+  if (item.pot != null) {
+    const k = `pot:${item.pot % 2}:${item.type}`;
+    let g = cache.get(k);
+    if (!g) {
+      const b = new Builder();
+      carriedPot(b, item);
+      cache.set(k, (g = b.build()));
+    }
     return g;
   }
   const key = item.kind + ':' + item.type;

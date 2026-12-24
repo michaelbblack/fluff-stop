@@ -19,7 +19,9 @@ const list = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and
           ? it.type + ' towel'
           : it.kind === 'log'
             ? 'log'
-            : (SCENT[it.type] || FLOWER[it.type]).name.toLowerCase();
+            : it.kind === 'pot'
+              ? 'empty kettle'
+              : (SCENT[it.type] || FLOWER[it.type]).name.toLowerCase();
 export function say(S, i, j) {
   if (!j) return 'Nothing urgent. Have a breather!';
   const p = S.players[i],
@@ -83,6 +85,10 @@ export function say(S, i, j) {
         w = S.guests.find(q => q.wantCrown === t && !q.crown);
       return `Pick a ${FLOWER[t].name.toLowerCase()}${w ? ` for ${w.name}’s crown` : ''}`;
     }
+    case 'putPot':
+      return 'Put the kettle back on its stove';
+    case 'tip':
+      return 'Nobody wants this one. Water the herbs with it';
     case 'putMortar':
       return has('kettle') ? `Drop the ${thing(p.item)} in a kettle` : `Press the ${thing(p.item)} in a mortar`;
     case 'putBench':
@@ -90,7 +96,7 @@ export function say(S, i, j) {
     case 'work':
       return L.mortars.some(at) ? 'Finish pressing this' : 'Finish weaving this';
     case 'takeMortar':
-      return 'Pick up the finished fizz';
+      return has('kettle') ? 'Lift the kettle off' : 'Pick up the finished fizz';
     case 'takeBench':
       return 'Pick up the finished crown';
     case 'pour':
@@ -106,7 +112,7 @@ export function say(S, i, j) {
     case 'towel':
       return `Towel ${n} dry`;
     case 'pet':
-      return `Pet ${n} to win back a heart`;
+      return g?.shy ? `${n} is shy. Pet them hello` : `Pet ${n} to win back a heart`;
     case 'takeTable': {
       const t = S.tables[L.tables.findIndex(at)];
       return t ? `Pick up the ${thing(t)}` : 'Pick this up';

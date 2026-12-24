@@ -61,6 +61,15 @@ Everyone is good at something and not so good at something else, on top of which
 | **Cocoa** (chocolate lab) | swims across streams, and guests led to a pool glow twice as long | slower drying |
 
 ## Working
+### Reasons to toss, dash, pet and high paw
+
+- **High paw:** every guest photographed fills a third of the paw beside the score. When it is full, Y raises a paw for 8 seconds and the partner meets it: ten seconds of faster work and feet for both, sleepers wake and every guest wins a heart. An early one is only for fun.
+- **Toss:** X aims at where the item belongs (line, stove, pool, mortar, workbench) or at the partner, and the prompt names it.
+- **Dash:** golden butterflies (Maple Hollow, Tramline Square) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
+- **Pet:** every third guest in Sunset Rooftop and Neon Lane is shy and comes along only after a hello.
+
+Kettles are carried: lift, pour, and bring the empty kettle back to a stove, or nothing brews there. When jobs are left too long (`neglect` in `src/sim/tick.js`) the music begins to wobble and limp, and recovers when the garden does. Guests still in the garden at closing get a rain check on the results screen.
+
 Grinding, weaving, drying, brushing, mopping, waking and petting are held, not tapped: the button is down while you work, your feet stay put, and letting go leaves the job where it was. `src/app/feel.js` gives each stroke a sound (rising as the job fills up), a bounce of the ring, sparks and a pulse of rumble. "Working" in the pause menu switches to one press per job, and "Rumble" turns the shaking off. Job lengths are in `RULES`. A plain job is about as long as the time a guest, kettle or dryer can be left alone, so stopping halfway is often right.
 
 ## Practice

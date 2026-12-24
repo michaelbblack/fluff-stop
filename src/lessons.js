@@ -1,6 +1,6 @@
 // A garden's new rules, tried out in that garden with the real thing: one small job each, no clock. Like practice, a
 // lesson never runs a script. It looks at what is there and says the next step, and puts the pieces back if they get lost.
-import { LEVEL as L } from './level.js';
+import { LEVEL as L, has } from './level.js';
 import { createSim, admit, guestById, RULES } from './sim.js';
 import { TRICKS } from './tricks.js';
 export function createLesson({ tricks, roles, traits, people = [0] }) {
@@ -107,7 +107,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
         m.foam = true;
         if (k >= 0) return run.kettle();
         /* one has boiled over already */ const j = L.mortars.length - 1;
-        S.mortars[j] = { item: null, p: 0, done: false, late: 0, foam: 1, k: 1 };
+        S.mortars[j] = { item: null, p: 0, done: false, late: 0, foam: 1, k: 1, pot: S.mortars[j].pot, gone: false };
         S.events.push({ type: 'boilOver', x: L.mortars[j].x, z: L.mortars[j].z, i: j });
       }
       if (m.foam) {
@@ -123,15 +123,52 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
           )
         );
       }
-      if (holder(q => q.kind === 'fizz')) {
+      const pour = holder(q => q.kind === 'fizz' && q.pot != null),
+        spare = S.mortars.findIndex(q => q.gone);
+      if (seen.pour && seen.stand && spare < 0) {
         m.brewed = true;
         return run.kettle();
+      }
+      if (pour) {
+        const k = S.pools.findIndex(q => q.scent !== pour.item.type);
+        if (k < 0) S.pools[0].scent = null;
+        return st(
+          'pour',
+          'pour',
+          'a',
+          L.pools[Math.max(0, k)],
+          'You are carrying the whole kettle. Pour it into this pool {a}.',
+        );
+      }
+      if (holder(q => q.kind === 'pot'))
+        return st(
+          'stand',
+          'putPot',
+          'a',
+          L.mortars[spare],
+          'Now bring the kettle back to its stove {a}. You can also toss it there with {x}. An empty stove can’t brew.',
+        );
+      if (spare >= 0) {
+        // put down somewhere: point at it, or put it back if it has gone astray
+        const lone = q => q?.pot != null,
+          t = S.tables.findIndex(lone),
+          f = S.floor.find(q => lone(q.item));
+        if (t >= 0)
+          return hands(() => false) || st('lift', 'takeTable', 'a', L.tables[t], 'Pick the kettle up again {a}.');
+        if (f) return hands(() => false) || st('lift', 'takeFloor', 'a', f, 'Pick the kettle up again {a}.');
+        return wait('fly', 'There it goes…');
       }
       if (i >= 0) {
         S.mortars[i].late = Math.min(S.mortars[i].late, RULES.boil * 0.4);
         return S.mortars[i].done
           ? hands(() => false) ||
-              st('take', 'takeMortar', 'a', L.mortars[i], 'It’s whistling! Take the fizz before it boils over {a}.')
+              st(
+                'take',
+                'takeMortar',
+                'a',
+                L.mortars[i],
+                'It’s whistling! Lift the kettle off before it boils over {a}.',
+              )
           : wait('brew', 'Now walk away. It brews by itself, so you can do something else. Listen for the whistle.');
       }
       const h = holder(q => q.kind === 'herb');
@@ -151,6 +188,40 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
               near(L.herbs),
               'These gardens use kettles instead of stone bowls. Pick any herb {a}.',
             );
+    },
+    flit() {
+      if (seen.flit) return null;
+      if (!S.flit) S.flitIn = 0;
+      else S.flit.t = Math.min(S.flit.t, RULES.flitStay - 2);
+      const f = S.flit || L.photo.camera;
+      return {
+        key: 'flit',
+        btn: 'b',
+        act: 'high',
+        target: { x: f.x, z: f.z },
+        text: 'A golden butterfly keeps just out of a walker’s reach. Get close, face it and dash {b}. It fills a third of your high paw.',
+      };
+    },
+    shy() {
+      if (seen.braver) return null;
+      if (!guest())
+        m.g = admit(S, ['bunny', 0, 'Mochi', null, null], {
+          x: L.cushions[1].x,
+          z: L.cushions[1].z,
+          state: 'wait',
+          cushion: 1,
+          shy: true,
+        }).id;
+      return (
+        hands(() => false) ||
+        st(
+          'shy',
+          'pet',
+          'x',
+          guest(),
+          'Mochi is shy and won’t come along yet. Stand close with empty paws and hold {x} to say hello.',
+        )
+      );
     },
     leaves() {
       return seen.leaves
@@ -350,13 +421,24 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
       p.work = null;
     }
     S.mortars.forEach((_, i) => {
-      S.mortars[i] = { item: null, p: 0, done: false, late: 0, foam: 0, k: 1 };
+      S.mortars[i] = {
+        item: null,
+        p: 0,
+        done: false,
+        late: 0,
+        foam: 0,
+        k: 1,
+        pot: has('kettle') ? i : null,
+        gone: false,
+      };
     });
     S.tables.fill(null);
     S.belts.forEach(B => {
       B.length = 0;
     });
     S.floor.length = 0;
+    S.tosses.length = 0;
+    S.flit = null;
     if (S.tram) {
       S.tram.phase = 'open';
       S.tram.t = 1e9;
@@ -388,6 +470,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
   };
   C.before = () => {
     S.arriveIn = 1e9;
+    if (tricks[C.stage] !== 'flit') S.flitIn = 1e9;
     S.pools.forEach(P => {
       if (L.wood && P.warm > 0.5) P.warm = 1;
     });

@@ -3,7 +3,7 @@ import { LEVEL as L, has } from '../level.js';
 import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
 import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
-import { DT, GIFT, RULES, SPECIES } from './rules.js';
+import { DT, GIFT, RULES, SPECIES, shyAt } from './rules.js';
 import { finishDry } from './work.js';
 export const parade = (S, i) => {
   let n = 0;
@@ -18,7 +18,7 @@ export const needOf = g =>
   !g.soaked ? 'soak' : g.wet > 0 ? 'dry' : g.poof ? 'brush' : g.wantCrown && !g.crown ? 'crown' : 'photo';
 export const REST = { wait: 1, idle: 1, mat: 1, spot: 1 }; // resting on land; can be petted
 export const inviteable = g =>
-  g.state === 'wait' || g.state === 'idle' || (g.state === 'mat' && g.wet === 0 && !g.poof);
+  !g.shy && (g.state === 'wait' || g.state === 'idle' || (g.state === 'mat' && g.wet === 0 && !g.poof));
 
 function guestOf(S, [species, variant, name, scent, crown], slot) {
   return {
@@ -67,6 +67,7 @@ export function spawn(S) {
   const slot = L.cushions.findIndex((_, i) => !S.guests.some(g => g.cushion === i));
   if (slot < 0) return false;
   const g = guestOf(S, S.book[S.next % S.book.length], slot);
+  g.shy = has('shy') && shyAt(S.next);
   S.next++;
   if (S.next === 1) {
     g.x = L.cushions[slot].x;

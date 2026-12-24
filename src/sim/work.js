@@ -1,7 +1,7 @@
 // Jobs that take time: grinding, weaving, drying, brushing, petting.
 import { asleepIn, doA } from './actions.js';
 import { ev, gave, guestById } from './events.js';
-import { REST } from './guests.js';
+import { REST, follow } from './guests.js';
 import { turn } from './paths.js';
 import { knack, rate, spared } from './gifts.js';
 import { DT, GIFT, RULES, SPECIES } from './rules.js';
@@ -127,6 +127,14 @@ export function doWork(S, p) {
         g.hearts = Math.min(3, g.hearts + 1);
         g.happy = 1;
         ev(S, 'pet', g, { p: p.i, g: g.id, up, species: g.species });
+        const braver = o => {
+          o.shy = false;
+          ev(S, 'braver', o, { p: p.i, g: o.id });
+        };
+        if (g.shy) {
+          braver(g);
+          follow(S, p, g);
+        }
         let cheered = 0;
         if (p.trait === 'pj')
           for (const o of S.guests)
@@ -135,6 +143,7 @@ export function doWork(S, p) {
               o.hearts = Math.min(3, o.hearts + 1);
               o.mood = 0;
               o.happy = 1;
+              if (o.shy) braver(o);
               ev(S, 'cheerup', o, { g: o.id, up: more });
               if (more) cheered++;
             }

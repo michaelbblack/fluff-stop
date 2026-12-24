@@ -23,7 +23,15 @@ export const RULES = {
   perfect: 40,
   crown: 40,
   group: [0, 0, 30, 60],
-  staff: 15,
+  staff: 25,
+  pawEvery: 3, // guests sent home happy for one full high paw
+  power: 10, // seconds a full high paw lasts
+  powerWork: 0.4,
+  raise: 8, // how long a raised paw waits for the other one
+  flitFirst: 24,
+  flitEvery: 30,
+  flitStay: 14,
+  flitReach: 1,
   teeter: 0.34,
   dip: 1.9,
   firefly: 30,
@@ -53,6 +61,8 @@ export const ROLES = {
 export const PACE = { room: 3, perServed: 0.5, most: 8, gap0: 15, gap1: 9, ramp: 120, quick: 2.5 };
 export const roomFor = S => Math.min(PACE.most, PACE.room + Math.floor(S.served.length * PACE.perServed));
 export const gapNow = S => PACE.gap0 + (PACE.gap1 - PACE.gap0) * Math.min(1, S.time / PACE.ramp);
+// Every third guest is shy, always the same ones, so a day can be learned
+export const shyAt = i => i % 3 === 2;
 // Jobs done with your own two paws, holding the button.
 export const HANDS = new Set(['press', 'weave', 'towel', 'brush', 'mop']);
 // Everyone on staff has a gift and a soft spot, on top of whichever apron they wear.

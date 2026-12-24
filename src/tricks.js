@@ -10,10 +10,20 @@ export const TRICKS = {
   kettle: {
     icon: 'kettle',
     name: 'Kettles',
-    text: 'Drop a herb in and walk away. The kettle brews by itself.',
+    text: 'Drop a herb in and walk away. It brews by itself. Pour it, then bring the kettle back to its stove.',
     late: 'Forget it and it boils over. Hold A to mop up.',
   },
   leaves: { icon: 'leaf', name: 'Leaf piles', text: 'Run through a leaf pile for a burst of zoomies.' },
+  flit: {
+    icon: 'flit',
+    name: 'Golden butterfly',
+    text: 'It flutters just out of reach. Dash to it for a third of a high paw.',
+  },
+  shy: {
+    icon: 'shy',
+    name: 'Shy guests',
+    text: 'Some guests hide until somebody pets them. Then they follow you straight away.',
+  },
   dryer: {
     icon: 'dryer',
     name: 'Warm-air dryers',

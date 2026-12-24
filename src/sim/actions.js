@@ -173,7 +173,7 @@ export function resolveA(S, p) {
     );
     S.tables.forEach((t, i) => t && c(near(p, L.tables[i]), R('table', i, L.tables[i], 'takeTable', 'Take')));
     S.pegs.forEach(
-      (t, i) => t.state === 'dry' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'takePeg', 'Towel')),
+      (t, i) => t.state === 'dry' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'takePeg', 'Take towel')),
     );
     S.floor.forEach((t, i) => c(near(p, t), R('floor', i, t, 'takeFloor', 'Take')));
   } else {
@@ -182,6 +182,7 @@ export function resolveA(S, p) {
         (m, i) =>
           !m.item &&
           !m.foam &&
+          !m.gone &&
           c(near(p, L.mortars[i]), R('mortar', i, L.mortars[i], 'putMortar', has('kettle') ? 'Brew' : 'Grind'), -0.3),
       );
       L.herbs.forEach((h, i) =>
@@ -214,10 +215,27 @@ export function resolveA(S, p) {
             P.scent ? 0.5 : -0.5,
           ),
       );
-    if (k === 'towel')
+    if (k === 'towel') {
+      // a wet towel all but hangs itself: the line reaches out a little further for it
+      const pull = it.type === 'damp' ? 0.75 : 0.2;
       S.pegs.forEach(
-        (t, i) => t.state === 'empty' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'putPeg', 'Hang'), -0.2),
+        (t, i) =>
+          t.state === 'empty' && c(near(p, L.pegs[i]) - pull, R('peg', i, L.pegs[i], 'putPeg', 'Hang towel'), -0.2),
       );
+    }
+    if (it.pot != null) {
+      // a kettle belongs on a stove, full or empty
+      S.mortars.forEach(
+        (m, i) =>
+          m.gone &&
+          c(
+            near(p, L.mortars[i]) - 0.2,
+            R('mortar', i, L.mortars[i], 'putPot', 'Kettle back'),
+            k === 'pot' ? -0.3 : 0.2,
+          ),
+      );
+      if (k === 'fizz') L.herbs.forEach((h, i) => c(near(p, h) - 0.2, R('herb', i, h, 'tip', 'Water the herbs'), 0.4));
+    }
     if (k === 'log') {
       S.pools.forEach(
         (P, i) => P.warm < 0.9 && c(poolDist(p, L.pools[i]), R('pool', i, L.pools[i], 'stoke', 'Warm up'), -0.4),
@@ -362,7 +380,11 @@ export function resolveX(S, p) {
       );
     for (const g of S.guests)
       if (REST[g.state])
-        c(near(p, g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'pet', label: 'Pet' }, g.hearts < 3 ? 0 : 0.3);
+        c(
+          near(p, g),
+          { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'pet', label: g.shy ? 'Say hello' : 'Pet' },
+          g.shy ? -0.3 : g.hearts < 3 ? 0 : 0.3,
+        );
   }
   return best;
 }
@@ -374,6 +396,19 @@ function pour(S, i, type, who) {
   P.last = type;
   ev(S, 'pour', L.pools[i], { scent: type, i, p: who });
   return true;
+}
+// what is left in your paws once the fizz is out: a kettle, or nothing at all
+const bare = it => (it.pot != null ? { kind: 'pot', type: 'pot', pot: it.pot } : null);
+function standPot(S, i, it, who) {
+  S.mortars[i] =
+    it.kind === 'fizz'
+      ? { ...filled(it.type, 1, it.pot), p: 1, done: true, late: it.late || 0 }
+      : { ...empty(), pot: it.pot };
+  ev(S, 'stand', L.mortars[i], { p: who, i });
+}
+function hang(S, i, it, p) {
+  S.pegs[i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: p.trait === 'marmalade' };
+  ev(S, 'hung', L.pegs[i], { p: p.i, i });
 }
 export function doA(S, p, t) {
   const it = p.item;
@@ -393,7 +428,8 @@ export function doA(S, p, t) {
     case 'takeMortar': {
       const m = S.mortars[t.i];
       p.item = { kind: 'fizz', type: m.item };
-      S.mortars[t.i] = empty();
+      if (m.pot !== null) Object.assign(p.item, { pot: m.pot, late: m.late }); // the kettle comes along
+      S.mortars[t.i] = { ...empty(), gone: m.pot !== null };
       break;
     }
     case 'takeBench': {
@@ -436,8 +472,16 @@ export function doA(S, p, t) {
     case 'brush':
       startWork(p, { kind: 'brush', g: t.i, x: t.x, z: t.z }, S.tick);
       return;
+    case 'putPot':
+      standPot(S, t.i, it, p.i);
+      p.item = null;
+      return;
+    case 'tip':
+      p.item = bare(it);
+      ev(S, 'tip', t, { p: p.i, scent: it.type });
+      return;
     case 'putMortar':
-      S.mortars[t.i] = filled(it.type, brewRate(p));
+      S.mortars[t.i] = filled(it.type, brewRate(p), S.mortars[t.i].pot);
       p.item = null;
       if (has('kettle')) {
         p.stats.fizz++;
@@ -466,17 +510,17 @@ export function doA(S, p, t) {
       p.item = { kind: 'towel', type: 'dry' };
       break;
     case 'putPeg':
-      S.pegs[t.i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: p.trait === 'marmalade' };
+      hang(S, t.i, it, p);
       p.item = null;
       if (p.trait === 'marmalade' && it.type === 'damp')
         gave(S, p, L.pegs[t.i], { sec: RULES.dampDry * (1 - 1 / GIFT.peg) });
-      break;
+      return;
     case 'takeFloor':
       p.item = S.floor[t.i].item;
       S.floor.splice(t.i, 1);
       break;
     case 'pour':
-      if (pour(S, t.i, it.type, p.i)) p.item = null;
+      if (pour(S, t.i, it.type, p.i)) p.item = bare(it);
       return;
     case 'crown': {
       const g = guestById(S, t.i);
@@ -592,7 +636,7 @@ export const missed = (S, p, o) => {
   const k = p.item.kind,
     l =
       k === 'herb'
-        ? L.mortars.filter((_, i) => !S.mortars[i].item)
+        ? L.mortars.filter((_, i) => !S.mortars[i].item && !S.mortars[i].gone)
         : k === 'flower'
           ? L.benches.filter((_, i) => !S.benches[i].item)
           : [];
@@ -614,44 +658,48 @@ export function startWork(p, w, tick = 0) {
   p.strain = 0;
 }
 
-export function toss(S, p) {
+/** Where a toss would go right now: the other player, the place this thing belongs, or null for just ahead. */
+export function aim(S, p) {
   const it = p.item,
     o = S.players[1 - p.i],
     hx = Math.sin(p.heading),
-    hz = Math.cos(p.heading);
-  let tx,
-    tz,
-    to = -1;
-  const far = p.trait === 'sunny' ? GIFT.fetch : 1,
-    cone = (x, z, max, cos) => {
-      const dx = x - p.x,
-        dz = z - p.z,
-        d = Math.hypot(dx, dz);
-      return d > 0.6 && d < max && (dx * hx + dz * hz) / d > cos ? d : 0;
-    };
-  if (!o.item && !o.work && !o.dip && cone(o.x, o.z, 9 * far, 0.78)) {
-    to = o.i;
-    tx = o.x + o.vx * 0.35;
-    tz = o.z + o.vz * 0.35;
-  } else {
-    let bd = 1e9;
-    const tr = q => {
-      const d = cone(q.x, q.z, 7 * far, 0.88);
-      if (d && d < bd) {
-        bd = d;
-        tx = q.x;
-        tz = q.z;
-      }
-    };
-    if (it.kind === 'fizz') S.pools.forEach((P, i) => !P.scent && canPour(S, i, it.type) && tr(L.pools[i]));
-    if (it.kind === 'herb') S.mortars.forEach((m, i) => !m.item && !m.foam && tr(L.mortars[i]));
-    if (it.kind === 'flower') S.benches.forEach((m, i) => !m.item && tr(L.benches[i]));
-    if (it.kind === 'towel') S.pegs.forEach((m, i) => m.state === 'empty' && tr(L.pegs[i]));
-    S.tables.forEach((m, i) => !m && tr(L.tables[i]));
-    if (tx === undefined) {
-      tx = p.x + hx * 4.2 * far;
-      tz = p.z + hz * 4.2 * far;
+    hz = Math.cos(p.heading),
+    far = p.trait === 'sunny' ? GIFT.fetch : 1;
+  let best = null,
+    bk = 0;
+  const see = (x, z, max, cos, r) => {
+    const dx = x - p.x,
+      dz = z - p.z,
+      d = Math.hypot(dx, dz),
+      k = (dx * hx + dz * hz) / d;
+    if (d > 0.6 && d < max * far && k > cos && k > bk) {
+      bk = k;
+      best = { x, z, to: -1, ...r };
     }
+  };
+  const all = (kind, spots, list, f, label) =>
+    list.forEach((q, i) => f(q, i) && see(spots[i].x, spots[i].z, 7.5, 0.86, { kind, i, label }));
+  if (!o.item && !o.work && !o.dip) see(o.x, o.z, 9, 0.78, { to: o.i, label: 'Toss' });
+  if (it.kind === 'fizz') all('pool', L.pools, S.pools, (P, i) => !P.scent && canPour(S, i, it.type), 'Toss in');
+  if (it.kind === 'herb')
+    all('mortar', L.mortars, S.mortars, m => !m.item && !m.foam && !m.gone, has('kettle') ? 'Toss in' : 'Toss there');
+  if (it.kind === 'pot') all('mortar', L.mortars, S.mortars, m => m.gone, 'Toss to stove');
+  if (it.kind === 'flower') all('bench', L.benches, S.benches, m => !m.item, 'Toss there');
+  if (it.kind === 'towel') all('peg', L.pegs, S.pegs, m => m.state === 'empty', 'Toss to line');
+  if (!best) all('table', L.tables, S.tables, m => !m, 'Toss');
+  return best;
+}
+export function toss(S, p) {
+  const it = p.item,
+    o = S.players[1 - p.i],
+    q = aim(S, p),
+    to = q ? q.to : -1,
+    far = p.trait === 'sunny' ? GIFT.fetch : 1;
+  let tx = q ? q.x : p.x + Math.sin(p.heading) * 4.2 * far,
+    tz = q ? q.z : p.z + Math.cos(p.heading) * 4.2 * far;
+  if (to >= 0) {
+    tx += o.vx * 0.35;
+    tz += o.vz * 0.35;
   }
   tx = Math.max(L.bounds.x0 + 0.5, Math.min(L.bounds.x1 - 0.5, tx));
   tz = Math.max(L.bounds.z0 + 0.6, Math.min(L.bounds.z1 - 0.5, tz));
@@ -685,11 +733,19 @@ export function land(S, t) {
     e = (type, x) => ev(S, type, t, x);
   if (it.kind === 'fizz')
     for (let i = 0; i < L.pools.length; i++)
-      if (!S.pools[i].scent && inPool(L.pools[i], t.x, t.z, 0.1) && pour(S, i, it.type, t.by)) return;
+      if (!S.pools[i].scent && inPool(L.pools[i], t.x, t.z, 0.1) && pour(S, i, it.type, t.by)) {
+        // the kettle bobs over to the edge
+        if (it.pot != null)
+          S.floor.push({ id: t.id, item: bare(it), x: L.pools[i].door.x + 0.7, z: L.pools[i].door.z });
+        return;
+      }
+  if (it.pot != null)
+    for (let i = 0; i < S.mortars.length; i++)
+      if (S.mortars[i].gone && at(L.mortars[i], 0.7)) return standPot(S, i, it, t.by);
   if (it.kind === 'herb')
     for (let i = 0; i < S.mortars.length; i++)
-      if (!S.mortars[i].item && !S.mortars[i].foam && at(L.mortars[i], 0.6)) {
-        S.mortars[i] = filled(it.type, brewRate(S.players[t.by]));
+      if (!S.mortars[i].item && !S.mortars[i].foam && !S.mortars[i].gone && at(L.mortars[i], 0.6)) {
+        S.mortars[i] = filled(it.type, brewRate(S.players[t.by]), S.mortars[i].pot);
         return e('put', { item: it });
       }
   if (it.kind === 'flower')
@@ -700,10 +756,7 @@ export function land(S, t) {
       }
   if (it.kind === 'towel')
     for (let i = 0; i < S.pegs.length; i++)
-      if (S.pegs[i].state === 'empty' && at(L.pegs[i], 0.6)) {
-        S.pegs[i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: S.players[t.by].trait === 'marmalade' };
-        return e('put', { item: it });
-      }
+      if (S.pegs[i].state === 'empty' && at(L.pegs[i], 0.6)) return hang(S, i, it, S.players[t.by]);
   if (it.kind === 'log')
     for (let i = 0; i < L.pools.length; i++)
       if (inPool(L.pools[i], t.x, t.z, 0.3) && has('stove')) {
@@ -734,5 +787,5 @@ export function land(S, t) {
     t.z = GZ0 + ((c / GW) | 0) * CS;
   }
   S.floor.push({ id: t.id, item: it, x: t.x, z: t.z });
-  e('put', { item: it });
+  e('drop', { item: it, p: t.by });
 }

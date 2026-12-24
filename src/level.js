@@ -202,8 +202,8 @@ export const LEVELS = {
     deck: { x: -6.62, z: -2.95, hx: 2.5, hz: 2.32 },
     walls: [[1.15, -4.95, 3.55, 0.5]],
     water: 'stream',
-    tricks: ['doze', 'kettle', 'leaves'],
-    fresh: ['kettle', 'leaves'],
+    tricks: ['doze', 'kettle', 'leaves', 'flit'],
+    fresh: ['kettle', 'leaves', 'flit'],
     piles: [
       { x: -5.5, z: 4.4 },
       { x: -0.9, z: -0.5 },
@@ -378,8 +378,8 @@ export const LEVELS = {
       [3.0, -4.95, 1.6, 0.5],
     ],
     water: 'stream',
-    tricks: ['doze', 'dryer'],
-    fresh: ['dryer'],
+    tricks: ['doze', 'dryer', 'shy'],
+    fresh: ['dryer', 'shy'],
     pools: [rock(-2.9), rock(3.0), tub(2.7, 1.2)],
     streams: [
       {
@@ -433,7 +433,7 @@ export const LEVELS = {
       [3.7, -4.95, 1.4, 0.5],
     ],
     water: 'tram',
-    tricks: ['doze', 'kettle', 'tram'],
+    tricks: ['doze', 'kettle', 'tram', 'flit'],
     fresh: ['tram'],
     tram: { first: 22, every: 34, bell: 4, pass: 4.6 },
     pools: [rock(-3.0), rock(3.7), tub(4.3, 1.4)],
@@ -486,7 +486,7 @@ export const LEVELS = {
     deck: { x: 3.1, z: 4.25, hx: 2.35, hz: 0.95 },
     walls: [[4.6, -4.95, 3.4, 0.5]],
     water: 'stream',
-    tricks: ['doze', 'kettle', 'wilt', 'belt'],
+    tricks: ['doze', 'kettle', 'wilt', 'belt', 'shy'],
     fresh: ['belt'],
     belts: [
       { x0: -3.5, x1: 1.3, z: -1.0 },

@@ -24,6 +24,7 @@ export function go(m) {
   ui.banner('');
   game.props.setCameraVisible?.(m !== 'choose');
   ui.showHud(m === 'play' || m === 'intro' || m === 'pause' || m === 'outro');
+  ui.closing(m === 'outro');
   if (m === 'title') {
     audio.setScene('title');
     newDay(true);

@@ -89,6 +89,15 @@ export const ICON = {
   two: S(
     `<circle cx="16" cy="17" r="8" fill="#ff8f6b" ${O}/><circle cx="33" cy="17" r="8" fill="#4fc3ff" ${O}/><path d="M4 41c0-8 5-13 12-13s8 3 8.500 5c1-3 4-5 8.500-5 7 0 12 5 12 13Z" fill="#fff8ec" ${O}/>`,
   ),
+  flit: S(
+    `<path d="M23 24C10 2 2 10 6 20c2 5 8 6 12 5-8 4-9 14-3 16 5 1 8-8 9-15 1 7 4 16 9 15 6-2 5-12-3-16 4 1 10 0 12-5 4-10-4-18-19 4Z" fill="#ffc62e" ${O}/><path d="M24 17v19" stroke="#6b3f1d" stroke-width="5" stroke-linecap="round"/>`,
+  ),
+  shy: S(
+    `<circle cx="24" cy="25" r="17" fill="#ffd9c2" ${O}/><circle cx="13" cy="30" r="4" fill="#ff9fae"/><circle cx="35" cy="30" r="4" fill="#ff9fae"/><path d="M16 23q3 3 6 0M27 23q3 3 6 0" stroke="#4a2c22" stroke-width="2.800" fill="none" stroke-linecap="round"/><path d="M22 32q2-2 4 0" stroke="#4a2c22" stroke-width="2.600" fill="none" stroke-linecap="round"/>`,
+  ),
+  paw: S(
+    `<g fill="#ff9d5c" ${O}><ellipse cx="9" cy="23" rx="4.500" ry="5.500"/><ellipse cx="18.500" cy="13" rx="5" ry="6"/><ellipse cx="29.500" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.500" ry="5.500"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g>`,
+  ),
   zzz: S(
     `<path d="M8 22h13L8 38h14" fill="none" stroke="#4a2c22" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 22h13L8 38h14" fill="none" stroke="#8f9bff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 8h11L28 21h12" fill="none" stroke="#4a2c22" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 8h11L28 21h12" fill="none" stroke="#c5ccff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
   ),

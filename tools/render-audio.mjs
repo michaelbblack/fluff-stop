@@ -56,6 +56,7 @@ await page.evaluate(() => {
     if (job.scene) a.setScene(job.scene);
     a.setTime(job.t || 0);
     a.setIntensity(job.i || 0);
+    a.setTrouble(job.w || 0);
     a.setMusic(!!job.scene);
     a.resume();
     a.resume();
@@ -69,6 +70,7 @@ await page.evaluate(() => {
             a.setTime(t / sec);
             a.setIntensity((t / sec) * 1.1);
           }
+          if (job.recover) a.setTrouble(t > 6 && t < 18 ? 0.8 : 0);
           if (job.stress) {
             job.stress.forEach(n => a.play(n));
             A.LOOP_NAMES.forEach(n => a.loop(n, true));
@@ -214,6 +216,10 @@ if (!only || only === 'music')
     ['noon_int', { scene: 'play', t: 0.4, i: 1 }],
     ['noon_half', { scene: 'play', t: 0.4, i: 0.5 }],
     ['dusk_busy', { scene: 'play', t: 0.92, i: 0.95 }],
+    ['slipping', { scene: 'play', t: 0.5, i: 0.8, w: 1 }],
+    ['half_slipping', { scene: 'play', t: 0.5, i: 0.8, w: 0.35 }],
+    ['steady', { scene: 'play', t: 0.5, i: 0.8 }],
+    ['caught_up', { scene: 'play', t: 0.5, i: 0.6, recover: 1 }],
     ['whole_day', { scene: 'play', t: 0, day: 1 }],
     ['golden', { scene: 'play', t: 0.68 }],
     ['dusk', { scene: 'play', t: 0.92 }],

@@ -233,7 +233,7 @@ await p.evaluate(() => __game.bots(true));
 await p.evaluate(() => {
   while (__game.mode === 'play') __game.adv(0.5, 1 / 30);
 });
-await adv(4);
+await adv(5);
 ok('day ends -> results', (await mode()) === 'results');
 console.log('score', await p.evaluate(() => [__game.S.score, __game.S.served.length]));
 await tap(0, 1);

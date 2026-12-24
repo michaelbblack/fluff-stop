@@ -14,6 +14,10 @@ export const pan = x => clamp(x / 10, -0.7, 0.7),
       game.mode !== 'demo' && settings.rumble && inp.rumble(game.slots[i], a, b, ms);
   };
 const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'dryer', cool: 'stove', wilt: 'wilt' };
+const pawText = () => {
+  const d = game.slots.find(s => s && s !== 'helper') || 'k1';
+  return `Press ${ui.key(d, 'y', inp)} and meet your partner. You both work faster, sleepers wake and every guest wins a heart.`;
+};
 function explain(k, text) {
   if (game.mode !== 'play' || game.prac || game.told[k]) return;
   game.told[k] = true;
@@ -176,6 +180,51 @@ export function handle(e) {
     case 'pickup':
       play('pickup');
       break;
+    case 'hung':
+      // the one sound and the one buzz that mean 'that towel is home'
+      play('hung');
+      game.fx.burst('puff', e.x, 1.1, e.z + 0.15, { color: '#d9f1ff', size: 0.3 });
+      hap(e.p, 0.05, 0.35, 45);
+      setTimeout(() => hap(e.p, 0.35, 0.35, 70), 110);
+      ui.tick(e.x, 2.15, e.z);
+      break;
+    case 'stand':
+      play('clonk');
+      hap(e.p, 0.4, 0.2, 90);
+      ui.tick(e.x, 1.6, e.z);
+      break;
+    case 'drop':
+      // no buzz and a dull sound: it is only on the ground
+      play('thunk', { gain: 0.55 });
+      if (['towel', 'pot'].includes(e.item.kind) && game.slots[e.p] !== 'helper')
+        ui.float(e.x, 1.1, e.z, '<span class="think">Just on the ground</span>', '', 1.2);
+      break;
+    case 'tip':
+      play('splash', { gain: 0.45 });
+      game.fx.burst('fizz', e.x, 0.5, e.z, { color: SCENT[e.scent].color });
+      break;
+    case 'braver':
+      game.fx.burst('hearts', e.x, y + 1, e.z, { count: 5 });
+      ui.float(e.x, 2, e.z, 'New friend!', '', 1.2);
+      break;
+    case 'flitIn':
+      play('flit', { gain: 0.35 });
+      explain('flit', TRICKS.flit.text);
+      break;
+    case 'flit':
+      play('flit');
+      game.fx.burst('confetti', e.x, 1.4, e.z);
+      ui.float(e.x, 1.9, e.z, 'Got it!', e.full ? 'Zoomies for both' : 'High paw is filling up', 1.7);
+      hap(e.p, 0.15, 0.4, 120);
+      break;
+    case 'spirit':
+      if (game.mode !== 'play' || game.prac) break;
+      play('spirit');
+      if (!game.told.paw) {
+        game.told.paw = true;
+        ui.callout('paw', 'High paw ready!', pawText(), 7);
+      }
+      break;
     case 'put':
     case 'place':
       play('place');
@@ -276,7 +325,8 @@ export function handle(e) {
       play('hipaw');
       game.fx.burst('confetti', e.x, 1.4, e.z);
       game.fx.burst('sparkle', e.x, 1.4, e.z);
-      ui.float(e.x, 1.9, e.z, 'High paw!', 'Zoomies for both');
+      ui.float(e.x, 1.9, e.z, 'High paw!', e.full ? 'Everybody perks up!' : '');
+      if (e.full) game.fx.burst('wave', e.x, 0.2, e.z, { r: 7, color: '#ffb35c', life: 1.4 });
       hap(0, 0.3, 0.5, 160);
       hap(1, 0.3, 0.5, 160);
       break;

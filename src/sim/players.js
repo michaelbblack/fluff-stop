@@ -1,6 +1,6 @@
 // Players: walking, dashing, leaping and falling in.
 import { LEVEL as L } from '../level.js';
-import { ASIDE, doA, missed, resolveA, resolveX, startWork, toss } from './actions.js';
+import { ASIDE, aim, doA, missed, resolveA, resolveX, startWork, toss } from './actions.js';
 import { ev, gave } from './events.js';
 import { knack } from './gifts.js';
 import { follow, followersOf, inviteable } from './guests.js';
@@ -22,7 +22,7 @@ export function stepPlayer(S, p, I) {
   p.prev = bits;
   const o = S.players[1 - p.i],
     run = p.role === 'runner';
-  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop']) if (p[k] > 0) p[k] -= DT;
+  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop', 'raise', 'power']) if (p[k] > 0) p[k] -= DT;
   if (p.dip) {
     stepDip(S, p);
     return;
@@ -153,9 +153,11 @@ export function stepPlayer(S, p, I) {
     if (!p.work) p.xLock = 0.9;
   }
   if (!p.work) {
-    p.ytarget = S.hipawCd <= 0 && m === 0 && Math.hypot(o.x - p.x, o.z - p.z) < 1.6 ? 'High paw' : null;
+    const beside = Math.hypot(o.x - p.x, o.z - p.z) < 1.8;
+    p.ytarget = beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null;
     p.target = resolveA(S, p);
     p.xtarget = resolveX(S, p);
+    p.aim = p.item && !p.xtarget && (!p.target || ASIDE.has(p.target.act)) ? aim(S, p) : null;
     if (hit & 1) {
       if (p.target) {
         const q = p.target;
@@ -168,9 +170,10 @@ export function stepPlayer(S, p, I) {
           x: p.x + Math.sin(p.heading) * 0.6,
           z: p.z + Math.cos(p.heading) * 0.6,
         });
-        ev(S, 'put', p, { p: p.i, item: p.item });
+        ev(S, 'drop', p, { p: p.i, item: p.item });
         p.item = null;
-      }
+      } else if (p.xtarget?.act === 'pet')
+        startWork(p, { kind: 'pet', g: p.xtarget.i, x: p.xtarget.x, z: p.xtarget.z }, S.tick); // A beside somebody shy: say hello
     } else if (hit & 2 && p.xLock <= 0) {
       const q = p.xtarget;
       if (q) {
@@ -188,7 +191,11 @@ export function stepPlayer(S, p, I) {
         const wet =
           p.item.kind === 'towel' &&
           S.guests.find(g => g.state === 'mat' && g.wet > 0 && Math.hypot(g.x - p.x, g.z - p.z) < 1.9);
-        if (wet)
+        const shy = S.guests.find(
+          g => g.shy && (g.state === 'wait' || g.state === 'idle') && Math.hypot(g.x - p.x, g.z - p.z) < 1.3,
+        );
+        if (shy) ev(S, 'hint', shy, { text: 'Needs an empty paw' });
+        else if (wet)
           ev(S, 'hint', wet, {
             text: SPECIES[wet.species].selfDry
               ? 'Happy in the sun'
@@ -202,22 +209,23 @@ export function stepPlayer(S, p, I) {
     if (hit & 8) {
       p.call = 0.9;
       ev(S, 'call', p, { p: p.i });
-      if (o.call > 0 && S.hipawCd <= 0 && Math.hypot(o.x - p.x, o.z - p.z) < 1.8) {
-        S.hipawCd = 18;
-        S.hipaws++;
-        p.buff = o.buff = 7;
+      const full = S.spirit >= 1;
+      if (beside && (full ? o.call > 0 || o.raise > 0 : o.call > 0 && S.hipawCd <= 0)) {
+        S.hipawCd = 4;
+        if (full) powerUp(S);
+        p.raise = o.raise = 0;
         p.cheer = o.cheer = 0.7;
         p.heading = Math.atan2(o.x - p.x, o.z - p.z);
         o.heading = p.heading + Math.PI;
-        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 });
+        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { full });
       } else {
-        const beside = Math.hypot(o.x - p.x, o.z - p.z) < 1.8;
+        if (full) p.raise = RULES.raise; // paw up: it waits for the other one
         const c = S.guests
           .filter(g => inviteable(g) && Math.hypot(g.x - p.x, g.z - p.z) < 3)
           .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
         let any = false;
         for (const g of c) any = follow(S, p, g) || any;
-        if (!any && !beside)
+        if (!any && !beside && !full)
           for (const g of followersOf(S, p.i)) {
             g.state = 'idle';
             g.leader = -1;
@@ -230,6 +238,29 @@ export function stepPlayer(S, p, I) {
     p.target = null;
     p.xtarget = null;
     p.ytarget = null;
+    p.aim = null;
+  }
+}
+// A full high paw picks everybody up: both of you quicker, every guest a heart happier, every sleeper awake.
+function powerUp(S) {
+  S.spirit = 0;
+  S.hipaws++;
+  for (const p of S.players) {
+    p.power = RULES.power;
+    p.buff = Math.max(p.buff, RULES.power);
+  }
+  for (const g of S.guests) {
+    if (g.state === 'wave' || g.state === 'leave') continue;
+    const up = g.hearts < 3;
+    g.hearts = Math.min(3, g.hearts + 1);
+    g.mood = 0;
+    g.happy = 1;
+    if (g.asleep) {
+      g.asleep = false;
+      ev(S, 'woke', g, { p: 0, g: g.id, species: g.species });
+    }
+    if (g.state === 'ready') g.late = 0;
+    ev(S, 'cheerup', g, { g: g.id, up });
   }
 }
 function zoomies(S, p) {
@@ -246,7 +277,7 @@ function fallIn(S, p, st) {
   p.dash = 0;
   p.vx = p.vz = 0;
   p.speed = 0;
-  p.target = p.xtarget = p.ytarget = null;
+  p.target = p.xtarget = p.ytarget = p.aim = null;
   S.dips++;
   // Cocoa was going that way anyway: out on the far bank, paws held high
   const drift =

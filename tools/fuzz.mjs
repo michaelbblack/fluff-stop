@@ -64,6 +64,19 @@ while (Date.now() < end) {
       S.tosses.filter(f => f.item.kind === 'towel').length +
       S.players.filter(p => p.item?.kind === 'towel').length;
     if (tw !== 4) flag('towels ' + tw, at);
+    if (L.tricks.includes('kettle')) {
+      // a kettle is always somewhere, and only in one place
+      const n =
+        S.mortars.filter(m => !m.gone).length +
+        [
+          ...S.belts.flat().map(q => q.item),
+          ...S.tables,
+          ...S.floor.map(q => q.item),
+          ...S.tosses.map(q => q.item),
+          ...S.players.map(p => p.item),
+        ].filter(q => q?.pot != null).length;
+      if (n !== S.mortars.length) flag('kettles ' + n, at);
+    }
     for (const p of S.players) {
       if (!isFinite(p.x + p.z + p.heading)) flag('player NaN', at);
       if (inStream(p.x, p.z, -0.1) && !p.hop && !p.dip)

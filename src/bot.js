@@ -121,12 +121,16 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
             ? S.guests.some(g => g.scent === t.type && !g.soaked) && S.pools.some(P => !P.scent)
             : t.kind === 'herb'
               ? stale > 2 &&
-                S.mortars.some(m => !m.item && !m.foam) &&
+                S.mortars.some(m => !m.item && !m.foam && !m.gone) &&
                 S.guests.some(g => g.scent === t.type && !g.soaked)
-              : t.kind === 'towel';
+              : t.kind === 'towel' || t.kind === 'pot';
     if (it) {
       if (it.kind === 'herb')
-        S.mortars.forEach((m, k) => !m.item && !m.foam && add(80, { ...at(L.mortars[k], -0.85), acts: ['putMortar'] }));
+        S.mortars.forEach(
+          (m, k) => !m.item && !m.foam && !m.gone && add(80, { ...at(L.mortars[k], -0.85), acts: ['putMortar'] }),
+        );
+      if (it.kind === 'pot')
+        S.mortars.forEach((m, k) => m.gone && add(86, { ...at(L.mortars[k], -0.85), acts: ['putPot'] }));
       if (it.kind === 'flower')
         S.benches.forEach((m, k) => !m.item && add(80, { ...at(L.benches[k], -0.85), acts: ['putBench'] }));
       if (it.kind === 'fizz')
@@ -234,7 +238,7 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
           !S.pools.some(P => P.scent === g.scent && P.seats.includes(null))
         ) {
           const h = L.herbs.find(h => h.type === g.scent);
-          if (S.mortars.some(m => !m.item && !m.foam) && S.pools.some(P => !P.scent))
+          if (S.mortars.some(m => !m.item && !m.foam && !m.gone) && S.pools.some(P => !P.scent))
             add(46 + (g.state === 'soak' ? 25 : 0), { ...at(h), acts: ['takeHerb'] });
         }
         if (g.wantCrown && !g.crown && (g.soaked || g.state === 'soak') && !has('crown', g.wantCrown)) {
@@ -249,6 +253,9 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
       for (const g of S.guests)
         if (['wait', 'idle', 'mat'].includes(g.state) && g.hearts < 3 && g.wet === 0)
           add(24, J(g.x + 0.75, g.z + 0.3, 'x', ['pet'], 0.35, g));
+      for (const g of S.guests)
+        if (g.shy && (g.state === 'wait' || g.state === 'idle') && fl.length < cap(p) && o.work?.g !== g.id)
+          add(54, J(g.x + 0.75, g.z + 0.3, 'x', ['pet'], 0.35, g));
     }
     // leading guests works with full or empty paws
     if (fl.length) {
@@ -301,6 +308,7 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
           add(66 + (rule('dryer') && !g.poofed ? 14 : 0), J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
         if (
           (g.state === 'wait' || g.state === 'idle') &&
+          !g.shy &&
           !g.soaked &&
           S.pools.some((P, k) => poolAccepts(S, k, g)) &&
           fl.every(f => !f.soaked)
@@ -325,6 +333,7 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
       const free = S.tables.map((t, k) => (t ? -1 : k)).filter(k => k >= 0);
       if (it.kind === 'log' && S.pools.every(P => P.warm > 0.85))
         add(30, J(L.wood.x, L.wood.z - 0.85, 'a', ['putBack'], 0.3, L.wood));
+      if (useless && it.pot != null) L.herbs.forEach(h => add(40, { ...at(h), acts: ['tip'] }));
       if (free.length) free.forEach(k => add(it.type === 'dry' ? 5 : 22, { ...at(L.tables[k]), acts: ['putTable'] }));
       else if (!jobs.length || useless) add(12, { ...J(p.x, p.z, 'a', ['DROP'], 9) });
     }
@@ -392,6 +401,12 @@ export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk =
       goal = last = null;
       stale = 3;
       path = null;
+    }
+    if (o.raise > 0 && S.spirit >= 1 && !p.dip) {
+      // a raised paw is never left hanging: drop everything and go
+      goal = null;
+      if (go(p, o.x, o.z, 1.3)) out.y = S.tick % 8 === 0;
+      return out;
     }
     if (p.work) {
       still = 0;

@@ -1,9 +1,10 @@
 // A new day.
 import { LEVEL as L } from '../level.js';
-import { regulars } from './rules.js';
+import { RULES, regulars } from './rules.js';
 /* ---------- state ---------- */
-export const empty = () => ({ item: null, p: 0, done: false, late: 0, foam: 0, k: 1 }),
-  filled = (type, k = 1) => ({ ...empty(), item: type, k });
+// pot: which kettle stands on this stove. gone: somebody has carried it off
+export const empty = () => ({ item: null, p: 0, done: false, late: 0, foam: 0, k: 1, pot: null, gone: false }),
+  filled = (type, k = 1, pot = null) => ({ ...empty(), item: type, k, pot });
 export function createSim({
   roles = ['host', 'herbalist'],
   traits = [],
@@ -44,6 +45,9 @@ export function createSim({
       dashCd: 0,
       hop: false,
       call: 0,
+      raise: 0,
+      power: 0,
+      aim: null,
       buff: 0,
       pet: 0,
       trail: [],
@@ -58,7 +62,7 @@ export function createSim({
       dip: null,
       knock: null,
       boop: 0,
-      stats: { fizz: 0, crowns: 0, dried: 0, invites: 0, pets: 0, tosses: 0, catches: 0, photos: 0, dist: 0 },
+      stats: { fizz: 0, crowns: 0, dried: 0, invites: 0, pets: 0, tosses: 0, catches: 0, flits: 0, photos: 0, dist: 0 },
     })),
     guests: [],
     pools: L.pools.map((p, i) => ({
@@ -69,7 +73,7 @@ export function createSim({
       warm: 1 - i * 0.22,
       wakeP: 0,
     })),
-    mortars: L.mortars.map(empty),
+    mortars: L.mortars.map((_, i) => ({ ...empty(), pot: L.tricks.includes('kettle') ? i : null })),
     benches: L.benches.map(empty),
     pegs: L.pegs.map(() => ({ state: 'dry', p: 1 })),
     mats: L.mats.map(() => null),
@@ -80,6 +84,11 @@ export function createSim({
     events: [],
     hipaws: 0,
     hipawCd: 0,
+    spirit: 0, // fills as guests go home happy; a full one makes the next high paw count
+    flit: null, // the golden butterfly, when it is about
+    flitIn: RULES.flitFirst,
+    flits: 0,
+    leftovers: [],
     use: { pool: 0, mat: 0 },
     level: L.id,
     tapWork: false, // one press starts a job and it carries on by itself, for paws that tire of holding

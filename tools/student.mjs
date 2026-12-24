@@ -88,6 +88,10 @@ export function student(i, think, r) {
         return press('x');
       return I;
     }
+    if (C.now.key === 'flit') {
+      if (dist(m.x, m.z) < 1.6 ? face(m.x, m.z) : walk(m.x, m.z, 0.2)) I.b = tick % 3 ? 0 : 1;
+      return I;
+    }
     if (C.now.key === 'hipaw') {
       if (walk(o.x, o.z, 1.1)) I.y = tick % 20 < 2 ? 1 : 0;
       return I;

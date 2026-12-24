@@ -49,8 +49,8 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
     now: null,
     done: false,
     count: 0,
-    total: () => STAGES.length - (C.duo ? 0 : 1),
-    index: () => C.stage - (!C.duo && C.stage > 4 ? 1 : 0),
+    total: () => STAGES.length,
+    index: () => C.stage,
   };
   let asked = 0,
     walked = [false, false],
@@ -507,7 +507,9 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
       };
     },
     hipaw() {
-      if (!C.duo || seen.hipaw) return null;
+      if (seen.hipaw) return null;
+      S.spirit = 1;
+      if (!C.duo) S.players[1 - C.people[0]].raise = 1; // the helper holds a paw up and waits
       const [a, b] = S.players;
       return {
         key: 'hipaw',
@@ -515,7 +517,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         btn: 'y',
         target: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 },
         title: 'High paw!',
-        text: 'Stand close together, stop, and both press {y}. You both speed up for a while.',
+        text: `Every few happy guests fill the paw beside your score. ${C.duo ? 'Then one of you presses {y}, and the other walks over and presses it too.' : 'Then walk up to your helper and press {y}.'} You both work faster, sleepers wake and every guest wins a heart.`,
       };
     },
     pet() {

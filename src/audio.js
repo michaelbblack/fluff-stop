@@ -574,6 +574,43 @@ const SFX = {
       N(o, sr, 1.0, 81, 0.35, 0.3);
     },
   ],
+  // a wet towel flapping over the line, then the peg: snip, snap
+  hung: [
+    0.6,
+    0.27,
+    0.03,
+    0.1,
+    (o, sr, r) => {
+      noise(o, sr, 0, 0.16, 0.8, x => 500 + 900 * x, 0.8, 'bp', bell, r);
+      for (const [t, f] of [
+        [0.15, 1050],
+        [0.25, 1480],
+      ]) {
+        tone(o, sr, t, 0.09, f, 0.9, 0.001, 0.016);
+        noise(o, sr, t, 0.03, 0.5, 2600, 1, 'bp', perc(0.08, 3), r);
+      }
+    },
+  ],
+  // enamel on iron, settling
+  clonk: [
+    0.7,
+    0.25,
+    0.02,
+    0.14,
+    (o, sr, r) => {
+      for (const [t, a] of [
+        [0, 1],
+        [0.11, 0.35],
+      ]) {
+        tone(o, sr, t, 0.4, 523, 0.7 * a, 0.002, 0.1);
+        tone(o, sr, t, 0.3, 1310, 0.3 * a, 0.001, 0.05);
+        tone(o, sr, t, 0.16, 170, 0.8 * a, 0.004, 0.05);
+        noise(o, sr, t, 0.03, 0.4 * a, 1800, 0.9, 'bp', perc(0.08, 3), r);
+      }
+    },
+  ],
+  flit: [1.3, 0.24, 0.003, 0.35, notes([77, 81, 84, 89], 0.07, 0.24)],
+  spirit: [1.7, 0.27, 0.002, 0.35, notes([65, 69, 72, 77, 81], 0.1, 0.28)],
   thunk: [
     0.4,
     0.24,
@@ -800,6 +837,10 @@ export function createAudio(context) {
     live = 0,
     pace = 0,
     finale = false,
+    trouble = 0,
+    wob = 0,
+    worst = 0,
+    wow = 0,
     lift = 0;
   const cache = new Map(),
     loops = new Map(),
@@ -992,7 +1033,7 @@ export function createAudio(context) {
     step = 0;
     secIx = 0;
     sec = null;
-    live = pace = lift = 0;
+    live = pace = lift = wob = worst = wow = 0;
     nextT = ctx.currentTime + 0.12;
   }
   function track(src, ...nodes) {
@@ -1022,9 +1063,9 @@ export function createAudio(context) {
     if (dur) s.stop(when + dur + 0.13);
     track(s, g, w, ...(p === bus.dry ? [] : [p]));
   }
-  const play1 = (kind, m, when, vel, pan = 0, send = 0.5, dur = 0) => {
+  const play1 = (kind, m, when, vel, pan = 0, send = 0.5, dur = 0, bend = 0) => {
     const i = inst(kind, m);
-    hit(i.buf, when, vel, pan, i.rate * 2 ** (lift / 12), send, dur);
+    hit(i.buf, when, vel, pan, i.rate * 2 ** ((lift + (kind === 'bass' ? 0 : wow) + bend) / 12), send, dur);
   };
   function padChord(v, when, dur, vel) {
     const lp = filter('lowpass', 1300, bus.dry),
@@ -1121,6 +1162,38 @@ export function createAudio(context) {
     const pulse = layer(0.16, 0.4),
       bounce = layer(0.4, 0.62),
       fest = layer(0.66, 0.88);
+    wob += ((scene === 'play' ? trouble : 0) - wob) * 0.09;
+    const off = clamp((wob - 0.1) / 0.5, 0, 1);
+    worst = Math.max(worst, off);
+    // slipping: the tune warbles like a tired record and limps behind the beat, a tuba blunders about underneath
+    wow = off * 0.55 * Math.sin(step * 1.1);
+    if (off) {
+      const oom = s === 0 || s === 4,
+        slide = s === 6 ? 2 : s === 7 ? 1 : 0;
+      if (oom || slide)
+        play1(
+          'bass',
+          ch.r < 40 ? ch.r + 12 : ch.r,
+          when,
+          (oom ? 0.13 : 0.1) * off,
+          -0.1,
+          0.05,
+          spb * 0.32,
+          slide || (s ? -5 : 0),
+        );
+      if (s === 1 || s === 5) {
+        const m = ch.v[(bar + s) % ch.v.length] + 12;
+        play1('marimba', m, when, 0.09 * off, 0.4, 0.3, 0, -1);
+        play1('marimba', m, when + spb * 0.14, 0.11 * off, 0.4, 0.3);
+      }
+      if (off > 0.5 && (s === 3 || s === 7)) hit(G.rim, when + spb * 0.17, 0.07 * off, -0.4, 0.8, 0.4);
+      if (s % 2) when += spb * 0.13 * off;
+    }
+    if (s === 0 && off < 0.12 && worst > 0.4) {
+      // phew: caught up again
+      worst = 0;
+      [0, 1, 2, 3].forEach(i => play1('box', ch.v[i % ch.v.length] + 12, when + i * spb * 0.25, 0.09, 0.3, 0.9));
+    }
     const hum = () => when + (rand() - 0.5) * 0.008;
     if (s === 0) padChord(ch.v, when, spb * 4, (dusk ? 0.022 : p === 2 ? 0.021 : 0.017) * (1 - 0.4 * bounce));
     // bass
@@ -1310,6 +1383,9 @@ export function createAudio(context) {
     setFinale(v) {
       finale = !!v;
     },
+    setTrouble(v) {
+      trouble = clamp(+v || 0, 0, 1);
+    },
     setIntensity(v) {
       intensity = clamp(+v || 0, 0, 1);
     },
@@ -1395,7 +1471,7 @@ export function createAudio(context) {
       }
     },
     get music() {
-      return { live: +live.toFixed(2), bpm: +(G ? tempo() : 0).toFixed(1), lift };
+      return { live: +live.toFixed(2), bpm: +(G ? tempo() : 0).toFixed(1), lift, wob: +wob.toFixed(2) };
     },
     get state() {
       return ctx ? ctx.state : 'none';

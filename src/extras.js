@@ -75,6 +75,68 @@ export function createExtras(scene, { quality = 2 } = {}) {
       });
     });
   }
+  if (has('flit')) {
+    // two pairs of wings on a hinge, and a shadow on the ground so you can see where to dash
+    const wing = new THREE.Shape();
+    wing.moveTo(0, 0);
+    wing.bezierCurveTo(0.08, 0.34, 0.42, 0.42, 0.42, 0.18);
+    wing.bezierCurveTo(0.42, 0.04, 0.2, 0.02, 0.12, 0);
+    wing.bezierCurveTo(0.34, -0.04, 0.34, -0.3, 0.18, -0.28);
+    wing.bezierCurveTo(0.08, -0.26, 0.02, -0.12, 0, 0);
+    const wg = new THREE.ShapeGeometry(wing, 10).rotateX(-Math.PI / 2),
+      gold = new THREE.MeshStandardMaterial({
+        color: '#ffc62e',
+        emissive: '#ffa51e',
+        emissiveIntensity: 0.75,
+        roughness: 0.45,
+        side: THREE.DoubleSide,
+      }),
+      fly = new THREE.Group(),
+      L2 = new THREE.Mesh(wg, gold),
+      R2 = new THREE.Mesh(wg, gold),
+      body = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.035, 0.26, 4, 8).rotateX(Math.PI / 2),
+        new THREE.MeshStandardMaterial({ color: '#6b3f1d', roughness: 0.7 }),
+      ),
+      spot = new THREE.Mesh(
+        new THREE.RingGeometry(0.42, 0.52, 40).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.7, depthWrite: false }),
+      );
+    L2.scale.x = -1;
+    fly.add(L2, R2, body);
+    fly.scale.setScalar(1.5);
+    root.add(fly, spot);
+    let t = 0,
+      k = 0,
+      puff = 0;
+    const was = { x: 0, z: 0 };
+    parts.push((dt, S, fx) => {
+      const f = S?.flit;
+      t += dt;
+      k += ((f ? 1 : 0) - k) * (1 - Math.exp(-dt * (f ? 5 : 9)));
+      fly.visible = spot.visible = k > 0.02;
+      if (!fly.visible) return;
+      if (f) {
+        const dx = f.x - was.x,
+          dz = f.z - was.z;
+        if (Math.abs(dx) + Math.abs(dz) > 0.002) fly.rotation.y = Math.atan2(dx, dz) + Math.PI;
+        was.x = f.x;
+        was.z = f.z;
+      }
+      const y = 1.35 + 0.18 * Math.sin(t * 2.3) + (1 - k) * 2;
+      fly.position.set(was.x, y, was.z);
+      fly.scale.setScalar(1.5 * k);
+      const a = 0.25 + 0.85 * Math.abs(Math.sin(t * 9));
+      R2.rotation.z = a;
+      L2.rotation.z = -a;
+      spot.position.set(was.x, 0.06, was.z);
+      spot.scale.setScalar(k * (1 + 0.1 * Math.sin(t * 6)));
+      if (f && (puff -= dt) < 0) {
+        puff = 0.22;
+        fx?.burst('sparkle', was.x, y, was.z, { count: 1, color: '#ffd24a' });
+      }
+    });
+  }
   if (has('fireflies')) {
     const N = 34,
       g = new THREE.BufferGeometry(),
@@ -135,7 +197,7 @@ export function createExtras(scene, { quality = 2 } = {}) {
   return {
     root,
     update(dt, S, fx) {
-      for (const f of parts) f(Math.min(dt, 0.1), S);
+      for (const f of parts) f(Math.min(dt, 0.1), S, fx);
       gadgets(dt, S, fx);
     },
     dispose() {

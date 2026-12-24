@@ -506,4 +506,145 @@ ok(`Cocoa's guests glow twice as long (${glow()} -> ${glow('cocoa')})`, Math.abs
     ok(`${b.toUpperCase()} with a dry towel dries the guest`, p.work?.kind === 'towel');
   }
 }
+// ---- kettles are carried, poured and brought back; hung towels; high paws; shy guests; butterflies; leftovers
+const { setLevel } = await import('../src/level.js'),
+  { createBot, HELPER } = await import('../src/bot.js'),
+  { neglect } = await import('../src/sim.js');
+const seat = (S, i, x, z, heading, item = null) => Object.assign(S.players[i], { x, z, heading, item, speed: 0 }),
+  tapOn = (S, b, n = 1) => {
+    run(S);
+    S.events.length = 0;
+    run(S, { [b]: 1 }, N, n);
+  },
+  calmDay = id => {
+    setLevel(id);
+    const S = createSim({ dayLength: 1e5 });
+    S.arriveIn = 1e9;
+    run(S);
+    seat(S, 1, 8.5, 4.9, 0);
+    return S;
+  };
+{
+  const S = calmDay('maple'),
+    M = LV.mortars[0],
+    p = S.players[0];
+  Object.assign(S.mortars[0], { item: 'mint', p: 1, done: true });
+  seat(S, 0, M.x, M.z - 0.85, 0);
+  tapOn(S, 'a');
+  ok('the kettle comes along with the fizz', p.item?.pot === 0 && S.mortars[0].gone);
+  seat(S, 0, LV.pools[0].door.x, LV.pools[0].door.z, Math.PI, p.item);
+  tapOn(S, 'a');
+  ok('after pouring you still hold it', S.pools[0].scent === 'mint' && p.item?.kind === 'pot');
+  seat(S, 1, M.x, M.z - 0.85, 0, { kind: 'herb', type: 'yuzu' });
+  run(S);
+  ok('no brewing on an empty stove', S.players[1].target?.act !== 'putMortar');
+  seat(S, 1, 8.5, 4.9, 0);
+  seat(S, 0, M.x, M.z - 3, 0, p.item);
+  tapOn(S, 'x');
+  run(S, N, N, 90);
+  ok('an empty kettle can be tossed back onto its stove', !p.item && !S.mortars[0].gone && S.mortars[0].pot === 0);
+  Object.assign(S.mortars[0], { item: 'mint', p: 1, done: true });
+  S.pools[2].scent = 'yuzu';
+  S.pools[2].glow = 99;
+  seat(S, 0, LV.pools[1].x, LV.pools[1].door.z + 1.5, Math.PI, { kind: 'fizz', type: 'mint', pot: 0 });
+  S.mortars[0] = { ...S.mortars[0], item: null, done: false, pot: null, gone: true };
+  tapOn(S, 'x');
+  run(S, N, N, 90);
+  ok(
+    'a full kettle tossed into a pool pours and bobs to the edge',
+    S.pools[1].scent === 'mint' && S.floor.some(q => q.item.kind === 'pot'),
+  );
+}
+{
+  const S = calmDay('springs');
+  S.pegs[1] = { state: 'empty', p: 0 };
+  seat(S, 0, LV.pegs[1].x, LV.pegs[1].z + 1.75, Math.PI, { kind: 'towel', type: 'damp' });
+  tapOn(S, 'a');
+  ok('a wet towel hangs from a step away, and says so', S.events.some(e => e.type === 'hung') && !S.players[0].item);
+  seat(S, 0, 1.5, 3.4, 0, { kind: 'towel', type: 'damp' });
+  tapOn(S, 'a');
+  ok(
+    'dropped on the ground is not hung',
+    S.events.some(e => e.type === 'drop') && !S.events.some(e => e.type === 'hung'),
+  );
+}
+{
+  const S = calmDay('springs');
+  S.arriveIn = 0;
+  run(S, N, N, 3);
+  const g = S.guests[0];
+  g.hearts = 1;
+  seat(S, 0, 0, 1.2, 0);
+  seat(S, 1, 1, 1.2, 0);
+  run(S, { y: 1 }, N);
+  run(S, N, { y: 1 });
+  ok('an early high paw is only for fun', S.hipaws === 0 && !S.players[0].power);
+  run(S, N, N, 300);
+  S.spirit = 1;
+  seat(S, 1, 6, 3.3, 0);
+  run(S, { y: 1 }, N);
+  run(S, N, N, 180);
+  seat(S, 1, 1, 1.2, 0);
+  run(S, N, { y: 1 });
+  ok(
+    'a raised paw waits for the partner',
+    S.hipaws === 1 && S.players[0].power > 5 && S.spirit === 0 && g.hearts === 2,
+  );
+}
+for (const [name, set] of Object.entries(HELPER))
+  for (const id of ['springs', 'maple', 'rooftop', 'neon']) {
+    setLevel(id);
+    let slow = 0,
+      miss = 0;
+    for (let k = 0; k < 4; k++) {
+      const S = createSim({}),
+        b = createBot(1, set);
+      for (let t = 0; t < 60 * (20 + k * 9); t++) step(S, [N, b(S)]);
+      S.spirit = 1;
+      run(S);
+      step(S, [{ y: 1 }, b(S)]);
+      const t0 = S.time;
+      while (!S.hipaws && S.time - t0 < 8) step(S, [N, b(S)]);
+      if (!S.hipaws) miss++;
+      slow = Math.max(slow, S.time - t0);
+    }
+    ok(`a ${name} helper comes for a raised paw in ${id} (${slow.toFixed(1)}s)`, !miss);
+  }
+{
+  const S = calmDay('rooftop'),
+    p = S.players[0];
+  S.next = 2;
+  S.arriveIn = 0;
+  run(S, N, N, 2);
+  S.arriveIn = 1e9;
+  const g = S.guests.at(-1);
+  Object.assign(g, { state: 'wait', x: LV.cushions[0].x, z: LV.cushions[0].z });
+  seat(S, 0, g.x + 0.9, g.z, -Math.PI / 2);
+  run(S);
+  ok('a shy guest cannot be invited yet', g.shy && p.target?.act !== 'invite' && p.xtarget?.act === 'pet');
+  run(S, { x: 1 }, N, 120);
+  ok('a pet wins them over and they follow', !g.shy && g.state === 'follow' && g.leader === 0);
+}
+{
+  const S = calmDay('maple'),
+    p = S.players[0];
+  S.flitIn = 0;
+  run(S);
+  seat(S, 0, S.flit.x, S.flit.z, 0);
+  run(S, N, N, 20);
+  ok('walking never catches the butterfly', !!S.flit);
+  seat(S, 0, S.flit.x, S.flit.z, 0);
+  run(S, { b: 1 });
+  ok('a dash does, and fills a third of the paw', !S.flit && Math.abs(S.spirit - 1 / 3) < 0.01 && p.stats.flits === 1);
+}
+{
+  setLevel('springs');
+  const S = createSim({ dayLength: 30 });
+  while (!S.over) run(S);
+  ok('everyone still here at closing gets a rain check', S.leftovers.length > 0 && S.leftovers.every(g => g.stage));
+  S.guests.forEach(g => (g.hearts = 3));
+  const calm = neglect(S);
+  S.guests.forEach(g => (g.asleep = true));
+  ok('slipping is heard, waiting is not', calm === 0 && neglect(S) > 0.3);
+}
 process.exit(f ? 1 : 0);

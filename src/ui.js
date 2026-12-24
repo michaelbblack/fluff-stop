@@ -13,7 +13,7 @@ import t5 from './thumbs/rooftop.jpg';
 import t6 from './thumbs/square.jpg';
 import t7 from './thumbs/neon.jpg';
 import { TRICKS } from './tricks.js';
-import { SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
+import { shyAt, SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
 export const PC = ['var(--p0)', 'var(--p1)'];
 const THUMB = { springs: t1, maple: t2, snow: t3, lagoon: t4, rooftop: t5, square: t6, neon: t7 };
 const ic = (n, c = '', st = '') => `<span class="i ${c}" style="${st}">${ICON[n]}</span>`;
@@ -44,6 +44,7 @@ const TINT = {
   wilt: '#e2d5b8',
   dryer: '#ffdca0',
   tram: '#ffc2b5',
+  shy: '#ffd3dc',
 };
 const WORD = {
   water: 'Any bath',
@@ -54,6 +55,7 @@ const WORD = {
   zzz: 'Asleep',
   brush: 'Brush me',
   dryer: 'Dryer',
+  shy: 'Shy: pet me',
 };
 for (const k in SCENT) WORD[k] = SCENT[k].name + ' bath';
 for (const k in FLOWER) WORD[k] = FLOWER[k].name + ' crown';
@@ -64,7 +66,15 @@ const stepsOf = g => [
   ['photo', 'camera'],
 ];
 const wantOf = g =>
-  g.asleep ? 'zzz' : g.poof ? 'brush' : g.state === 'ready' ? 'sparkle' : stepsOf(g).find(q => q[0] === needOf(g))[1];
+  g.shy
+    ? 'shy'
+    : g.asleep
+      ? 'zzz'
+      : g.poof
+        ? 'brush'
+        : g.state === 'ready'
+          ? 'sparkle'
+          : stepsOf(g).find(q => q[0] === needOf(g))[1];
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const clock = t => `${(t / 60) | 0}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const BUSY = {
@@ -94,6 +104,44 @@ const GAVE = {
   ranger: ['photos', G => pts(G)],
   koda: ['dashes', G => many(G.n, 'dash', 'dashes')],
   cocoa: ['pool care', G => many(G.n, 'time')],
+};
+// guests who ran out of day: everybody gets a rain check, and nobody minds
+const RAIN = {
+  late: [
+    'turned up just as the lanterns lit. Stayed for cocoa.',
+    'came for the bath, left with a biscuit. Fair trade.',
+  ],
+  waiting: [
+    'calls it the best cushion of the year.',
+    'was only here for the company, apparently.',
+    'has read the whole menu. Twice.',
+  ],
+  asleep: [
+    'is still snoring. We left a blanket and a night light.',
+    'slept through closing time. Rave review expected.',
+  ],
+  bath: [
+    'says five more minutes. It has been twenty.',
+    'has gone wrinkly and could not be happier.',
+    'would like the pool wrapped to take home.',
+  ],
+  wet: [
+    'wore the towel home as a cape.',
+    'is air-drying. Slowly. With great dignity.',
+    'shook dry on the way out. Sorry about the porch.',
+  ],
+  poof: ['went home twice the size. Loves it.', 'is keeping the hair. It is a look now.'],
+  crown: ['wore a leaf instead. It is already a trend.', 'will be back for that crown. Has told everyone.'],
+  photo: ['took a selfie. It is mostly nostril.', 'drew a self-portrait instead. Generous with the muscles.'],
+};
+// two guests at the same step never get the same joke in one evening
+const rainLines = list => {
+  const n = {};
+  return list.map(g => {
+    const a = RAIN[g.stage];
+    n[g.stage] = (n[g.stage] ?? g.name.length) + 1;
+    return a[n[g.stage] % a.length];
+  });
 };
 const gave = p => [GAVE[p.trait][1](p.gift)].flat().filter(Boolean).join(', ');
 export function createUI() {
@@ -136,7 +184,7 @@ export function createUI() {
   const arr = (i, row, d) => `<span class="arr" data-c="${i},${row},${d}">${d < 0 ? '‹' : '›'}</span>`;
   const later = g => {
     const a = stepsOf(g),
-      i = g.poof ? 1 : a.findIndex(q => q[0] === needOf(g));
+      i = g.shy ? -1 : g.poof ? 1 : a.findIndex(q => q[0] === needOf(g));
     return a
       .slice(i + 1)
       .filter(q => !(q[0] === 'crown' && g.crown))
@@ -203,7 +251,7 @@ export function createUI() {
       const g = d.book.slice(0, 12);
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
-      <div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div></div>
+      <div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div></div>
       <div><h2>How a visit goes</h2><div class="steps" style="margin-top:.8em"><div>${ic('two')}Invite a guest</div><em>›</em><div>${ic('yuzu')}${LV.tricks.includes('kettle') ? 'Brew' : 'Grind'} a herb, scent the pool</div><em>›</em><div>${LV.tricks.includes('dryer') ? ic('dryer') + 'Dry on a warm-air mat' : ic('towel') + 'Towel dry on a mat'}</div><em>›</em><div>${ic('peony')}Weave a crown</div><em>›</em><div>${ic('camera')}Group photo!</div></div>
       ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${Object.entries(
         SPECIES,
@@ -282,7 +330,25 @@ export function createUI() {
       const w = S.photos.length > 12 ? 9.2 : S.photos.length > 8 ? 11 : S.photos.length > 6 ? 12.5 : 16;
       const main =
         d.tab === 0
-          ? `<div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span></div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>
+          ? `<div class="lcol"><div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span></div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>${
+              S.leftovers.length
+                ? `<div class="rain paper rise"><h3>${S.leftovers.length === 1 ? 'One rain check' : `${S.leftovers.length} rain checks`} for tomorrow</h3>${S.leftovers
+                    .slice(0, 3)
+                    .map(
+                      (g, i) =>
+                        `<div>${por(g.species, g.variant)}<p><b>${g.name}</b> ${rainLines(S.leftovers)[i]}</p></div>`,
+                    )
+                    .join('')}${
+                    S.leftovers.length > 3
+                      ? `<p class="more">${S.leftovers
+                          .slice(3)
+                          .map(g => g.name)
+                          .join(', ')
+                          .replace(/, ([^,]*)$/, ' and $1')} had cocoa on the porch.</p>`
+                      : ''
+                  }</div>`
+                : ''
+            }</div>
         <div class="side">${d.opened?.length ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>` : ''}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
         ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
         ${L('<b>Still on the table</b>', '')}${L('Hearts', fmt(missH), 'miss')}${L('Pool glow', fmt(missP), 'miss')}${L('Photos of three', fmt(missG), 'miss')}</div></div>`
@@ -331,7 +397,7 @@ export function createUI() {
   });
   /* ---- HUD ---- */
   hud.innerHTML = `<div class="clock"><svg viewBox="0 0 200 100"><path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9"/><path id="arc" d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#ffb45c" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><g id="sun"><circle r="15" fill="#ffd95e" stroke="#e8923e" stroke-width="3"/><g id="lan" opacity="0"><rect x="-9" y="-11" width="18" height="22" rx="7" fill="#ff9a4d" stroke="#8a5232" stroke-width="2.5"/></g></g><text id="tm" x="100" y="86" text-anchor="middle" font-size="31" font-family="Mochiy Pop One" fill="#4a2c22" stroke="#fff8ec" stroke-width="7" paint-order="stroke" stroke-linejoin="round"></text></svg></div>
-   <div class="score paper"><div class="n disp">0</div><div class="sbar"></div><div class="pace"></div></div><div class="orders"></div><div class="polas"></div><div class="ask"></div><div id="lay"></div>`;
+   <div class="score paper"><div class="n disp">0</div><div class="sbar"></div><div class="pace"></div></div><div class="orders"></div><div class="polas"></div><div class="ask"></div><div class="pawm"><div class="pr"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="f" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 200"/></svg><span></span></div><b></b></div><div id="lay"></div>`;
   const $ = q => hud.querySelector(q),
     lay = $('#lay'),
     orders = $('.orders'),
@@ -454,6 +520,7 @@ export function createUI() {
     api._sb = api._st = null;
     api.lastCall(-1);
     call.classList.remove('on');
+    api._pw = null;
     api.tips = [null, null];
     for (const c of cards.values()) c.el.remove();
     cards.clear();
@@ -560,6 +627,7 @@ export function createUI() {
     });
     for (let i = marks.length; i < arrows.length; i++) arrows[i].style.display = 'none';
   };
+  api.closing = v => hud.classList.toggle('closing', v);
   api.showHud = v => {
     hud.style.display = v ? '' : 'none';
   };
@@ -670,6 +738,20 @@ export function createUI() {
       api._sb = shown;
       hud.querySelectorAll('.sbar .i').forEach(e => e.classList.toggle('off', shown < +e.dataset.s));
     }
+    // team spirit: a paw that fills up beside the score, and says how to spend it once it is full
+    {
+      const q = Math.round(S.spirit * 100),
+        d = devs.find(v => v && v !== 'helper') || 'k1',
+        k = q + '|' + (S.power ? 1 : 0) + d;
+      if (api._pw !== k) {
+        api._pw = k;
+        const e = $('.pawm');
+        e.classList.toggle('full', q >= 100);
+        e.querySelector('.f').setAttribute('stroke-dasharray', `${q} 200`);
+        e.querySelector('span').innerHTML = ICON.paw;
+        e.querySelector('b').innerHTML = q >= 100 ? `${key(d, 'y', inp)} High paw!` : '';
+      }
+    }
     // order cards
     for (const g of S.guests) {
       if (g.state === 'wave' || g.state === 'leave' || g.state === 'gone') continue;
@@ -777,7 +859,8 @@ export function createUI() {
         icon = wantOf(g),
         l = who(S, g);
       const h3 = (g.petT > 0 || g.hearts < 3) && g.state !== 'follow' && g.state !== 'soak' ? g.hearts : 0;
-      if (g.state === 'soak') put(g.id, g.x, y, g.z, icon, g.soakP, 'small', 0, '#2fb3ae');
+      if (g.shy && g.state === 'idle') put(g.id, g.x, y, g.z, 'shy', 0, '', h3, '', WORD.shy, l);
+      else if (g.state === 'soak') put(g.id, g.x, y, g.z, icon, g.soakP, 'small', 0, '#2fb3ae');
       else if (g.asleep) put(g.id, g.x, y, g.z, 'zzz', S.pools[g.pool].wakeP, '', 0, '#7f8cf0', WORD.zzz);
       else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
         put(
@@ -935,25 +1018,29 @@ export function createUI() {
         const dx = o2.x - p.x,
           dz = o2.z - p.z,
           dd = Math.hypot(dx, dz),
-          toss =
-            !marks &&
-            !(p.xLock > 0) &&
-            p.item &&
-            !p.target &&
-            !o2.item &&
-            !o2.work &&
-            !o2.dip &&
-            dd > 1.5 &&
-            dd < 9 &&
-            (dx * Math.sin(p.heading) + dz * Math.cos(p.heading)) / dd > 0.8;
+          aim = p.aim,
+          toss = !marks && !(p.xLock > 0) && aim && (aim.kind ? aim.kind !== 'table' : dd > 1.5),
+          f = S.flit,
+          A = api.L.photo.arch,
+          dash =
+            f && Math.hypot(f.x - p.x, f.z - p.z) < 3.4
+              ? 'Dash to it!'
+              : S.photo.t !== null &&
+                  !marks &&
+                  !(Math.abs(p.x - A.x) < 2.3 && p.z > A.z - 0.5 && p.z < A.z + 2.3) &&
+                  Math.hypot(p.x - A.x, p.z - A.z) < 9
+                ? 'Get in the picture!'
+                : '';
         t =
           line('a', p.target) +
           (p.xtarget?.act === 'pet' && !(marks && asks !== 'pet')
             ? line('x', p.xtarget, p.target ? 'sm' : '')
             : toss
-              ? line('x', { label: 'Toss' }, 'sm')
+              ? line('x', { label: aim.label }, 'sm')
               : '') +
-          (p.ytarget && !(marks && asks !== 'hipaw') ? line('y', { label: p.ytarget }, 'sm') : '');
+          (p.ytarget && !(marks && asks !== 'hipaw') ? line('y', { label: p.ytarget }, 'sm') : '') +
+          (dash ? line('b', { label: dash }, 'sm') : '');
+        if (p.raise > 0) t = `<div class="busy">${ic('paw')} Paw up!</div>`;
       }
       if (api.demoing) {
         const busy = p.work && !api.demoing.fast,
@@ -1029,6 +1116,7 @@ export function createUI() {
     lay.append(e);
     floats.push({ el: e, x, y, z, t: 0, life });
   };
+  api.tick = (x, y, z) => api.float(x, y, z, ic('check'), '', 0.75, 'tk'); // done, and done right
   api.pace = diff => {
     const e = $('.pace');
     e.className = 'pace ' + (diff >= 0 ? 'up' : 'dn');

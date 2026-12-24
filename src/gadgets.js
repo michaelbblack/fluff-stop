@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { LEVEL, SCENT, has } from './level.js';
 import { Builder, CELL, M, TAU, rbox, ball, lathe, tube, blob, getKit } from './props-kit.js';
-import { log } from './props-items.js';
+import { itemGeometry, log } from './props-items.js';
+import { POTS, kettleGeo, lidGeo } from './kettle.js';
 const WOOD = ['#8a5230', '#c98a55'],
-  IRON = ['#4b3f4e', '#6d6072'],
-  BRASS = ['#c98a2e', '#ffd982'];
+  IRON = ['#4b3f4e', '#6d6072'];
 const ease = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt));
 
 export function kettleStand(b, m) {
@@ -59,118 +59,6 @@ export function kettleStand(b, m) {
   });
 }
 const CREAMY = ['#ffe9c9', '#fff8ea'];
-function kettleGeo(c) {
-  // round enamel kettle, spout to the right
-  const b = new Builder();
-  b.add(
-    lathe(
-      [
-        [0, 0],
-        [0.2, 0],
-        [0.27, 0.05],
-        [0.295, 0.14],
-        [0.26, 0.24],
-        [0.17, 0.3],
-        [0.12, 0.31],
-        [0, 0.31],
-      ],
-      36,
-      3,
-    ),
-    c,
-    { rough: 0.28, vary: 0.01 },
-  );
-  b.add(
-    lathe(
-      [
-        [0.205, 0.262],
-        [0.222, 0.27],
-        [0.2, 0.29],
-        [0.19, 0.28],
-      ],
-      32,
-      2,
-    ),
-    '#fff4dc',
-    { rough: 0.4 },
-  );
-  b.add(
-    tube(
-      [
-        [0.22, 0.12, 0],
-        [0.34, 0.16, 0],
-        [0.38, 0.26, 0],
-        [0.45, 0.31, 0],
-      ],
-      0.05,
-      14,
-      10,
-      false,
-      0.6,
-    ),
-    c,
-    { rough: 0.28 },
-  );
-  b.add(
-    tube(
-      [
-        [-0.2, 0.26, 0],
-        [-0.18, 0.42, 0],
-        [0, 0.5, 0],
-        [0.18, 0.42, 0],
-        [0.2, 0.26, 0],
-      ],
-      0.022,
-      20,
-      8,
-    ),
-    IRON,
-    { rough: 0.5 },
-  );
-  b.add(
-    tube(
-      [
-        [-0.09, 0.487, 0],
-        [0, 0.503, 0],
-        [0.09, 0.487, 0],
-      ],
-      0.036,
-      8,
-      8,
-    ),
-    WOOD,
-    { cell: CELL.wood },
-  );
-  for (const [x, y, k] of [
-    [-0.13, 0.15, 0],
-    [0, 0.11, 1],
-    [0.12, 0.16, 0],
-  ])
-    b.add(ball(0.034, 10, 8), k ? '#ffd23f' : '#fff4dc', {
-      m: M(x, y, 0.262 - Math.abs(x) * 0.22, 0, 0, 0, [1, 1, 0.35]),
-    });
-  return b.build();
-}
-const lidGeo = c => {
-  const b = new Builder();
-  b.add(
-    lathe(
-      [
-        [0, 0.0],
-        [0.16, 0],
-        [0.165, 0.02],
-        [0.1, 0.06],
-        [0, 0.07],
-      ],
-      28,
-      2,
-    ),
-    c,
-    { rough: 0.28 },
-  );
-  b.add(ball(0.035, 12, 8), BRASS, { m: M(0, 0.09, 0), rough: 0.3 });
-  return b.build();
-};
 export function dryerPad(b, m, i) {
   // a warm grille to sit on, with two swan-necked blowers behind it
   const c = [
@@ -435,16 +323,15 @@ export function createGadgets(root, quality) {
         });
       return f.build();
     })();
+    const pots = POTS.map(c => ({ body: kettleGeo(c), lid: lidGeo(c) }));
     LEVEL.mortars.forEach((q, i) => {
-      const c = [
-          ['#3f8f9a', '#7fd0d2'],
-          ['#d86a7e', '#ff9fae'],
-        ][i % 2],
-        g = new THREE.Group();
+      const g = new THREE.Group();
+      for (const type in SCENT) itemGeometry({ kind: 'fizz', type, pot: i }); // ready before anybody lifts one
+      itemGeometry({ kind: 'pot', type: 'pot', pot: i });
       g.position.set(q.x, 0.475, q.z);
       root.add(g);
-      mk(kettleGeo(c), true, g);
-      const lid = mk(lidGeo(c), true, g),
+      const pot = mk(pots[i % 2].body, true, g),
+        lid = mk(pots[i % 2].lid, true, g),
         foam = mk(foamG, false);
       foam.position.set(q.x, 0.44, q.z);
       lid.position.y = 0.305;
@@ -455,6 +342,12 @@ export function createGadgets(root, quality) {
         const s = S?.mortars?.[i];
         if (!s) return;
         t += dt;
+        g.visible = !s.gone;
+        if (s.pot !== null && s.pot !== pot.is) {
+          pot.is = s.pot;
+          pot.geometry = pots[s.pot % 2].body;
+          lid.geometry = pots[s.pot % 2].lid;
+        }
         h = ease(h, s.item ? (s.done ? 1 : 0.35 + 0.4 * s.p) : 0, 6, dt);
         f = ease(f, s.foam ? 0.35 + 0.65 * s.foam : 0, s.foam ? 9 : 7, dt);
         const w = h > 0.9 ? 1 : h * 0.5;

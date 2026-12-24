@@ -1,13 +1,13 @@
 // One frame: rules, sound, camera, drawing.
 import * as THREE from 'three';
 import { setFurDetail } from '../chars.js';
-import { LEVEL as L, LEVELS, ORDER } from '../level.js';
+import { LEVEL as L, ORDER } from '../level.js';
 import { save } from '../saves.js';
-import { DT, bustle, step } from '../sim.js';
+import { DT, bustle, neglect, step } from '../sim.js';
 import { createSmooth } from '../smooth.js';
 import { updateCam } from './camera.js';
 import { Q, R, audio, camera, game, hints, inp, quality, settings, ui } from './context.js';
-import { bestKey, newDay, total } from './days.js';
+import { bestKey, isOpen, newDay } from './days.js';
 import { stepDemo } from './demo-screen.js';
 import { people, setRoles } from './draw.js';
 import { auras, handle, hap } from './effects.js';
@@ -127,6 +127,18 @@ function energy(dt) {
   game.busy += (to - game.busy) * (1 - Math.exp(-dt / (to > game.busy ? 3 : 7)));
   return game.busy;
 }
+// whoever ran out of day gets a wave and a rain check, one after another
+function rainChecks() {
+  const n = game.day.leftovers.length,
+    k = Math.min(n, Math.floor((game.endTime - 1.1) / 0.32) + 1);
+  for (let i = Math.max(0, game.checked || 0); i < k; i++) {
+    const g = game.day.guests.find(g => g.id === game.day.leftovers[i].id);
+    if (!g) continue;
+    audio.play('voice_' + g.species, { gain: 0.6, pan: g.x / 14 });
+    game.fx.burst('hearts', g.x, 1.2, g.z, { count: 3 });
+  }
+  game.checked = Math.max(0, k);
+}
 export function update(dt, devs) {
   if (game.moving) return;
   game.time += dt;
@@ -173,22 +185,28 @@ export function update(dt, devs) {
     }
     if (game.day.over) {
       game.mode = 'outro';
+      ui.closing(true);
       game.endTime = 0;
+      game.checked = 0;
       ui.banner(
         ['night', 'neon'].includes(L.theme) ? 'The moon is setting' : 'The lanterns are lit',
-        ['night', 'neon'].includes(L.theme) ? 'Time to close up and sleep' : 'Time to close up for the evening',
+        game.day.leftovers.length
+          ? 'Rain checks for everyone still here'
+          : ['night', 'neon'].includes(L.theme)
+            ? 'Time to close up and sleep'
+            : 'Time to close up for the evening',
       );
-      const was = total();
+      const shut = ORDER.filter(id => !isOpen(id));
       if (game.day.score > game.prevBest) {
         game.isBest = true;
         save(bestKey(), { score: game.day.score, splits: game.splits, roles: setRoles() });
-        const now = total();
-        game.opened = ORDER.filter(id => LEVELS[id].need > was && LEVELS[id].need <= now);
+        game.opened = shut.filter(id => isOpen(id));
       }
     }
   } else if (game.mode === 'outro') {
     game.endTime += dt;
-    if (game.endTime > 3.4) go('results');
+    rainChecks();
+    if (game.endTime > (game.day.leftovers.length ? 4.6 : 3.4)) go('results');
   } else if (game.mode === 'choose') {
     for (const p of game.day.players) if (p.cheer > 0) p.cheer -= dt;
   }
@@ -208,6 +226,7 @@ export function update(dt, devs) {
   game.env.setTime(sky);
   audio.setTime(sky);
   audio.setIntensity(energy(dt));
+  audio.setTrouble(game.mode === 'play' && !game.prac ? neglect(game.day) : 0);
   lastMinute();
   syncViews(dt, game.mode === 'play' || game.mode === 'title' || game.mode === 'demo' ? game.tickDebt / DT : 1);
   game.env.update(dt, game.day, camera);
@@ -220,7 +239,7 @@ export function update(dt, devs) {
     game.props.setHighlight(
       i,
       game.mode === 'play' && game.slots[i] !== 'helper' && !p.work
-        ? p.target || p.xtarget
+        ? p.target || p.xtarget || (p.aim?.kind ? p.aim : null)
         : game.mode === 'demo' && game.demo.d.cue[i] && !p.work
           ? game.demo.d.cue[i] === 'x'
             ? p.xtarget

@@ -51,6 +51,72 @@ export function bustle(S) {
   for (const P of S.pools) if (P.warm < 0.2 && has('stove')) b += 0.4;
   return Math.min(1, Math.max(0, (b - 1) / 8));
 }
+// How far things have slipped, 0..1: only what has gone wrong through waiting, never plain busyness. The music tells of it.
+export function neglect(S) {
+  let n = 0;
+  for (const g of S.guests) {
+    if (g.state === 'wave' || g.state === 'leave') continue;
+    if (g.asleep || g.poof) n += 1;
+    else if (g.state === 'ready' && g.late > RULES.doze * 0.5) n += 0.4;
+    n += g.hearts < 2 ? 0.8 : g.hearts < 3 ? 0.3 : 0;
+  }
+  for (const m of S.mortars) if (m.foam) n += 0.8;
+  if (has('stove')) for (const P of S.pools) if (P.warm <= 0) n += 0.6;
+  for (const p of S.players) if (p.item?.wilt) n += 0.4;
+  for (const t of S.tables) if (t?.wilt) n += 0.4;
+  return Math.min(1, Math.max(0, (n - 0.9) / 3));
+}
+// A golden butterfly drifts through now and then. It keeps just out of a walker's reach: only a dash or a leap gets there.
+const HAUNTS = () => [L.pools[0].door, L.mats[1], L.photo.camera, L.pools[1].door, L.tables[0]];
+function stepFlit(S) {
+  const f = S.flit;
+  if (!f) {
+    if ((S.flitIn -= DT) > 0) return;
+    const at = HAUNTS()[S.flits++ % 5];
+    S.flit = { t: 0, x0: at.x, z0: at.z + 0.7, x: at.x, z: at.z };
+    ev(S, 'flitIn', S.flit);
+    return;
+  }
+  f.t += DT;
+  f.x = snapTo(Math.max(-8.4, Math.min(8.4, f.x0 + 1.5 * Math.sin(f.t * 0.8))));
+  f.z = snapTo(Math.max(-4, Math.min(4.6, f.z0 + 0.6 * Math.sin(f.t * 1.7))));
+  const p = S.players.find(p => (p.dash > 0 || p.leap) && !p.dip && Math.hypot(p.x - f.x, p.z - f.z) < RULES.flitReach);
+  if (p) {
+    const full = S.spirit >= 1;
+    p.stats.flits++;
+    p.cheer = 0.6;
+    if (full) for (const q of S.players) q.buff = Math.max(q.buff, 4.5);
+    ev(S, 'flit', f, { p: p.i, full });
+    inspire(S, 1);
+  }
+  if (p || f.t > RULES.flitStay) {
+    S.flit = null;
+    S.flitIn = RULES.flitEvery;
+  }
+}
+// n guests' worth of team spirit
+function inspire(S, n) {
+  const was = S.spirit;
+  S.spirit = Math.min(1, was + n / RULES.pawEvery + 1e-9);
+  if (S.spirit >= 1 && was < 1) ev(S, 'spirit', L.photo.camera);
+}
+// Where somebody had got to when the day ran out
+const stageOf = g =>
+  g.state === 'arrive'
+    ? 'late'
+    : g.asleep
+      ? 'asleep'
+      : ['in', 'soak', 'ready'].includes(g.state)
+        ? 'bath'
+        : !g.soaked
+          ? 'waiting'
+          : g.wet > 0
+            ? 'wet'
+            : g.poof
+              ? 'poof'
+              : g.wantCrown && !g.crown
+                ? 'crown'
+                : 'photo';
 export function step(S, inputs) {
   if (S.over) return;
   S.tick++;
@@ -154,6 +220,7 @@ export function step(S, inputs) {
       S.arriveIn = gapNow(S);
       S.sinceArrival = 0;
     }
+  if (has('flit')) stepFlit(S);
   if (S.hipawCd > 0) S.hipawCd -= DT;
   if (S.photo.t !== null) {
     const was = Math.ceil(S.photo.t);
@@ -165,6 +232,9 @@ export function step(S, inputs) {
     S.over = true;
     if (S.photo.spots.some(id => guestById(S, id)?.state === 'spot')) snap(S, true);
     S.photo.t = null;
+    S.leftovers = S.guests
+      .filter(g => !['wave', 'leave', 'gone'].includes(g.state))
+      .map(g => ({ id: g.id, name: g.name, species: g.species, variant: g.variant, stage: stageOf(g) }));
     ev(S, 'closing');
   }
 }
@@ -215,6 +285,7 @@ function snap(S, last = false) {
   const bonus = staff.length * RULES.staff;
   total += bonus;
   S.score += total;
+  inspire(S, n);
   for (const i of staff) S.players[i].cheer = 1.2;
   const ph = {
     time: S.time,

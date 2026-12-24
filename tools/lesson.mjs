@@ -187,8 +187,8 @@ if (process.argv[2] === 'edge') {
   await tap(0, 1, 0.5);
   let q = await prac();
   ok(
-    'helper stands in: lesson for one, no High paw part',
-    (await mode()) === 'play' && q.people.join() === '0' && q.dots === 6,
+    'helper stands in: lesson for one, every part',
+    (await mode()) === 'play' && q.people.join() === '0' && q.dots === 7,
   );
   ok(
     'the helper waits for you',
@@ -270,7 +270,7 @@ await shot('learnt');
 await tap(0, 2);
 ok('X practises again', (await mode()) === 'play' && (await p.evaluate(() => __game.prac.stage)) === 0);
 await adv(1);
-for (let k = 0; k < (duo ? 7 : 6); k++) {
+for (let k = 0; k < 7; k++) {
   await tap(0, 9, 0.4);
   if (!k) {
     ok('pause', (await mode()) === 'pause');
