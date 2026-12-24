@@ -88,23 +88,10 @@ const flower = (k, m, petals, size, color, heart) => {
 };
 const leaf = (k, m, l) =>
   k.add(ball(l, 10), ['#3f7a3c', '#7fb858'], m.clone().multiply(M(0, 0, l * 0.8, 0, 0, 0, [0.42, 0.1, 1])), 0.6);
-const bow = (k, y, z, s, a, b) => {
-  for (const d of [1, -1]) {
-    k.add(ball(0.05 * s, 16), [b, a], M(d * 0.052 * s, y, z, 0, 0, d * 0.16, [1.05, 0.78, 0.42]), 0.7);
-    k.add(ball(0.016 * s, 10), b, M(d * 0.03 * s, y, z + 0.016 * s, 0, 0, 0, [1.3, 0.5, 0.6]), 0.7);
-  }
-  k.add(ball(0.021 * s, 12), a, M(0, y, z + 0.012 * s, 0, 0, 0, [0.9, 1.1, 0.9]), 0.7);
-};
-const bell = (k, y, z) => {
-  k.add(ball(0.026, 20), ['#c98a1e', '#ffd766'], M(0, y, z), 0.24);
-  k.add(ring(0.0262, 0.0022, 28), '#b87a18', M(0, y, z), 0.3);
-  k.add(ball(0.006, 8), '#5a3a14', M(0, y - 0.011, z + 0.0225), 0.6);
-};
-
-// 'head': origin on top of the skull between the ears, +Z forward. 'neck': the animal's own coordinates.
+// Origin on top of the skull between the ears, +Z forward. Bee, PJ and Kiko wear nothing: the real ones don't.
 const WEAR = {
   marmalade: {
-    at: 'head', // a wash-day headband, knotted at the side
+    // a wash-day headband, knotted at the side
     make(k) {
       const m = M(0, -0.022, -0.01, -0.06);
       rope(0.246, 0.021, 9, 0.013).forEach((g, i) => k.add(g, i ? '#4f8fd0' : '#fbf6ea', m, 0.9));
@@ -126,7 +113,7 @@ const WEAR = {
     },
   },
   patches: {
-    at: 'head', // straight from the workbench
+    // straight from the workbench
     make(k) {
       const m = M(0.11, 0.034, 0.12, 0.6, 0.45, -0.3, 1.25);
       leaf(k, m.clone().multiply(M(0.01, -0.006, 0, 0, 2.0)), 0.05);
@@ -137,7 +124,7 @@ const WEAR = {
     },
   },
   juniper: {
-    at: 'head', // a midnight beret with one brass star
+    // a midnight beret with one brass star
     make(k) {
       const m = M(-0.02, -0.03, -0.01, 0.1, 0, 0.13);
       k.add(
@@ -171,7 +158,7 @@ const WEAR = {
     },
   },
   sunny: {
-    at: 'head', // straw hat, ribbon, one daisy
+    // straw hat, ribbon, one daisy
     make(k) {
       const m = M(0, -0.012, -0.03, -0.2, 0, 0.05),
         straw = (x, y, z, c) => {
@@ -220,7 +207,7 @@ const WEAR = {
     },
   },
   crumpet: {
-    at: 'head', // the bellhop's cap: this one shows you to your bath
+    // the bellhop's cap: this one shows you to your bath
     make(k) {
       const m = M(0.03, -0.022, 0.0, 0.06, 0, -0.16);
       k.add(
@@ -245,7 +232,7 @@ const WEAR = {
     },
   },
   koda: {
-    at: 'head', // a knitted hat with a bobble
+    // a knitted hat with a bobble
     make(k) {
       const m = M(0, -0.03, -0.01, -0.1),
         knit = (x, y, z, c) => {
@@ -289,7 +276,7 @@ const WEAR = {
     },
   },
   cocoa: {
-    at: 'head', // the folded towel every bather balances on their head
+    // the folded towel every bather balances on their head
     make(k) {
       const m = M(0, -0.008, 0.0, -0.06, 0.22);
       [
@@ -313,7 +300,7 @@ const WEAR = {
     },
   },
   ranger: {
-    at: 'head', // a park ranger's broad hat
+    // a park ranger's broad hat
     make(k) {
       const m = M(0, 0.006, -0.0, -0.16, 0, 0.07, 0.84);
       k.add(
@@ -356,21 +343,6 @@ const WEAR = {
       );
     },
   },
-  bee: {
-    at: 'neck',
-    make(k, n) {
-      k.add(ring(1, 0.075, 48), '#d8434e', M(0, n.y, n.z, 0.16, 0, 0, [n.r, n.r, n.r * n.d]), 0.55);
-      bell(k, n.y - 0.034, n.z + n.r * n.d + 0.014);
-    },
-  },
-  pj: { at: 'neck', make: (k, n) => bow(k, n.y - 0.022, n.z + n.r * n.d + 0.012, 1.05, '#ff6f61', '#c93f44') },
-  kiko: {
-    at: 'neck',
-    make(k, n) {
-      k.add(ring(1, 0.075, 48), '#f0b63e', M(0, n.y, n.z, 0.16, 0, 0, [n.r, n.r, n.r * n.d]), 0.55);
-      bell(k, n.y - 0.034, n.z + n.r * n.d + 0.014);
-    },
-  },
 };
 const LIB = {};
 let mat = null;
@@ -395,17 +367,15 @@ const material = () => {
   mat.customProgramCacheKey = () => 'flair';
   return mat;
 };
-/** neck: where a collar sits on this animal: height, depth, radius, and how deep the neck is for its width. */
-export function createFlair(who, neck) {
+export function createFlair(who) {
   const W = WEAR[who];
   if (!W) return null;
   if (!LIB[who]) {
     const k = new Kit();
-    W.make(k, neck);
+    W.make(k);
     LIB[who] = k.done();
   }
   const mesh = new THREE.Mesh(LIB[who], material());
   mesh.castShadow = mesh.receiveShadow = true;
-  mesh.userData.at = W.at;
   return mesh;
 }

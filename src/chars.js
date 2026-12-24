@@ -29,13 +29,6 @@ export async function initChars({ quality = 2 } = {}) {
     await new Promise(r => setTimeout(r, 0));
   }
 }
-const neckOf = bk => {
-  const y = 0.7,
-    z = -0.012,
-    r = 1 - bk.ray(1, y, z, -1, 0, 0),
-    f = 1 - bk.ray(0, y, 1, 0, 0, -1) - z;
-  return { y, z, r: r + 0.03, d: (f + 0.022) / (r + 0.03) };
-};
 function lib(key) {
   if (LIB[key]) return LIB[key];
   const sp = SPECIES[key],
@@ -76,7 +69,6 @@ function lib(key) {
     hiCoat: hi && buildCoat(hi, 0),
     earHair: sp.tufts ? [1, -1].map(s => buildEarHair(sp, sp.coats[0], s)) : null,
     tailHair: sp.real ? buildTailTip(sp, sp.coats[0]) : null,
-    neck: sp.real && neckOf(bk),
     crown: new THREE.Vector3(0, top - 0.03 + (sp.crownUp || 0), hz),
     crownR: sideR,
   });
@@ -683,9 +675,8 @@ function make(L, coat, apronColor, who) {
     group.add(hands);
   }
 
-  const flair = who && createFlair(who, L.neck);
-  if (flair) (flair.userData.at === 'neck' ? hands : headO).add(flair);
-  if (flair?.userData.at === 'neck') flair.position.set(0, -0.335, -0.37); // back to the animal's own coordinates
+  const flair = who && createFlair(who);
+  if (flair) headO.add(flair);
 
   const seed = (serial++ * 2.399) % 6.28;
   const S = {

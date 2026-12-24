@@ -48,7 +48,7 @@ Four settings: Light, Medium, Full and Showpiece (`quality` 0 to 3 in the code, 
 
 Showpiece draws through `src/render-rich.js`: contact shadows, light beams, dappled light, reflections of the garden in water, ice and wet streets, and a soft background on the choosing screen. It also has longer strand-lit fur, richer eyes, denser grass and more pixels (up to 4K). When a day runs slow it gives up the beams first, then sharpness, then reflections and contact shadows; `tools/shed.mjs` checks that order.
 
-Each staff member's hat, bow or collar is in `src/flair.js` and shows at every setting. `node tools/shot.mjs tools/cast.js out.png --q='q=3&who=bee,cat:0,dog:1'` takes portraits.
+Hats and headwear are in `src/flair.js` and show at every setting; Bee, PJ and Kiko go without. `node tools/shot.mjs tools/cast.js out.png --q='q=3&who=bee,cat:0,dog:1'` takes portraits.
 
 ## The staff
 Everyone is good at something and not so good at something else, on top of whichever apron they wear. The numbers are `TRAITS` and `GIFT` in `src/sim/rules.js`; `src/sim/gifts.js` turns them into speeds.
