@@ -713,4 +713,85 @@ for (const [name, set] of Object.entries(HELPER))
   run(S, N, N, 2);
   ok('the wrong bath says what they want', S.players[0].why === 'Mochi wants yuzu');
 }
+// the golden paw: every guest who filled it left with three hearts
+{
+  const { setLevel } = await import('../src/level.js');
+  setLevel('springs');
+  const fresh = () => {
+    const S = createSim();
+    run(S, N, N, 2);
+    S.next = 99;
+    S.guests.length = 0;
+    return S;
+  };
+  // guests with these hearts pose, and somebody takes the picture
+  let id = 900;
+  const shoot = (S, hearts, before) => {
+    const T = createSim();
+    run(T, N, N, 2);
+    const base = T.guests[0],
+      L = LV.photo;
+    for (const [k, h] of hearts.entries()) {
+      const g = structuredClone(base);
+      Object.assign(g, { id: id++, state: 'spot', hearts: h, soaked: true, wet: 0, glow: 0, leader: -1, spot: k });
+      g.x = L.spots[k].x;
+      g.z = L.spots[k].z;
+      S.photo.spots[k] = g.id;
+      S.guests.push(g);
+    }
+    before?.(S);
+    const seen = [];
+    S.photo.t = 0.05;
+    for (let n = 0; n < 20; n++) {
+      S.events.length = 0;
+      run(S);
+      seen.push(...S.events);
+    }
+    S.events.length = 0;
+    return seen;
+  };
+  const spend = S => {
+    const [a, b] = S.players;
+    Object.assign(a, { x: 0, z: 1.4 });
+    Object.assign(b, { x: 1, z: 1.4 });
+    S.hipawCd = 0;
+    run(S, N, N, 5);
+    S.events.length = 0;
+    run(S, { y: 1 }, N);
+    run(S, N, { y: 1 });
+    return S.events.find(e => e.type === 'hipaw');
+  };
+  let S = fresh();
+  let seen = shoot(S, [3, 3, 3]);
+  ok(
+    'three happy guests make a golden paw',
+    S.spirit >= 1 && S.golden && seen.some(e => e.type === 'spirit' && e.gold),
+  );
+  let e = spend(S);
+  ok(
+    'a golden high paw lasts longer for both',
+    e?.gold && S.golds === 1 && S.players.every(p => p.gold > 14.8 && p.power > 14.8 && p.buff > 14.8),
+  );
+  S = fresh();
+  seen = shoot(S, [3, 2, 3]);
+  ok('one short of a heart: an ordinary paw', S.spirit >= 1 && !S.golden && !seen.some(e => e.gold));
+  e = spend(S);
+  ok(
+    'an ordinary high paw is as it was',
+    e?.full && !e.gold && !S.golds && S.players.every(p => p.gold <= 0 && p.power <= 10 && p.power > 9.8),
+  );
+  shoot(S, [3, 3, 3]);
+  ok('and the next one can be golden', S.golden);
+  S = fresh();
+  shoot(S, [3, 2, 3], q => q.guests.forEach(g => (g.hearts = 3)));
+  ok('a heart won back in time counts', S.golden);
+  S = fresh();
+  S.spirit = 2 / 3;
+  shoot(S, [2, 2, 3]);
+  ok('the happiest fill the paw first', S.golden);
+  S = fresh();
+  S.spirit = 1 / 3;
+  shoot(S, [2, 2, 3]);
+  ok('but not enough of them is ordinary', S.spirit >= 1 && !S.golden);
+}
 process.exit(f ? 1 : 0);

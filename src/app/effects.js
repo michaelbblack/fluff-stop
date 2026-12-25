@@ -21,6 +21,10 @@ const pawText = () => {
     : 'You both work faster, sleepers wake and every guest wins a heart.';
   return `Press ${ui.key(d, 'y', inp)} and meet your partner. ${what}`;
 };
+const goldText = () => {
+  const d = game.slots.find(s => s && s !== 'helper') || 'k1';
+  return `Those guests all left with every heart. Press ${ui.key(d, 'y', inp)} and meet your partner: this one lasts longer.`;
+};
 function explain(k, text) {
   if (game.mode !== 'play' || game.prac || game.told[k]) return;
   game.told[k] = true;
@@ -81,6 +85,7 @@ function showGift(e, y) {
   ui.float(p.x, 0, p.z + 0.6, w, sub(e), 1.7, 'gift', 1);
   if (e.trait !== 'kiko' && e.trait !== 'sunny') audio.play('star', { gain: 0.3 });
 }
+const GOLD = '#ffd23e';
 export function auras(dt) {
   // and while a gift is working, you can see it work
   game.day.players.forEach((p, i) => {
@@ -89,7 +94,8 @@ export function auras(dt) {
     const c = TINT[p.trait],
       y = groundY(p.x, p.z),
       n = (game.day.tick / 10) | 0;
-    if (p.buff > 0 && p.speed > 0.5) game.fx.burst('trail', p.x, y, p.z, { color: c || '#ffd45e' });
+    if (p.gold > 0) game.fx.burst('trail', p.x, y, p.z, { color: GOLD });
+    else if (p.buff > 0 && p.speed > 0.5) game.fx.burst('trail', p.x, y, p.z, { color: c || '#ffd45e' });
     if (p.trait === 'bee' && p.work && !['pet', 'wake'].includes(p.work.kind))
       game.fx.burst('trail', p.work.x, y + 0.5, p.work.z, { color: c });
     if (p.trait === 'juniper' && n % 9 < 1)
@@ -240,8 +246,13 @@ export function handle(e) {
       break;
     case 'spirit':
       if (game.mode !== 'play' || game.prac) break;
-      play('spirit');
-      if (!game.told.paw) {
+      play('spirit', e.gold ? { pitch: 1.12 } : undefined);
+      if (game.day.over) break; // the last photo of the day: too late to spend it, and nobody would see the words
+      if (e.gold && !game.told.gold && load('told.gold', 0) < 2) {
+        save('told.gold', load('told.gold', 0) + 1);
+        game.told.gold = game.told.paw = true;
+        ui.callout('paw', 'Golden paw!', goldText(), 7);
+      } else if (!game.told.paw) {
         game.told.paw = true;
         ui.callout('paw', 'High paw ready!', pawText(), 7);
       }
@@ -347,8 +358,15 @@ export function handle(e) {
       play('hipaw');
       game.fx.burst('confetti', e.x, 1.4, e.z);
       game.fx.burst('sparkle', e.x, 1.4, e.z);
-      ui.float(e.x, 1.9, e.z, 'High paw!', e.full ? (L.game ? 'Quick paws!' : 'Everybody perks up!') : '');
-      if (e.full) game.fx.burst('wave', e.x, 0.2, e.z, { r: 7, color: '#ffb35c', life: 1.4 });
+      ui.float(
+        e.x,
+        1.9,
+        e.z,
+        e.gold ? 'Golden paw!' : 'High paw!',
+        e.full ? (L.game ? 'Quick paws!' : 'Everybody perks up!') : '',
+      );
+      if (e.full) game.fx.burst('wave', e.x, 0.2, e.z, { r: 7, color: e.gold ? GOLD : '#ffb35c', life: 1.4 });
+      if (e.gold) audio.play('star', { gain: 0.4 });
       hap(0, 0.3, 0.5, 160);
       hap(1, 0.3, 0.5, 160);
       break;

@@ -517,7 +517,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         btn: 'y',
         target: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 },
         title: 'High paw!',
-        text: `Every few happy guests fill the paw beside your score. ${C.duo ? 'Then one of you presses {y}, and the other walks over and presses it too.' : 'Then walk up to your helper and press {y}.'} You both work faster, sleepers wake and every guest wins a heart.`,
+        text: `Every few happy guests fill the paw beside your score. ${C.duo ? 'Then one of you presses {y}, and the other walks over and presses it too.' : 'Then walk up to your helper and press {y}.'} You both work faster, sleepers wake and every guest wins a heart. If those guests all left with every heart, the paw is golden and lasts longer.`,
       };
     },
     pet() {

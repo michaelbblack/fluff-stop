@@ -99,6 +99,7 @@ export function newDay(demo) {
     dayLength: Q.has('day') ? +Q.get('day') : L.dayLength,
   });
   game.day.players.forEach(remember);
+  game.keepup = null;
   game.tickDebt = 0;
   game.pics = [];
   game.splits = [];

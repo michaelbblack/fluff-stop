@@ -26,6 +26,7 @@ export const RULES = {
   staff: 25,
   pawEvery: 3, // guests sent home happy for one full high paw
   power: 10, // seconds a full high paw lasts
+  golden: 15, // and a golden one: nobody who filled the paw left short of a heart
   powerWork: 0.4,
   raise: 8, // how long a raised paw waits for the other one
   flitFirst: 24,

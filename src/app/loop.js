@@ -1,6 +1,7 @@
 // One frame: rules, sound, camera, drawing.
 import * as THREE from 'three';
 import { setFurDetail } from '../chars.js';
+import { createKeepup } from '../keepup.js';
 import { LEVEL as L, ORDER } from '../level.js';
 import { save } from '../saves.js';
 import { DT, bustle, neglect, step } from '../sim.js';
@@ -32,6 +33,9 @@ export function tick() {
     game.day,
     [0, 1].map(i => (game.bots[i] ? game.bots[i](game.day) : latch[i])),
   );
+  const alone = [0, 1].filter(i => !game.bots[i]);
+  if (alone.length === 1 && !game.prac && game.mode === 'play') (game.keepup ||= createKeepup())(game.day, alone[0]);
+  else game.keepup = null;
   if (game.prac) game.prac.after(game.day.events);
 }
 const tipMode = () => (settings.tips === 'on' ? 'auto' : settings.tips === 'off' ? 'none' : L.hints);

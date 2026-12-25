@@ -2110,6 +2110,27 @@ kbd {
 .pawm b:empty {
   display: none;
 }
+/* everybody left with every heart: a star as well as the colour, so it can be told apart without seeing gold */
+.pawm .gs {
+  display: none;
+  position: absolute;
+  top: -0.35em;
+  right: -0.35em;
+  width: 1.45em;
+  height: 1.45em;
+}
+.pawm.golden .gs {
+  display: block;
+}
+.pawm.golden circle.f {
+  stroke: #e0a000;
+}
+.pawm.golden .pr span {
+  opacity: 1;
+}
+.pawm.golden .pr span g {
+  fill: #ffd23e;
+}
 .pawm.full .pr {
   animation: pawup 1.1s ease-in-out infinite;
 }

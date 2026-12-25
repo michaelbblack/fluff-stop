@@ -1,6 +1,7 @@
 // A sensible (not superhuman) pair of helpers. Used for automated testing, star tuning and the title-screen demo.
 import { gameHere } from './games/index.js';
 import { LEVEL as L, has as rule } from './level.js';
+import { KEEPUP } from './keepup.js';
 import {
   around,
   cap,
@@ -19,6 +20,7 @@ export const HELPER = {
   easy: { think: 1.2, grace: 10, walk: 0.84 },
   steady: { think: 0.5, grace: 5, walk: 0.93 },
   keen: {},
+  instep: { think: 1.2, grace: 10, walk: 0.84, keepup: true },
 };
 const YOURS = {
   wake: 1,
@@ -35,7 +37,8 @@ const YOURS = {
 export function createBot(i, o = {}) {
   return gameHere()?.createBot(i, o) ?? spaBot(i, o);
 }
-function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
+function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false }) {
+  const mix = ([a, b], S) => a + (b - a) * (S.pace || 0);
   const since = new Map(); // when each job was first there to be done
   let goal = null,
     wait = 0,
@@ -57,7 +60,8 @@ function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
     wx = 0,
     wz = 0,
     last = null,
-    away = null;
+    away = null,
+    busy = 0;
   // patience: a job that gets nowhere for a while is put aside, so nothing can hold the helper up for long
   const banned = new Map(),
     keyOf = j => `${j.acts?.[0]}|${j.x.toFixed(0)}|${j.z.toFixed(0)}`,
@@ -97,6 +101,21 @@ function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
       Math.abs(((Math.atan2(dx, dz) - p.heading + Math.PI * 9) % (Math.PI * 2)) - Math.PI) < 0.3
     )
       out.b = true;
+    return false;
+  };
+  /** Somebody is in the way: step around them. */
+  const blocked = (S, p) => {
+    if (Math.hypot(p.x - lx, p.z - lz) > 0.35) {
+      lx = p.x;
+      lz = p.z;
+      still = 0;
+    } else if (Math.hypot(out.mx, out.mz) > 0.5 && !S.tram?.shut && (still += DT) > 1) {
+      still = 0;
+      dodge = 0.35;
+      side = -side;
+      path = null;
+      return true;
+    }
     return false;
   };
   // each job: {x,z, btn, act(s) expected, r}
@@ -418,10 +437,12 @@ function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
       stale = 3;
       path = null;
     }
-    if (o.raise > 0 && S.spirit >= 1 && !p.dip) {
+    if (busy > 0) busy -= DT;
+    if (o.raise > 0 && S.spirit >= 1 && !p.dip && dodge <= 0 && !(busy > 0)) {
       // a raised paw is never left hanging: drop everything and go
       goal = null;
       if (go(p, o.x, o.z, 1.3)) out.y = S.tick % 8 === 0;
+      else if (blocked(S, p)) busy = 4; // no way through: do a job first, and that often clears it
       return out;
     }
     if (p.work) {
@@ -487,6 +508,7 @@ function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
       const t = goal.btn === 'x' ? p.xtarget : p.target;
       if (goal.btn && t && (!goal.acts || goal.acts.includes(t.act) || (t.act === 'wake' && goal.acts[0] === 'pool'))) {
         out[goal.btn] = true;
+        const think = keepup ? mix(KEEPUP.think, S) : think0;
         press = slack + Math.round(think * 60 * (0.6 + ((S.tick * 37) % 100) / 125));
         goal = null;
       } else {
@@ -494,21 +516,13 @@ function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
         goal = null;
       }
     }
-    if (Math.hypot(p.x - lx, p.z - lz) > 0.35) {
-      lx = p.x;
-      lz = p.z;
-      still = 0;
-    } else if (Math.hypot(out.mx, out.mz) > 0.5 && !S.tram?.shut && (still += DT) > 1) {
-      still = 0;
-      dodge = 0.35;
-      side = -side;
-      path = null;
-    } // somebody is in the way: step around them
+    blocked(S, p);
     return out;
   };
-  if (walk < 1) {
+  if (keepup || walk0 < 1) {
     const step = S => {
-      const o = act(S);
+      const o = act(S),
+        walk = keepup ? mix(KEEPUP.walk, S) : walk0;
       if (o.mx || o.mz) {
         o.mx *= walk;
         o.mz *= walk;

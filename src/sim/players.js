@@ -22,7 +22,8 @@ export function stepPlayer(S, p, I) {
   p.prev = bits;
   const o = S.players[1 - p.i],
     run = p.role === 'runner';
-  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop', 'raise', 'power']) if (p[k] > 0) p[k] -= DT;
+  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop', 'raise', 'power', 'gold'])
+    if (p[k] > 0) p[k] -= DT;
   if (p.dip) {
     stepDip(S, p);
     return;
@@ -218,12 +219,13 @@ export function stepPlayer(S, p, I) {
       const full = S.spirit >= 1;
       if (beside && (full ? o.call > 0 || o.raise > 0 : o.call > 0 && S.hipawCd <= 0)) {
         S.hipawCd = 4;
+        const gold = full && S.golden;
         if (full) powerUp(S);
         p.raise = o.raise = 0;
         p.cheer = o.cheer = 0.7;
         p.heading = Math.atan2(o.x - p.x, o.z - p.z);
         o.heading = p.heading + Math.PI;
-        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { full });
+        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { full, gold });
       } else {
         if (full) p.raise = RULES.raise; // paw up: it waits for the other one
         const c = S.guests
@@ -250,11 +252,15 @@ export function stepPlayer(S, p, I) {
 }
 // A full high paw picks everybody up: both of you quicker, every guest a heart happier, every sleeper awake.
 function powerUp(S) {
+  const secs = S.golden ? RULES.golden : RULES.power;
+  if (S.golden) S.golds++;
+  for (const p of S.players) if (S.golden) p.gold = secs;
+  S.golden = S.plain = false;
   S.spirit = 0;
   S.hipaws++;
   for (const p of S.players) {
-    p.power = RULES.power;
-    p.buff = Math.max(p.buff, RULES.power);
+    p.power = Math.max(p.power, secs);
+    p.buff = Math.max(p.buff, secs);
   }
   for (const g of S.guests) {
     if (g.state === 'wave' || g.state === 'leave') continue;

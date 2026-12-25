@@ -47,6 +47,7 @@ export function createSim({
       call: 0,
       raise: 0,
       power: 0,
+      gold: 0, // seconds left of a golden high paw
       aim: null,
       buff: 0,
       pet: 0,
@@ -85,6 +86,9 @@ export function createSim({
     hipaws: 0,
     hipawCd: 0,
     spirit: 0, // fills as guests go home happy; a full one makes the next high paw count
+    plain: false, // somebody who filled this paw left short of a heart
+    golden: false, // the full paw is a golden one
+    golds: 0,
     flit: null, // the golden butterfly, when it is about
     flitIn: RULES.flitFirst,
     flits: 0,

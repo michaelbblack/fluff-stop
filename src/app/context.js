@@ -79,6 +79,7 @@ export const game = {
   mode: 'load',
   day: null,
   bots: [null, null],
+  keepup: null, // watches the one person playing, for a helper that keeps in step
   slots: [null, null],
   picks: load('staff', [
     { look: 0, role: 'herbalist' },

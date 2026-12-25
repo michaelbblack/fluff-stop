@@ -81,7 +81,7 @@ Everyone is good at something and not so good at something else, on top of which
 ## Working
 ### Reasons to toss, dash, pet and high paw
 
-- **High paw:** every guest photographed fills a third of the paw beside the score. When it is full, Y raises a paw for 8 seconds and the partner meets it: ten seconds of faster work and feet for both, sleepers wake and every guest wins a heart. An early one is only for fun.
+- **High paw:** every guest photographed fills a third of the paw beside the score. When it is full, Y raises a paw for 8 seconds and the partner meets it: ten seconds of faster work and feet for both, sleepers wake and every guest wins a heart. An early one is only for fun. If every guest who filled the paw left with all three hearts it is **golden** and lasts 15 seconds (`RULES.golden`); a heart petted back before the photo counts. An ordinary paw is never remarked on, and star goals do not depend on it. Gardens only, not days off.
 - **Toss:** X aims at where the item belongs (line, stove, pool, mortar, workbench) or at the partner, and the prompt names it.
 - **Dash:** golden butterflies (Maple Hollow, Tramline Square) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
 - **Pet:** every third guest in Sunset Rooftop and Neon Lane is shy and comes along only after a hello.
@@ -133,7 +133,9 @@ Best scores live in the browser. **Move scores** on the title screen (`src/saves
 A does every job: pick up, put down, grind, dry, wake, brush, mop, invite. X is only petting and tossing, and if X is pressed where only a job makes sense, it does the job (`ASIDE` and `missed` in `src/sim/actions.js`).
 
 ## Helper
-`HELPER` in `src/bot.js`: easy (default), steady, keen. `think` is hesitation after each action, `grace` how long mishaps and finished jobs are left for the player, `walk` the walking speed. Set in the pause menu. `LEVEL=keen node tools/helper.mjs` tests one.
+`HELPER` in `src/bot.js`: easy (default), instep, steady, keen. `think` is hesitation after each action, `grace` how long mishaps and finished jobs are left for the player, `walk` the walking speed. Set in the pause menu. `LEVEL=keen node tools/helper.mjs` tests one.
+
+**In step** starts as easy-going and picks up its pace with the person, up to `KEEPUP.think[1]` and `KEEPUP.walk[1]`. `src/keepup.js` credits useful things that person finishes, never the score, and leaves the pace in `S.pace` (0 to 1). It is never slower than easy-going, `grace` never shrinks, and on a day off it plays exactly as easy-going. `tools/keepup.mjs` tests it.
 
 ## Gifts
 Strengths are in `GIFT` (`src/sim/rules.js`). `gave()` announces and counts each use; `showGift` and `auras` in `src/app/effects.js` draw it.

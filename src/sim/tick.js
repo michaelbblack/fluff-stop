@@ -98,7 +98,9 @@ function stepFlit(S) {
 function inspire(S, n) {
   const was = S.spirit;
   S.spirit = Math.min(1, was + n / RULES.pawEvery + 1e-9);
-  if (S.spirit >= 1 && was < 1) ev(S, 'spirit', L.photo.camera);
+  if (S.spirit < 1 || was >= 1) return;
+  S.golden = !S.plain;
+  ev(S, 'spirit', L.photo.camera, { gold: S.golden });
 }
 // Where somebody had got to when the day ran out
 const stageOf = g =>
@@ -285,6 +287,9 @@ function snap(S, last = false) {
   const bonus = staff.length * RULES.staff;
   total += bonus;
   S.score += total;
+  // only the guests it still takes to fill the paw count, and the happiest count first
+  const room = Math.round((1 - S.spirit) * RULES.pawEvery);
+  if (gs.filter(g => g.hearts >= 3).length < Math.min(room, n)) S.plain = true;
   inspire(S, n);
   for (const i of staff) S.players[i].cheer = 1.2;
   const ph = {

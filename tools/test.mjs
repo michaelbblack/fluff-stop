@@ -10,6 +10,7 @@ const jobs = [
   'rules',
   'shed',
   'playtest',
+  'keepup',
   'demo-check',
   'practice 20 7',
   'practice 20 40',

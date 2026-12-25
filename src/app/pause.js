@@ -1,5 +1,6 @@
 // The pause menu.
 import { HELPER, createBot } from '../bot.js';
+import { LEVEL as L } from '../level.js';
 import { save } from '../saves.js';
 import { audio, game, inp, settings, ui } from './context.js';
 import { openDemo } from './demo-screen.js';
@@ -9,7 +10,7 @@ import { smoother } from './loop.js';
 import { isDead, seat } from './menus.js';
 import { clearViews } from './views.js';
 export const helperBot = i => createBot(i, HELPER[settings.helper] || HELPER.easy),
-  HL = { easy: 'Easy-going', steady: 'Steady', keen: 'Keen' };
+  HL = { easy: 'Easy-going', instep: 'In step', steady: 'Steady', keen: 'Keen' };
 export function openPause(why, dev) {
   game.menu = { sel: 0, why, dev };
   game.mode = 'pause';
@@ -29,7 +30,7 @@ export function closePause() {
 export function pauseAct(d, dir) {
   if (game.menu.items[game.menu.sel][0] === 'Helper') {
     const K = Object.keys(HL);
-    settings.helper = K[(K.indexOf(settings.helper) + (dir || 1) + 3) % 3];
+    settings.helper = K[(K.indexOf(settings.helper) + (dir || 1) + K.length) % K.length];
     save('settings', settings);
     [0, 1].forEach(i => {
       if (game.slots[i] === 'helper') game.bots[i] = helperBot(i);
@@ -37,9 +38,13 @@ export function pauseAct(d, dir) {
     game.menu.qnote =
       settings.helper === 'easy'
         ? 'Takes its time, and leaves mishaps for you to notice first.'
-        : settings.helper === 'steady'
-          ? 'Keeps up, with the odd pause for thought.'
-          : 'Never stops, and tidies up after you.';
+        : settings.helper === 'instep'
+          ? L.game
+            ? 'Easy-going on a day off.'
+            : 'Starts easy-going and picks up the pace with you.'
+          : settings.helper === 'steady'
+            ? 'Keeps up, with the odd pause for thought.'
+            : 'Never stops, and tidies up after you.';
     return drawPause();
   }
   if (game.menu.items[game.menu.sel][0] === 'Working') {

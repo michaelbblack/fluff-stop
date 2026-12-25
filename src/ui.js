@@ -410,7 +410,7 @@ export function createUI() {
             return `<div class="r"><b>${g.name}</b><div class="bar">${seg(g.arrive, g.soak, '#dcc7a4')}${seg(g.soak, g.ready, g.scent ? SCENT[g.scent].color : '#4fc9c4')}${seg(g.ready, g.out, 'repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)')}${seg(g.out, g.dry1, '#8fb8e8')}${seg(g.dry1, g.photo, '#ff9fc0')}</div><span style="text-align:right">${g.pts}</span></div>`;
           })
           .join('')}
-        <div style="display:flex;gap:2.5em;margin-top:.8em;border-top:.14em dashed var(--line);padding-top:.6em">${S.players.map((p, i) => `<span><span class="dot" style="background:${PC[i]}"></span><b>${p.trait ? TRAITS[p.trait].name + ', ' : ''}${ROLES[p.role].name}</b>: ${p.stats.fizz} fizz, ${p.stats.crowns} crowns, ${p.stats.dried} dried, ${p.stats.pets} pets, ${p.stats.tosses} tosses</span>`).join('')}<span>High paws: ${S.hipaws}</span></div></div>`;
+        <div style="display:flex;gap:2.5em;margin-top:.8em;border-top:.14em dashed var(--line);padding-top:.6em">${S.players.map((p, i) => `<span><span class="dot" style="background:${PC[i]}"></span><b>${p.trait ? TRAITS[p.trait].name + ', ' : ''}${ROLES[p.role].name}</b>: ${p.stats.fizz} fizz, ${p.stats.crowns} crowns, ${p.stats.dried} dried, ${p.stats.pets} pets, ${p.stats.tosses} tosses</span>`).join('')}<span>High paws: ${S.hipaws}${S.golds ? `, golden: ${S.golds}` : ''}</span></div></div>`;
       set(
         `<div class="scrim" style="background:rgba(50,30,80,.3)"></div><div class="res"><div class="hd"><h1>${S.score >= LV.lantern ? 'A legendary day' : S.score >= LV.stars[2] ? 'What a lovely day' : 'Lanterns lit, day done'}</h1><div class="stars">${LV.stars.map((s, i) => `<span class="i pop ${S.score >= s ? '' : 'off'}" style="animation-delay:${0.5 + i * 0.28}s">${ICON.star}</span>`).join('')}${S.score >= LV.lantern ? `<span class="i pop" style="animation-delay:1.8s">${ICON.lantern}</span>` : ''}</div></div><div class="mid">${main}</div>
       <div class="foot2 paper fade" style="animation-delay:${d.tab || d.seen ? 0 : 2.8}s"><span>${key(d.dev, 'a', inp)} Same day again</span><span>${key(d.dev, 'x', inp)} ${d.tab ? 'Photos' : 'Review the day'}</span><span>${key(d.dev, 'y', inp)} ${d.garden ? 'Gardens' : 'Change the plan'}</span><span>${key(d.dev, 'b', inp)} Title</span></div></div>`,
@@ -443,7 +443,7 @@ export function createUI() {
   });
   /* ---- HUD ---- */
   hud.innerHTML = `<div class="clock"><svg viewBox="0 0 200 100"><path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9"/><path id="arc" d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#ffb45c" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><g id="sun"><circle r="15" fill="#ffd95e" stroke="#e8923e" stroke-width="3"/><g id="lan" opacity="0"><rect x="-9" y="-11" width="18" height="22" rx="7" fill="#ff9a4d" stroke="#8a5232" stroke-width="2.5"/></g></g><text id="tm" x="100" y="86" text-anchor="middle" font-size="31" font-family="Mochiy Pop One" fill="#4a2c22" stroke="#fff8ec" stroke-width="7" paint-order="stroke" stroke-linejoin="round"></text></svg></div>
-   <div class="score paper"><div class="n disp">0</div><div class="sbar"></div><div class="pace"></div></div><div class="orders"></div><div class="polas"></div><div class="ask"></div><div class="pawm"><div class="pr"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="f" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 200"/></svg><span></span></div><b></b></div><div id="lay"></div>`;
+   <div class="score paper"><div class="n disp">0</div><div class="sbar"></div><div class="pace"></div></div><div class="orders"></div><div class="polas"></div><div class="ask"></div><div class="pawm"><div class="pr"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="f" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 200"/></svg><span></span><i class="gs">${ICON.star}</i></div><b></b></div><div id="lay"></div>`;
   const $ = q => hud.querySelector(q),
     lay = $('#lay'),
     orders = $('.orders'),
@@ -833,14 +833,16 @@ export function createUI() {
     {
       const q = Math.round(S.spirit * 100),
         d = devs.find(v => v && v !== 'helper') || 'k1',
-        k = q + '|' + (S.power ? 1 : 0) + d;
+        gold = q >= 100 ? S.golden : S.players[0].gold > 0, // ready to spend, or being enjoyed
+        k = q + '|' + (gold ? 1 : 0) + d;
       if (api._pw !== k) {
         api._pw = k;
         const e = $('.pawm');
         e.classList.toggle('full', q >= 100);
+        e.classList.toggle('golden', !!gold);
         e.querySelector('.f').setAttribute('stroke-dasharray', `${q} 200`);
         e.querySelector('span').innerHTML = ICON.paw;
-        e.querySelector('b').innerHTML = q >= 100 ? `${key(d, 'y', inp)} High paw!` : '';
+        e.querySelector('b').innerHTML = q >= 100 ? `${key(d, 'y', inp)} ${gold ? 'Golden paw!' : 'High paw!'}` : '';
       }
     }
     const spa = !S.kind,

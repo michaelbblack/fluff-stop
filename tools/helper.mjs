@@ -2,6 +2,7 @@
 // node tools/helper.mjs [garden] [days per kind] [verbose]
 import { createSim, step, dropIns, TRAITS, ROLES, needOf } from '../src/sim.js';
 import { createBot, HELPER } from '../src/bot.js';
+import { createKeepup } from '../src/keepup.js';
 import { SPAS, setLevel } from '../src/level.js';
 const only = process.argv[2] !== 'all' && process.argv[2],
   N = +process.argv[3] || 8,
@@ -20,7 +21,8 @@ function day(kind, seed) {
       ...(seed % 2 ? { book: dropIns(seed) } : {}),
     }),
     me = createBot(0),
-    helper = createBot(1, HELPER[process.env.LEVEL || 'easy']);
+    helper = createBot(1, HELPER[process.env.LEVEL || 'easy']),
+    watch = createKeepup();
   let hold = 0,
     dir = [0, 0],
     still = 0,
@@ -55,6 +57,7 @@ function day(kind, seed) {
     p.botGoal = null;
     const o = helper(S);
     step(S, [{ ...I }, { ...o }]);
+    watch(S, 0);
     const did = S.events.some(e => e.p === 1);
     S.events.length = 0;
     if (h.work || did || S.tram?.shut /* everyone waits for the tram */ || Math.hypot(h.x - lx, h.z - lz) > 0.6) {
