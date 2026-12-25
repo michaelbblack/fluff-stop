@@ -1,4 +1,5 @@
 // A sensible (not superhuman) pair of helpers. Used for automated testing, star tuning and the title-screen demo.
+import { gameHere } from './games/index.js';
 import { LEVEL as L, has as rule } from './level.js';
 import {
   around,
@@ -31,7 +32,10 @@ const YOURS = {
   work: 0.5,
   pool: 0.3,
 };
-export function createBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 } = {}) {
+export function createBot(i, o = {}) {
+  return gameHere()?.createBot(i, o) ?? spaBot(i, o);
+}
+function spaBot(i, { slack = 6, w = null, think = 0, grace = 0, walk = 1 }) {
   const since = new Map(); // when each job was first there to be done
   let goal = null,
     wait = 0,

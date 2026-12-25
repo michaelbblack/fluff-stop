@@ -3,7 +3,7 @@ import { spawn } from 'child_process';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { ORDER } from '../src/level.js';
+import { ORDER, SPAS } from '../src/level.js';
 const root = fileURLToPath(new URL('..', import.meta.url)),
   only = process.argv[2] || '';
 const jobs = [
@@ -13,7 +13,8 @@ const jobs = [
   'demo-check',
   'practice 20 7',
   'practice 20 40',
-  ...ORDER.flatMap(g => [`gardens ${g}`, `fuzz 5 0 ${g}`, `bumps ${g}`, `tryouts ${g} 20`, `helper ${g} 3`]),
+  ...ORDER.filter(g => !SPAS.includes(g)).map(g => `games/${g}`),
+  ...SPAS.flatMap(g => [`gardens ${g}`, `fuzz 5 0 ${g}`, `bumps ${g}`, `tryouts ${g} 20`, `helper ${g} 3`]),
 ].filter(j => j.includes(only));
 let next = 0;
 const failed = [];

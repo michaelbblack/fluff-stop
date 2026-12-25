@@ -53,5 +53,20 @@ export const TRICKS = {
     name: 'The tram',
     text: 'A bell rings, then the gates close while the tram rolls by. It waits until everyone is clear.',
   },
+  roll: {
+    icon: 'roll',
+    name: 'Snowballs',
+    text: 'Roll a ball until it chimes, push it to a glowing spot and let go.',
+  },
+  nap: {
+    icon: 'zzz',
+    name: 'Tucking in',
+    text: 'Friends side by side make hearts. Snug on every side turns a sleeper golden.',
+  },
+  ribbon: {
+    icon: 'ribbon',
+    name: 'Ribbons',
+    text: 'Hold an end each. Two colors crossing over a rug sends that pair to sleep.',
+  },
   belt: { icon: 'belt', name: 'Belts', text: 'Put anything on a belt and it rides across to your partner.' },
 };

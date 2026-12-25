@@ -16,7 +16,10 @@ export const pan = x => clamp(x / 10, -0.7, 0.7),
 const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'dryer', cool: 'stove', wilt: 'wilt' };
 const pawText = () => {
   const d = game.slots.find(s => s && s !== 'helper') || 'k1';
-  return `Press ${ui.key(d, 'y', inp)} and meet your partner. You both work faster, sleepers wake and every guest wins a heart.`;
+  const what = L.game
+    ? 'You both get quick paws for 10 seconds.'
+    : 'You both work faster, sleepers wake and every guest wins a heart.';
+  return `Press ${ui.key(d, 'y', inp)} and meet your partner. ${what}`;
 };
 function explain(k, text) {
   if (game.mode !== 'play' || game.prac || game.told[k]) return;
@@ -107,6 +110,16 @@ export function auras(dt) {
       game.fx.burst('puff', L.pegs[k].x, 1, L.pegs[k].z + 0.2, { color: TINT.marmalade, size: 0.22 });
   });
 }
+// points on a day off: a number where they were won, and how that compares with the best day so far
+function showEarned(e) {
+  if (e.show !== false)
+    ui.float(e.x, e.y ?? 1.7, e.z, (e.word ? e.word + ' ' : '') + '+' + e.pts, e.sub || '', 1.9, '', 3);
+  game.splits.push([+game.day.time.toFixed(2), game.day.score]);
+  if (!game.bestRun?.splits || game.mode !== 'play') return;
+  let b = 0;
+  for (const [t, s] of game.bestRun.splits) if (t <= game.day.time) b = s;
+  ui.pace(game.day.score - b);
+}
 export function handle(e) {
   if (game.mode === 'demo' && game.demo.d.fast) {
     if (e.type === 'photo') {
@@ -131,6 +144,10 @@ export function handle(e) {
     if (e.type === 'floof') game.fx.burst('floof', e.x, 0.5, e.z);
     if (e.type === 'photo') game.fx.burst('confetti', e.x, 1.6, e.z);
     return;
+  }
+  if (game.day.kind) {
+    if (e.type === 'earn') return showEarned(e);
+    if (game.stage?.handle(e, game.day)) return;
   }
   switch (e.type) {
     case 'arrive':
@@ -326,10 +343,11 @@ export function handle(e) {
       game.fx.burst('notes', e.x, y + 1.6, e.z, { count: 2 });
       break;
     case 'hipaw':
+      ui.calledOff('paw'); // it asked for just this
       play('hipaw');
       game.fx.burst('confetti', e.x, 1.4, e.z);
       game.fx.burst('sparkle', e.x, 1.4, e.z);
-      ui.float(e.x, 1.9, e.z, 'High paw!', e.full ? 'Everybody perks up!' : '');
+      ui.float(e.x, 1.9, e.z, 'High paw!', e.full ? (L.game ? 'Quick paws!' : 'Everybody perks up!') : '');
       if (e.full) game.fx.burst('wave', e.x, 0.2, e.z, { r: 7, color: '#ffb35c', life: 1.4 });
       hap(0, 0.3, 0.5, 160);
       hap(1, 0.3, 0.5, 160);

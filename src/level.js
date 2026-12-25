@@ -39,6 +39,40 @@ const same = {
     { x: -7.8, z: 4.3 },
   ],
 };
+// A day off: the terrace and the bathhouse, and nothing else in the way. What the spa needs is kept well out of sight.
+const OFF = 300,
+  bare = {
+    ...same,
+    cushions: [],
+    herbs: [],
+    mortars: [],
+    flowers: [],
+    benches: [],
+    tables: [],
+    pegs: [],
+    mats: [],
+    walls: [],
+    streams: [],
+    tricks: [],
+    fresh: [],
+    paths: [[[OFF, 0], [OFF, 1], 0.1]],
+    lamps: [],
+    water: 'none',
+    stone: 99,
+    house: -0.85,
+    deck: { x: OFF, z: 0, hx: 1, hz: 1 },
+    pools: [
+      { ...rock(OFF, -3), off: true },
+      { ...rock(OFF, 3), off: true },
+      { ...tub(OFF, 0), off: true },
+    ],
+    photo: arch(OFF, 0),
+    frontX: 0,
+    starts: [
+      { x: -1, z: 3.6 },
+      { x: 1, z: 3.6 },
+    ],
+  };
 export const LEVELS = {
   springs: {
     name: 'Willow Springs',
@@ -511,8 +545,137 @@ export const LEVELS = {
       { x: -5.4, z: 3.2 },
     ],
   },
+  // ---- days off
+  snowday: {
+    ...bare,
+    game: 'snowday',
+    name: 'Snow Day',
+    line: 'Winter. Build snow friends.',
+    need: 3,
+    hints: 'auto',
+    stars: [80, 400, 800, 1120],
+    lantern: 1400,
+    theme: 'winter',
+    thaw: true, // green underneath: the snow on top belongs to the game
+    tod: [0.05, 0.97],
+    paths: bare.paths,
+    lamps: [],
+    pools: [
+      {
+        x: 0,
+        z: 0,
+        rx: 2.6,
+        rz: 1,
+        kind: 'rock',
+        plain: true,
+        seats: [
+          { x: -1.65, z: -0.1 },
+          { x: -0.55, z: 0.22 },
+          { x: 0.55, z: -0.22 },
+          { x: 1.65, z: 0.1 },
+        ],
+        door: { x: 0, z: 1.6 },
+      },
+      { x: OFF, z: 0, rx: 1, rz: 1, kind: 'rock', off: true, seats: [], door: { x: OFF, z: 1 } },
+      { ...tub(OFF, 0), off: true },
+    ],
+    tricks: ['roll'],
+    fresh: ['roll'],
+    plan: {
+      steps: [
+        ['snow', 'Roll', 'Hold {a} on snow and walk. The ball grows and leaves a green trail.'],
+        ['roll', 'Stack', 'Push it to a glowing spot and let go. It hops on.'],
+        ['heart', 'Finish', 'Every ball in place? A snow friend wakes up, and a new spot opens.'],
+      ],
+      tips: ['Big balls are slow alone. Push them home together for extra points!'],
+      regulars: 'The same twelve friends, in the same order, every time.',
+      dropins: 'Twelve friends in a new order.',
+    },
+    opening: 'No baths today. It snowed all night!',
+    last: 'The last cloud has been by. Every spot is open now!',
+    closing: 'The snow friends are glowing',
+    finale: { p: [0, 14.5, 12.5], l: [0, 0.2, 0.75], f: 33, snap: 29 },
+  },
+  nap: {
+    ...bare,
+    game: 'nap',
+    name: 'The Great Nap Pile',
+    card: 'Great Nap Pile', // the whole name is too long for a garden card
+    line: 'Autumn. One giant quilt.',
+    need: 6,
+    hints: 'auto',
+    stars: [450, 2400, 4700, 6600],
+    lantern: 8800,
+    theme: 'autumn',
+    tod: [0.55, 0.93],
+    deck: { x: 0, z: -0.3, hx: 7.1, hz: 4.35 },
+    starts: [
+      { x: -1.2, z: 3.4 },
+      { x: 1.2, z: 3.4 },
+    ],
+    tricks: ['nap'],
+    fresh: ['nap'],
+    plan: {
+      steps: [
+        ['napfetch', 'Fetch', 'Press {a} beside a sleepy guest. The tile shows how many squares they need.'],
+        ['naphearts', 'Three hearts', 'Hold {a} to tuck in beside a friend, beside a sheep and near a capybara.'],
+        ['napgold', 'Golden sleep', 'Snug on every side with two hearts? Golden! With all three: the big prize.'],
+      ],
+      tips: [
+        '{y} turns the shape. The edge of the quilt counts as snug.',
+        'Golden guests wake up rested and leave a space.',
+        'Every minute the whole pile breathes out, and every heart pays.',
+      ],
+      regulars: 'The same sleepy guests, in the same order, every time.',
+      dropins: 'A new line of sleepy guests.',
+    },
+    hello: 'Nap time!',
+    opening: 'Everyone is yawning. Fluff up the quilt!',
+    last: 'For the last 40 seconds golden sleepers stay in. Fill the quilt!',
+    closing: 'Sweet dreams, everybody',
+    finale: { p: [0, 17, 9], l: [0, 0, -0.6], f: 34 },
+  },
+  ribbon: {
+    ...bare,
+    game: 'ribbon',
+    name: 'Ribbon Night',
+    frontX: -1, // between two posts
+    line: 'Night. Ribbons and stars.',
+    need: 9,
+    hints: 'auto',
+    dayLength: 150,
+    stars: [100, 250, 480, 700],
+    lantern: 940,
+    theme: 'night',
+    tricks: ['ribbon'],
+    fresh: ['ribbon'],
+    plan: {
+      steps: [
+        ['ribbon', 'Take an end each', 'Press {a} at the glowing spool. The ribbon stretches between you.'],
+        ['lantern', 'Wrap and tie', 'Walk round a post to bend it. Hold {a} at a post to tie your end.'],
+        [
+          'star',
+          'Cross two colors',
+          'A star opens there. Over a rug with the same two colors, it sends that pair to sleep.',
+        ],
+      ],
+      tips: [
+        'The clock starts when somebody takes an end. Look around first, for as long as you like.',
+        'Changed your mind? Hold {a} at a tied end to lift it again.',
+        'Every post a ribbon touches lights its lantern.',
+      ],
+      regulars: 'The same ribbons and the same rugs, every time.',
+      dropins: 'New ribbons and new rugs.',
+    },
+    opening: 'The night is yours. Have a look around first.',
+    last: 'Tie up the loose ends.',
+    closing: 'Good night, everybody',
+    finale: { p: [0, 19, 8], l: [0, 0, 0], f: 34 },
+  },
 };
-export const ORDER = ['springs', 'maple', 'rooftop', 'snow', 'square', 'lagoon', 'neon'];
+export const ORDER = ['springs', 'maple', 'snowday', 'rooftop', 'snow', 'nap', 'square', 'lagoon', 'ribbon', 'neon'];
+/** The gardens with a spa in them; the others are days off. */
+export const SPAS = ORDER.filter(id => !LEVELS[id].game);
 export const has = t => LEVEL.tricks.includes(t);
 // LEVEL is the garden everyone is standing in. setLevel swaps its contents in place, then lets other modules rebuild what they derived from it.
 export const LEVEL = {},
@@ -520,6 +683,7 @@ export const LEVEL = {},
 export function setLevel(id) {
   for (const k in LEVEL) delete LEVEL[k];
   Object.assign(LEVEL, LEVELS[id], { id });
+  LEVEL.frontX ??= LEVEL.photo.arch.x; // where the staff line up to be looked at
   for (const f of hooks) f();
 }
 export const onLevel = f => {

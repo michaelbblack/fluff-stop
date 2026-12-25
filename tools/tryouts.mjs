@@ -2,7 +2,7 @@
 import { createLesson } from '../src/lessons.js';
 import { step, TRAITS, ROLES } from '../src/sim.js';
 import { student } from './student.mjs';
-import { ORDER, setLevel, LEVEL as L } from '../src/level.js';
+import { SPAS, setLevel, LEVEL as L } from '../src/level.js';
 let f = 0;
 const ok = (n, v) => {
     if (!v) f++;
@@ -54,7 +54,7 @@ function lesson({ duo, seed = 1, chaos = 0, leaves = 0, tricks }) {
   return { done: C.done, time: S.time, at, keys, now: C.now, got, S };
 }
 const show = q => q.at.map(([n, t], i) => `${n} ${((q.at[i + 1] || [0, q.time])[1] - t).toFixed(0)}s`).join(', ');
-for (const id of only ? [only] : ORDER) {
+for (const id of only ? [only] : SPAS) {
   setLevel(id);
   for (const duo of [true, false]) {
     const q = lesson({ duo });
@@ -84,7 +84,7 @@ for (const id of only ? [only] : ORDER) {
   }
   ok(`${id}: ${N} with random button pressing or a partner leaving, ${bad} stuck (slowest ${worst.toFixed(0)}s)`, !bad);
 }
-for (const id of only ? [only] : ORDER) {
+for (const id of only ? [only] : SPAS) {
   setLevel(id);
   if (!L.tricks.includes('kettle')) continue;
   let bad = 0;

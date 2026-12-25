@@ -94,14 +94,15 @@ export function edgeDist(x, z) {
   }
   return ins ? Math.sqrt(best) : -Math.sqrt(best);
 }
-const near = x => LEVEL.streams.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+const NONE = { x: 900, half: 0.5, bridges: [] }; // no stream here
+const near = x => LEVEL.streams.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a), NONE);
 export const FALL_Z = -6.35,
   FALL_Y = 2.05; // waterfall lip
 export const HOUSE = { x: -0.85, z: -8.1, y: 0.34 };
 onLevel(() => {
   HOUSE.x = LEVEL.house;
 });
-export const streamHalf = (z, st = LEVEL.streams[0]) =>
+export const streamHalf = (z, st = LEVEL.streams[0] || NONE) =>
   LEVEL.city ? st.half : st.half + 0.05 * noise3(z * 1.3, 2, 0) + 0.35 * sstep(-4.7, -5.7, z);
 export const poolE = (p, x, z) => Math.hypot((x - p.x) / p.rx, (z - p.z) / p.rz);
 export function H(x, z, e) {
@@ -229,7 +230,7 @@ void main(){
   // --- pool surrounds and floors
   float pe=min(ell(p,${V(LEVEL.pools[0])}),ell(p,${V(LEVEL.pools[1])})); float te=length(p-vec2(${F(T.x)},${F(T.z)}))-.72;
   { float ap=smoothstep(.62,.28,pe+wob*1.4); vor(p*3.1+n3.ra*.25,.85); vec2 hh=h2(vi); float e=bd/3.1; vec3 s=mix(vec3(.44,.42,.42),vec3(.72,.66,.58),hh.x)*(.8+.35*n4.a); s*=mix(.6,1.08,smoothstep(.0,.06,e)); float m=ap*smoothstep(.005,.03,e); c=mix(c,vec3(.17,.17,.12),ap*.7); c=mix(c,s,m*.95); h=mix(h,.5+.35*smoothstep(0.,.08,e),ap); grass*=1.-ap; }
-  float sx=${LEVEL.streams.map(q => `abs(p.x-(${F(q.x)}))-${F(q.half)}`).reduce((a, b) => `min(${a},${b})`)}-.35*smoothstep(-4.7,-5.7,p.y);
+  float sx=${LEVEL.streams.map(q => `abs(p.x-(${F(q.x)}))-${F(q.half)}`).reduce((a, b) => `min(${a},${b})`, '900.')}-.35*smoothstep(-4.7,-5.7,p.y);
   if(p.y>-6.4){ float bk=smoothstep(.34,.02,sx+wob*1.5); c=mix(c,vec3(.34,.27,.19)*(.8+.4*n4.a),bk*.85); grass*=1.-bk*.9; }
   { float fl=min(min(pe,te),(p.y>-6.4)?sx+.06:9.); if(fl<.03){ vor(p*4.6+n3.ra*.2,.9); vec2 hh=h2(vi+21.); vec3 s=mix(vec3(.36,.52,.50),vec3(.78,.80,.68),hh.x*.8); s=mix(s,vec3(.66,.50,.40),step(.82,hh.y)*.6); s*=mix(.55,1.,smoothstep(0.,.25,bd)); c=mix(c,s,smoothstep(.03,-.05,fl)); h=.4+.4*smoothstep(0.,.3,bd); grass=0.; } }
   // --- tiny clover, fallen petals, leaves
@@ -240,6 +241,7 @@ ${
     ? `  // --- snow: deep on the lawn, swept off the paths, dusted along edges and joints
   { float drift=n1.r*.5+n2.a*.5; float soft=smoothstep(.0,.6,dt(p).g+wob*2.); float keep=1.-soft; vec3 sn=mix(vec3(.70,.79,.91),vec3(.93,.955,.98),smoothstep(.25,.7,drift+.25*(br-.5))); sn*=.955+.07*n4.a;
     float cov=max(soft,smoothstep(.5,.78,n3.a*.5+n2.r*.6)*.75*step(.02,keep)); float dk=rbx(p,vec2(${F(D.x)},${F(D.z)}),vec2(${F(D.hx)},${F(D.hz)}),.12); cov=mix(cov,smoothstep(-.35,.04,dk+wob)*.9,step(dk,.06)); cov=mix(cov,.25*smoothstep(.55,.8,n3.a),step(length(p-vec2(${F(T.x)},${F(T.z)})),1.42)); cov*=smoothstep(.02,.45,min(pe,te)+wob); cov*=smoothstep(-.12,.06,sx); cov=max(cov,smoothstep(-5.2,-5.7,p.y));
+    ${LEVEL.thaw ? 'cov*=smoothstep(-.12,.28,max(abs(p.x)-9.05,max(-4.95-p.y,p.y-5.05))+wob*.8);' : ''}
     c=mix(c,sn,clamp(cov,0.,1.)); grass*=1.-.93*cov; h=mix(h,.7+.16*n3.r+.06*n4.r,cov); }
 `
     : ''

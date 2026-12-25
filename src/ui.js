@@ -12,10 +12,25 @@ import t4 from './thumbs/lagoon.jpg';
 import t5 from './thumbs/rooftop.jpg';
 import t6 from './thumbs/square.jpg';
 import t7 from './thumbs/neon.jpg';
+import t8 from './thumbs/snowday.jpg';
+import t9 from './thumbs/nap.jpg';
+import t10 from './thumbs/ribbon.jpg';
+import { GAMES } from './games/index.js';
 import { TRICKS } from './tricks.js';
 import { shyAt, SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
 export const PC = ['var(--p0)', 'var(--p1)'];
-const THUMB = { springs: t1, maple: t2, snow: t3, lagoon: t4, rooftop: t5, square: t6, neon: t7 };
+const THUMB = {
+  springs: t1,
+  maple: t2,
+  snow: t3,
+  lagoon: t4,
+  rooftop: t5,
+  square: t6,
+  neon: t7,
+  snowday: t8,
+  nap: t9,
+  ribbon: t10,
+};
 const ic = (n, c = '', st = '') => `<span class="i ${c}" style="${st}">${ICON[n]}</span>`;
 
 const el = html => {
@@ -85,6 +100,10 @@ const BUSY = {
   wake: 'Waking',
   brush: 'Brushing',
   mop: 'Mopping',
+  pat: 'Patting',
+  tuck: 'Tucking in',
+  cuddle: 'Cuddling',
+  tie: 'Tying',
 };
 // jobs you hold the button for
 const HELD = new Set(['putMortar', 'putBench', 'work', 'towel', 'brush', 'mop', 'wake', 'pet']);
@@ -191,6 +210,31 @@ export function createUI() {
       .map(q => ic(q[1]))
       .join('');
   };
+  const keyed = (s, dev, inp) => s.replace(/\{(\w)\}/g, (_, b) => key(dev, b, inp));
+  // the page for a day off: three pictures that say how it goes, a few tips, and the stars
+  const dayOffPlan = (d, inp) => {
+    const P = LV.plan;
+    return `<div class="scrim"></div><div class="book off paper rise"><h2>${LV.name}${d.mode === 'dropins' ? ': a new one' : ''}</h2><p class="sub">${P[d.mode]}</p>
+      <div class="how">${P.steps.map(([i, t, p], k) => `<div><em>${k + 1}</em>${ic(i)}<b>${t}</b><p>${keyed(p, d.dev, inp)}</p></div>`).join('')}</div>
+      <ul>${P.tips.map(t => `<li>${keyed(t, d.dev, inp)}</li>`).join('')}</ul>
+      <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.best >= LV.lantern ? '' : 'off')} ${fmt(LV.lantern)}</span></div>
+      <div class="foot">${d.view ? `<span>${key(d.dev, 'b', inp)} Back</span>` : `<span>${key(d.dev, 'x', inp)} ${d.mode === 'regulars' ? 'Try a new one' : 'Back to the regular one'}</span><span>${key(d.dev, 'y', inp)} How to play</span><span>${key(d.dev, 'b', inp)} Back</span><span class="go">${key(d.dev, 'a', inp)} Let’s go!</span>`}</div></div>`;
+  };
+  const opened = (d, inp) =>
+    d.opened?.length
+      ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>`
+      : '';
+  // and the page at the end of one: a big picture of what you made, and what it came to
+  const dayOffResults = (d, inp) => {
+    const S = d.S,
+      T = GAMES[S.kind].tally(S),
+      L = ([a, b], c = '') => `<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`,
+      late = d.seen ? 0 : 1;
+    return `<div class="scrim" style="background:rgba(50,30,80,.3)"></div><div class="res"><div class="hd"><h1>${S.score >= LV.lantern ? 'Absolutely perfect' : S.score >= LV.stars[2] ? 'Just look at that' : T.title || 'What a lovely time'}</h1><div class="stars">${LV.stars.map((s, i) => `<span class="i pop ${S.score >= s ? '' : 'off'}" style="animation-delay:${0.5 + i * 0.28}s">${ICON.star}</span>`).join('')}${S.score >= LV.lantern ? `<span class="i pop" style="animation-delay:1.8s">${ICON.lantern}</span>` : ''}</div></div>
+      <div class="mid"><div class="lcol"><div class="pola one pop"><img${d.pics[0] ? ` src="${d.pics[0]}"` : ''}><span>${T.caption || LV.name}</span>${T.patch || ''}</div></div>
+      <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best yet!' : `Best: ${fmt(d.best)}`}</div>${T.lines.map(q => L(q)).join('')}${T.left?.length ? L(['<b>Still on the table</b>', '']) + T.left.map(q => L(q, 'miss')).join('') : ''}${T.note ? `<p class="note">${T.note}</p>` : ''}</div></div></div>
+      <div class="foot2 paper fade" style="animation-delay:${late * 2.4}s"><span>${key(d.dev, 'a', inp)} Again</span><span>${key(d.dev, 'y', inp)} ${d.garden ? 'Gardens' : 'Change the plan'}</span><span>${key(d.dev, 'b', inp)} Title</span></div></div>`;
+  };
   const api = {
     root,
     scr,
@@ -236,7 +280,7 @@ export function createUI() {
         `<div class="scrim"></div><div class="toptitle disp">Which garden today?</div><div class="gardens">${d.list
           .map((g, i) => {
             const v = LEVELS[g.id];
-            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.name}</h2><p>${v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? 'Not played yet' : ''}</span></div></div>`;
+            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') + (v.game ? '<em class="off">Day off</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.card || v.name}</h2><p>${v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? 'Not played yet' : ''}</span></div></div>`;
           })
           .join('')}</div>
       <div class="gfoot paper"><p class="gt">${q.open ? LEVELS[q.id].tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}${d.learnt.includes(k) ? '' : ' <em>new</em>'}</b> ${TRICKS[k].text}</span></span>`).join('') : 'Win stars in the gardens you have. Your best day in each one counts.'}</p><div class="dnav"><span>${key(d.dev, 'b', inp)} Back</span><span>${ic('star')} ${d.total} star${d.total === 1 ? '' : 's'} so far</span>${d.earned ? '' : `<span>${key(d.dev, 'x', inp)} ${d.all ? 'Lock gardens again' : 'Open all gardens'}</span>`}<span class="${q.open ? '' : 'dim'}">${key(d.dev, 'a', inp)} ${q.open ? 'Go here' : 'Still closed'}</span></div></div>`,
@@ -248,6 +292,7 @@ export function createUI() {
       cur.classList.toggle('on', !!name);
     },
     plan(d, inp) {
+      if (LV.plan) return set(dayOffPlan(d, inp), 'plan');
       const g = d.book.slice(0, 12);
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
@@ -319,6 +364,7 @@ export function createUI() {
       flash.style.opacity = v;
     },
     results(d, inp) {
+      if (d.S.kind) return set(dayOffResults(d, inp), 'results');
       const S = d.S,
         n = S.served.length,
         sum = k => S.served.reduce((a, g) => a + (g.parts[k] || 0), 0),
@@ -349,7 +395,7 @@ export function createUI() {
                   }</div>`
                 : ''
             }</div>
-        <div class="side">${d.opened?.length ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>` : ''}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
+        <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
         ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
         ${L('<b>Still on the table</b>', '')}${L('Hearts', fmt(missH), 'miss')}${L('Pool glow', fmt(missP), 'miss')}${L('Photos of three', fmt(missG), 'miss')}</div></div>`
           : `<div class="tl paper fade"><h2>The day, guest by guest</h2><div class="lg"><span><i style="background:#dcc7a4"></i>Waiting</span><span><i style="background:#4fc9c4"></i>Soaking (scent colour)</span><span><i style="background:repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)"></i>Ready, still in the pool</span><span><i style="background:#8fb8e8"></i>Wet, until dry</span><span><i style="background:#ff9fc0"></i>Dry, until photo</span></div>
@@ -448,7 +494,7 @@ export function createUI() {
       if (w) {
         const kind = w.kind,
           m = kind === 'press' ? S.mortars[w.i] : kind === 'weave' ? S.benches[w.i] : null,
-          icon = m?.item || { towel: 'towel', brush: 'brush', mop: 'foam', wake: 'zzz', pet: 'heart' }[kind];
+          icon = w.icon || m?.item || { towel: 'towel', brush: 'brush', mop: 'foam', wake: 'zzz', pet: 'heart' }[kind];
         d.over = kind === 'press' || kind === 'mop' ? 'm' + w.i : kind === 'weave' ? 'b' + w.i : w.g;
         taken.add(d.over);
         if (kind === 'wake') S.pools[w.i].seats.forEach(id => taken.add(id));
@@ -463,7 +509,11 @@ export function createUI() {
           d.inn.style.background = TINT[icon] || '#ffd3dc';
         }
         if (d.word !== BUSY[kind]) d.b.textContent = d.word = BUSY[kind];
-        d.at = [w.x, kind === 'press' || kind === 'weave' || kind === 'mop' ? 2.55 : kind === 'wake' ? 2 : 2.6, w.z];
+        d.at = [
+          w.x,
+          w.y ? w.y : kind === 'press' || kind === 'weave' || kind === 'mop' ? 2.55 : kind === 'wake' ? 2 : 2.6,
+          w.z,
+        ];
         d.off = 0.6;
       } else if (d.on) {
         d.on = false;
@@ -526,6 +576,9 @@ export function createUI() {
     cards.clear();
     for (const b of bubs.values()) b.el.remove();
     bubs.clear();
+    for (const q of pins.values()) q.el.remove();
+    pins.clear();
+    api.board('');
     floats.forEach(f => f.el.remove());
     floats.length = 0;
     $('.polas').innerHTML = '';
@@ -596,7 +649,10 @@ export function createUI() {
       if (n) big.classList.add('hit');
     }
   };
+  /** Takes a callout away early, if it is still this one. */
+  api.calledOff = icon => api._called === icon && call.classList.remove('on');
   api.callout = (icon, title, text, secs = 5) => {
+    api._called = icon;
     call.innerHTML = `${ic(icon)}<div><b>${title}</b><p>${text}</p></div>`;
     call.classList.remove('on');
     void call.offsetWidth;
@@ -686,6 +742,41 @@ export function createUI() {
         );
     });
   };
+  // little signs that stand in the world on a day off. Call pin every frame it should show; it goes when you stop
+  const pins = new Map();
+  api.pin = (id, x, y, z, html, cls = '') => {
+    let q = pins.get(id);
+    if (!q) {
+      q = { el: el('<div class="pin"><div></div></div>'), html: '', cls: '' };
+      q.inn = q.el.firstChild;
+      lay.append(q.el);
+      pins.set(id, q);
+    }
+    Object.assign(q, { x, y, z, on: 2 });
+    if (q.html !== html) q.inn.innerHTML = q.html = html;
+    if (q.cls !== cls) q.el.className = 'pin ' + (q.cls = cls);
+  };
+  const drawPins = (project, out) => {
+    for (const [id, q] of pins) {
+      if (--q.on < 0) {
+        q.el.remove();
+        pins.delete(id);
+        continue;
+      }
+      project(q.x, q.y, q.z, out);
+      q.el.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
+    }
+  };
+  // and one line at the top, where the order cards would be
+  const board = el('<div class="board paper"></div>');
+  board.style.display = 'none';
+  hud.append(board);
+  api.board = html => {
+    if (board._h === html) return;
+    board._h = html;
+    board.innerHTML = html;
+    board.style.display = html ? '' : 'none';
+  };
   let frame = 0,
     hs = 1; // on small screens (tablets) the whole display is drawn larger
   const who = (S, g) =>
@@ -752,8 +843,10 @@ export function createUI() {
         e.querySelector('b').innerHTML = q >= 100 ? `${key(d, 'y', inp)} High paw!` : '';
       }
     }
+    const spa = !S.kind,
+      crew = spa ? S.guests : [];
     // order cards
-    for (const g of S.guests) {
+    for (const g of crew) {
       if (g.state === 'wave' || g.state === 'leave' || g.state === 'gone') continue;
       let c = cards.get(g.id);
       if (!c) {
@@ -858,7 +951,7 @@ export function createUI() {
         b.h.innerHTML = hearts ? [1, 2, 3].map(i => ic('heart', i <= hearts ? '' : 'no')).join('') : '';
       }
     };
-    for (const g of S.guests) {
+    for (const g of crew) {
       if (['wave', 'leave', 'gone', 'in', 'out'].includes(g.state)) continue;
       const y = heights.get(g.id) ?? 1.2,
         need = needOf(g),
@@ -1000,6 +1093,7 @@ export function createUI() {
         0,
         '#ff7a6b',
       );
+    drawPins(project, out);
     for (const [id, b] of bubs)
       if (b.seen !== frame) {
         b.el.remove();
@@ -1012,7 +1106,7 @@ export function createUI() {
       let t = '';
       const o2 = S.players[1 - i];
       if (d !== 'helper' && p.work) {
-        const k = key(d, p.work.kind === 'pet' ? 'x' : 'a', inp);
+        const k = key(d, p.work.btn || (p.work.kind === 'pet' ? 'x' : 'a'), inp);
         if (q.was !== p.work) {
           q.was = p.work;
           q.jobs = (q.jobs || 0) + 1;
@@ -1022,6 +1116,19 @@ export function createUI() {
           S.tapWork || (!marks && q.jobs > 3 && p.strain <= 0.25)
             ? ''
             : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
+      } else if (d !== 'helper' && S.kind) {
+        // a day off says for itself what the buttons do: p.lines = [{ b, label, hold, small }] or { say }
+        t = (p.lines || [])
+          .map(r =>
+            r.say
+              ? `<div class="busy">${r.say}</div>`
+              : `<div class="${r.small ? 'sm' : ''}">${r.hold ? '<i>Hold</i>' : ''}${key(d, r.b, inp)}${r.label}</div>`,
+          )
+          .join('');
+        // not while the other one has a paw on something
+        if (!marks && !p.raise && !o2.work && S.spirit >= 1 && Math.hypot(o2.x - p.x, o2.z - p.z) < 1.8)
+          t += `<div class="sm">${key(d, 'y', inp)}High paw</div>`;
+        if (p.raise > 0) t = `<div class="busy">${ic('paw')} Paw up!</div>`;
       } else if (d !== 'helper' && !p.work) {
         // A does the job in front of you. X is only ever petting and tossing.
         const held = r => !S.tapWork && HELD.has(r.act) && r.label !== 'Brew';
@@ -1078,15 +1185,23 @@ export function createUI() {
         q.html = t;
         q.el.innerHTML = t;
         q.w = q.el.offsetWidth;
+        q.h = q.el.offsetHeight;
       }
       if (t) {
         project(p.x, 1.05, p.z, out);
         const o = S.players[1 - i],
           left =
-            (o.x > p.x && Math.hypot(o.x - p.x, o.z - p.z) < 3 && out.x > q.w + W * 0.03) || out.x + W * 0.03 + q.w > W;
-        q.el.style.transform = left
-          ? `translate(${out.x - W * 0.024}px,${out.y}px) translateX(-100%)`
-          : `translate(${out.x + W * 0.024}px,${out.y}px)`;
+            (p.side
+              ? p.side < 0 && out.x > q.w + W * 0.03
+              : o.x > p.x && Math.hypot(o.x - p.x, o.z - p.z) < 3 && out.x > q.w + W * 0.03) ||
+            out.x + W * 0.03 + q.w > W;
+        q.x = left ? out.x - W * 0.024 - q.w : out.x + W * 0.024;
+        q.y = out.y;
+        // where the two players' words would lie over each other, the second lot moves up or down out of the way
+        const u = prompts[0];
+        if (i && u.html && q.x < u.x + u.w && q.x + q.w > u.x && Math.abs(q.y - u.y) < Math.max(q.h, u.h))
+          q.y = q.y < u.y && u.y - q.h - 6 > 0 ? u.y - q.h - 6 : u.y + u.h + 6;
+        q.el.style.transform = `translate(${q.x}px,${q.y}px)`;
       }
       const tg = tags[i];
       tg.style.opacity = api.demoing ? 0 : S.time < 7 ? 1 : Math.max(0, tg.style.opacity - dt);
@@ -1104,6 +1219,22 @@ export function createUI() {
         api.tips.filter(q => q?.mark).map(q => q.mark),
       );
     }
+    // on a day off, a hint goes below the words beside the players, or above them at the bottom of the screen
+    const clearOf = (x, y, w, h, i) => {
+      const inWay = prompts
+        .filter(u => u.html)
+        .concat(i && tips[0]._t ? tips[0]._box : [])
+        .filter(u => x < u.x + u.w && x + w > u.x)
+        .sort((a, b) => a.y - b.y);
+      let to = y;
+      for (const u of inWay) if (to < u.y + u.h && to + h > u.y) to = u.y + u.h + 6;
+      if (to + h + 8 > H) {
+        to = y;
+        for (const u of inWay.reverse()) if (to < u.y + u.h && to + h > u.y) to = u.y - h - 6;
+      }
+      tips[i]._box = { x, y: to, w, h };
+      return to;
+    };
     tips.forEach((e, i) => {
       const q = marks ? null : api.tips[i],
         p = S.players[i],
@@ -1119,6 +1250,7 @@ export function createUI() {
           x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, out.x));
         let y = Math.min(H - e.offsetHeight - 8, out.y);
         if (i && api.tips[0]?.text && Math.hypot(o.x - p.x, o.z - p.z) < 2.6) y += e.offsetHeight * 1.15;
+        if (S.kind) y = clearOf(x - w / 2, y, w, e.offsetHeight, i);
         e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translateX(-50%)`;
       }
     });

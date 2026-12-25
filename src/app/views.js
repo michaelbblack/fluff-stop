@@ -123,33 +123,35 @@ export function syncViews(dt, al) {
     v.ch.group.rotation.z = Math.sin(game.time * (p.dip?.out ? 34 : 17)) * 0.2 * v.wob;
     if (p.dip?.splash && !p.dip.out) v.ch.group.position.y += Math.sin(game.time * 5) * 0.03;
     st.happy = p.buff > 0 ? 1 : 0.7;
-    st.pose = p.knock
-      ? p.item
-        ? 'carry'
-        : 'cheer'
-      : p.dip || p.lean > 0.1
+    st.pose = p.pose
+      ? p.pose
+      : p.knock
         ? p.item
           ? 'carry'
-          : p.dip?.out
-            ? 'stand'
-            : 'cheer'
-        : p.cheer > 0
-          ? 'cheer'
-          : p.work
-            ? p.work.kind === 'towel'
-              ? 'towel'
-              : p.work.kind === 'pet' || p.work.kind === 'wake'
-                ? 'pet'
-                : p.work.kind === 'brush'
-                  ? 'towel'
-                  : 'work'
-            : p.dash > 0 || p.hop
-              ? 'dash'
-              : (p.call > 0.3 || p.raise > 0) && !p.item
-                ? 'wave'
-                : p.item
-                  ? 'carry'
-                  : 'stand';
+          : 'cheer'
+        : p.dip || p.lean > 0.1
+          ? p.item
+            ? 'carry'
+            : p.dip?.out
+              ? 'stand'
+              : 'cheer'
+          : p.cheer > 0
+            ? 'cheer'
+            : p.work
+              ? p.work.kind === 'towel'
+                ? 'towel'
+                : p.work.kind === 'pet' || p.work.kind === 'wake'
+                  ? 'pet'
+                  : p.work.kind === 'brush'
+                    ? 'towel'
+                    : 'work'
+              : p.dash > 0 || p.hop
+                ? 'dash'
+                : (p.call > 0.3 || p.raise > 0) && !p.item
+                  ? 'wave'
+                  : p.item
+                    ? 'carry'
+                    : 'stand';
     const o = game.day.players[1 - i];
     // paws keep time with the strokes you hear; pulling at the stick mid-job makes them lean
     st.workPhase = p.work ? strokePhase(i) + 0.001 : 0;
@@ -163,7 +165,7 @@ export function syncViews(dt, al) {
       v.look.z = o.z;
       st.look = v.look;
       if (game.mode === 'choose' && (game.time - game.modeStart + i * 3.4) % 6.8 < 5.2) {
-        v.look.x = L.photo.arch.x;
+        v.look.x = L.frontX;
         v.look.y = 1.2;
         v.look.z = 7.4;
       }
@@ -226,7 +228,8 @@ export function syncViews(dt, al) {
     v.fl += v.fv * Math.min(dt, 0.033);
     st.fluff = clamp(v.fl, 0, 1.25);
     st.pose =
-      g.petT > 0
+      g.pose ||
+      (g.petT > 0
         ? 'pet'
         : game.mode === 'outro' && REST[g.state]
           ? 'wave'
@@ -248,7 +251,7 @@ export function syncViews(dt, al) {
                     ? 'wave'
                     : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
                       ? 'sit'
-                      : 'stand';
+                      : 'stand');
     let lk = null;
     if (g.state === 'spot' && game.day.photo.t !== null) {
       v.look.x = L.photo.camera.x;
@@ -279,8 +282,9 @@ export function syncViews(dt, al) {
       v.ch.head.add(v.crown);
     }
     v.puff = (v.puff || 0) + ((g.poof ? 0.22 + 0.2 * g.poof : 0) - (v.puff || 0)) * Math.min(1, dt * 9);
-    const big = 1 + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);
+    const big = (g.size ?? 1) + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);
     v.ch.group.scale.setScalar(big);
+    if (g.tilt !== undefined) v.ch.group.rotation.z = g.tilt;
     if (g.scoot) v.ch.group.position.y += Math.sin((1 - g.scoot.t / 0.25) * Math.PI) * 0.14;
     if (g.poof) st.fluff = 1.25;
     v.ch.update(dt, st);

@@ -1,4 +1,5 @@
 // "What next?": looks at the garden the way the helper does and points at one sensible job, in plain words.
+import { gameHere } from './games/index.js';
 import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
 import { createBot } from './bot.js';
 import { followersOf, guestById, needOf, poolAccepts, SPECIES } from './sim.js';
@@ -136,6 +137,22 @@ export function createHints() {
     followersOf(S, p.i).length +
     (p.work?.kind || '') +
     Object.values(p.stats).join();
+  // on a day off the game itself knows what comes next: {text, x, z} or nothing
+  const onDayOff = (S, dt, people, auto) =>
+    st.map((s, i) => {
+      if (!people[i]) return null;
+      const g = S.score + '|' + (S.steps || 0) + '|' + (S.players[i].busy ? 1 : 0);
+      s.left = Math.max(0, s.left - dt);
+      s.idle = g === s.sig && !S.players[i].busy ? s.idle + dt : 0;
+      s.sig = g;
+      if (!(s.left > 0 || (auto && s.idle > IDLE)) || S.players[i].work) return (s.tip = null);
+      if ((s.wait -= dt) <= 0 || !s.tip) {
+        s.wait = 0.35;
+        const q = gameHere().hint(S, i);
+        s.tip = q && { text: q.text, mark: q.x === undefined ? null : { x: q.x, z: q.z, p: i, act: q.act || 'floor' } };
+      }
+      return s.tip;
+    });
   return {
     reset() {
       st = [fresh(), fresh()];
@@ -146,6 +163,7 @@ export function createHints() {
     },
     // people: which players are people; auto: offer a hint when someone has made no progress for a while
     update(S, dt, people, auto) {
+      if (S.kind) return onDayOff(S, dt, people, auto);
       return st.map((s, i) => {
         if (!people[i]) return null;
         const p = S.players[i],

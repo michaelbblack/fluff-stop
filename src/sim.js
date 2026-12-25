@@ -16,8 +16,16 @@ export {
 } from './sim/rules.js';
 export { streamAt, onIce, inStream, clearLine, findPath, around, steer } from './sim/paths.js';
 export { knack, rate } from './sim/gifts.js';
-export { createSim } from './sim/state.js';
 export { guestById } from './sim/events.js';
 export { REST, cap, followersOf, needOf, admit } from './sim/guests.js';
 export { canPour, poolAccepts, resolveA, resolveX } from './sim/actions.js';
-export { bustle, neglect, step } from './sim/tick.js';
+// A day off has rules of its own (see games/); everything else asks for a day in the same way.
+import { GAMES, gameHere } from './games/index.js';
+import { createSim as spaDay } from './sim/state.js';
+import * as spa from './sim/tick.js';
+export const createSim = (o = {}) => gameHere()?.create(o) ?? spaDay(o);
+export const step = (S, inputs) => (S.kind ? GAMES[S.kind] : spa).step(S, inputs);
+/** How busy it feels, 0 to 1, for the music. */
+export const bustle = S => (S.kind ? GAMES[S.kind].energy(S) : spa.bustle(S));
+/** How far things have slipped, 0 to 1. Nothing slips on a day off. */
+export const neglect = S => (S.kind ? 0 : spa.neglect(S));

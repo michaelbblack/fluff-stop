@@ -221,10 +221,10 @@ export function menus(devs) {
       if (game.time - game.modeStart < 0.35) continue;
       const lr = (H.right ? 1 : 0) - (H.left ? 1 : 0),
         dn =
-          H.down && game.gardenSel < 4
-            ? Math.min(4, ORDER.length - 1 - game.gardenSel)
-            : H.up && game.gardenSel > 3
-              ? -4
+          H.down && game.gardenSel < 5
+            ? Math.min(5, ORDER.length - 1 - game.gardenSel)
+            : H.up && game.gardenSel > 4
+              ? -5
               : 0;
       if (lr || dn) {
         game.gardenSel = dn ? game.gardenSel + dn : (game.gardenSel + lr + ORDER.length) % ORDER.length;

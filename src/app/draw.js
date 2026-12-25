@@ -1,5 +1,5 @@
 // Hands each screen what it needs to draw itself.
-import { LEVELS, ORDER } from '../level.js';
+import { LEVEL as L, LEVELS, ORDER } from '../level.js';
 import { load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
 import { LOOKS, game, inp, quality, settings, ui } from './context.js';
@@ -45,7 +45,7 @@ export const drawChoose = () =>
 export const drawPlan = () =>
   ui.plan(
     {
-      book: game.dayMode === 'regulars' ? regulars() : dropIns(game.seedN),
+      book: L.game ? [] : game.dayMode === 'regulars' ? regulars() : dropIns(game.seedN),
       mode: game.dayMode,
       seed: game.seedN,
       best: load(bestKey(), null)?.score || 0,
@@ -75,7 +75,7 @@ export function drawPause() {
     ['Keep going'],
     ['Start the day again'],
     ['How to play'],
-    ['Guest book and quirks'],
+    [L.game ? 'How this garden works' : 'Guest book and quirks'],
     ['Music', on(settings.music)],
     ['Sounds', on(settings.sfx)],
     ['Button hints', on(settings.hints)],

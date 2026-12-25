@@ -13,6 +13,11 @@ const STROKE = {
   mop: { gap: 0.42, rumble: [0.14, 0.24, 90], bits: 'bubbles' },
   pet: { gap: 0.5, rumble: [0.03, 0.16, 140], bits: 'hearts' },
   wake: { gap: 0.6, rumble: [0.02, 0.14, 120], bits: 'notes' },
+  // days off
+  pat: { gap: 0.2, rumble: [0.2, 0.2, 50], bits: 'floof', sound: 'towel' },
+  tuck: { gap: 0.3, rumble: [0.04, 0.2, 90], bits: 'hearts', sound: 'pet' },
+  cuddle: { gap: 0.4, rumble: [0.03, 0.16, 120], bits: 'hearts', sound: 'pet' },
+  tie: { gap: 0.18, rumble: [0.05, 0.24, 50], bits: 'petals', sound: 'weave' },
 };
 // what goes through their heads when a job isn't their strong suit
 const GRUMBLE = {
@@ -49,7 +54,13 @@ export function strokes(dt) {
       h.kind = w.kind;
       h.phase = 0;
       h.n = 0;
-      if (knack(p, w.kind) < 1 && !(p.trait === 'kiko' && p.buff > 0) && mine && game.time - h.thought > 16) {
+      if (
+        !game.day.kind &&
+        knack(p, w.kind) < 1 &&
+        !(p.trait === 'kiko' && p.buff > 0) &&
+        mine &&
+        game.time - h.thought > 16
+      ) {
         h.thought = game.time;
         ui.float(p.x, 0, p.z + 0.5, `<span class="think">${GRUMBLE[p.trait]}</span>`, '', 1.7);
       }
@@ -72,7 +83,7 @@ function stroke(p, i, w, T, mine, strong) {
     y = w.kind === 'press' || w.kind === 'weave' ? 1 : 0.7,
     soft = mine ? 1 : 0.45;
   // the note climbs as the job fills up, so you can hear how close it is
-  audio.play('do_' + w.kind, { pan: pan(w.x), gain: (strong ? 1.25 : 1) * soft, pitch: 0.85 + at * 0.5 });
+  audio.play('do_' + (T.sound || w.kind), { pan: pan(w.x), gain: (strong ? 1.25 : 1) * soft, pitch: 0.85 + at * 0.5 });
   if (strong) {
     audio.play('thunk', { pan: pan(w.x), gain: 0.35 * soft });
     game.fx.burst('wave', w.x, 0.1, w.z, { r: 1, color: TINT.bee, life: 0.45, a: 0.7 });
@@ -80,7 +91,7 @@ function stroke(p, i, w, T, mine, strong) {
   const m = (w.kind === 'press' ? game.day.mortars : game.day.benches)[w.i],
     color = w.kind === 'press' ? SCENT[m?.item]?.color : w.kind === 'weave' ? FLOWER[m?.item]?.color : undefined;
   if (T.bits === 'fizz') game.fx.burst('sparkle', w.x, y, w.z, { count: 3, color });
-  else game.fx.burst(T.bits, w.x, y, w.z, { count: T.bits === 'floof' ? 3 : 1, color });
+  else game.fx.burst(T.bits, w.x, y, w.z, { count: T.bits === 'floof' ? 3 : 1, color: w.color || color });
   ui.beat(i, strong);
   if (mine) {
     const k = strong ? 1.6 : 1,

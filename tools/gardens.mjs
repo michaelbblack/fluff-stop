@@ -1,5 +1,5 @@
 // every garden: each station can be reached and used, bots can run a full day without anyone getting stuck or wet, and the numbers behind the star goals
-import { LEVEL as L, ORDER, setLevel } from '../src/level.js';
+import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
 import { createSim, step, findPath, dropIns, regulars, inStream } from '../src/sim.js';
 import { createBot } from '../src/bot.js';
 let f = 0;
@@ -10,7 +10,7 @@ const ok = (n, v) => {
 const R = ['host', 'herbalist', 'fluffer', 'runner'];
 const N = { mx: 0, mz: 0 };
 const only = process.argv[2];
-for (const id of ORDER) {
+for (const id of SPAS) {
   if (only && only !== id) continue;
   setLevel(id);
   console.log('\n' + L.name);

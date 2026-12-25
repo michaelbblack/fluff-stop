@@ -468,7 +468,7 @@ body {
 .goals span {
   white-space: nowrap;
 }
-.off {
+.i.off {
   --sf: #eadcc4;
   opacity: 0.75;
 }
@@ -1407,6 +1407,7 @@ kbd {
   font-size: 1.1em;
   box-shadow: 0 0.2em 0.5em rgba(70, 30, 50, 0.25);
 }
+.hud.closing .ask,
 .hud.demo .ask,
 .hud.prac .ask {
   display: none !important;
@@ -1581,6 +1582,8 @@ kbd {
 
 .gardens {
   top: 41.5%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 88em;
 }
 .gardens .gcard {
   padding: 0.5em 0.5em 0.6em;
@@ -1588,16 +1591,13 @@ kbd {
 .gardens .gpic {
   aspect-ratio: 16/7.4;
 }
-.gardens .gcard h2 {
-  font-size: 1.4em;
-  margin: 0.4em 0.3em 0.15em;
+#ui .gardens .gcard h2 {
+  font-size: 1.46em;
 }
 .gardens .gcard p {
-  min-height: 0;
-  font-size: 1.08em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-height: 2.5em;
+  font-size: 1.05em;
+  line-height: 1.25;
 }
 .gardens .gst {
   margin: 0.3em 0.3em 0;
@@ -2170,7 +2170,7 @@ kbd {
 }
 
 /* closing time: only the garden, the headline and the goodbyes */
-.hud.closing :is(.bub, .orders, .callout, .pawm, .ask, .prompt) {
+.hud.closing :is(.bub, .orders, .callout, .pawm, .prompt) {
   display: none;
 }
 
@@ -2187,4 +2187,98 @@ kbd {
 }
 .bub.calm .hs {
   display: none;
+}
+
+/* ---- days off */
+.gpic em.off {
+  left: auto;
+  right: 0.5em;
+  background: #6a5acd;
+}
+.book.off {
+  width: 62em;
+  max-width: 94vw;
+  padding: 1.6em 2.4em 1.2em;
+}
+.book.off > .sub {
+  margin: 0.2em 0 0;
+  color: var(--soft);
+  font-size: 1.2em;
+}
+.how {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2em;
+  margin: 1.1em 0 0.8em;
+}
+.how > div {
+  position: relative;
+  background: var(--paper2);
+  border-radius: 1.4em;
+  padding: 1em 1.2em;
+  text-align: center;
+}
+.how .i {
+  width: 4.6em;
+  height: 4.6em;
+  margin: 0 auto;
+}
+.how em {
+  position: absolute;
+  left: 0.6em;
+  top: 0.4em;
+  font: 400 1.5em 'Mochiy Pop One';
+  color: var(--coral);
+}
+.how b {
+  display: block;
+  font: 400 1.5em 'Mochiy Pop One';
+}
+.how p {
+  margin: 0.3em 0 0;
+  font-size: 1.2em;
+  line-height: 1.35;
+}
+.book.off ul {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  font-size: 1.2em;
+  line-height: 1.7;
+}
+.book.off .goals {
+  margin-top: 0.9em;
+}
+.pola.one {
+  width: 40em;
+  max-width: 52vw;
+  rotate: -1.6deg;
+}
+.pola.one span {
+  font-size: 1.3em;
+}
+.tally .note {
+  margin: 0.7em 0 0;
+  max-width: 22em;
+  color: var(--soft);
+}
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.pin > div {
+  transform: translate(-50%, -50%);
+  width: max-content;
+}
+.board {
+  position: absolute;
+  left: 50%;
+  top: 1em;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 1.1em;
+  font-size: 1.25em;
 }

@@ -95,6 +95,18 @@ await p.evaluate(duo => {
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   window.__kids = [PUPIL.student(0, 1, r), duo ? PUPIL.student(1, 1, r) : null];
   window.__run = until => {
+    // the pupil only knows spa jobs: on a day off the game's own helpers take the lesson
+    if (__game.L.game) {
+      __game.bots(true);
+      const was = __game.prac.now.key;
+      for (let k = 0; k < 60 * 60; k++) {
+        __game.adv(1 / 60);
+        if (__game.mode !== 'play') return __game.mode;
+        if (!__game.prac) return 'done';
+        if (__game.prac.now.key !== was) return __game.prac.now.key;
+      }
+      return 'STUCK ' + JSON.stringify(__game.prac.now);
+    }
     for (let k = 0; k < 60 * 20; k++) {
       if (__game.mode !== 'play') return __game.mode;
       const C = __game.prac;
@@ -130,6 +142,7 @@ for (let i = 0; i < 90; i++) {
   if (key.startsWith('STUCK') || ['done', 'learnt'].includes(key)) break;
 }
 ok(`all ${T.length} done on pads: ${seen.join(' ').slice(0, 300)}`, (await mode()) === 'learnt');
+await p.evaluate(() => __game.L.game && __game.bots(false));
 await p.evaluate(() =>
   __pads.slice(0, 2).forEach(g => {
     g.axes = [0, 0, 0, 0];

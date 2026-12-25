@@ -52,8 +52,9 @@ export function frameShots() {
     game: { p: c.position.clone(), l: new THREE.Vector3(0, 0, 0.25), f: c.fov },
     practice: { p: c.position.clone().add(new THREE.Vector3(0, 0.9, 2.1)), l: new THREE.Vector3(0, 0, 1.35), f: c.fov },
     title: shot(TITLE_CAM.pos, TITLE_CAM.look, TITLE_CAM.fov),
-    choose: shot([L.photo.arch.x, 1.25, 7.4], [L.photo.arch.x, 0.95, 1.6], 30),
+    choose: shot([L.frontX, 1.25, 7.4], [L.frontX, 0.95, 1.6], 30),
   };
+  if (L.finale) game.shots.finale = shot(L.finale.p, L.finale.l, L.finale.f);
   if (old && cam.to)
     for (const k in old)
       if (old[k] === cam.to) {

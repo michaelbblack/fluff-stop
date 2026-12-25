@@ -10,7 +10,7 @@ import { carryOver, load } from '../saves.js';
 import { clearLine, findPath, guestById, needOf } from '../sim.js';
 import { cam, frameShots, look } from './camera.js';
 import { $, Q, R, audio, camera, game, hints, inp, quality, scene, settings, ui } from './context.js';
-import { isOpen, travel } from './days.js';
+import { isOpen, setStage, travel } from './days.js';
 import { handle } from './effects.js';
 import { go } from './flow.js';
 import { frame, smoother, tick, update } from './loop.js';
@@ -38,6 +38,7 @@ async function boot() {
   game.props = createProps(scene, { quality });
   game.fx = createFx(scene, { quality });
   game.extras = createExtras(scene, { quality });
+  setStage();
   ui.portraits = makePortraits();
   frameShots();
   addEventListener('resize', () => {
@@ -71,6 +72,9 @@ async function boot() {
     scene,
     camera,
     env: game.env,
+    get stage() {
+      return game.stage;
+    },
     settings,
     setSlots(a) {
       game.slots = a;

@@ -242,21 +242,22 @@ export function createEnv(scene, { quality = 2, renderer } = {}) {
   const hemi = new THREE.HemisphereLight('#fff', '#fff', 1);
   root.add(hemi);
   scene.fog = new THREE.Fog('#fff', 26, 210);
-  const pts = [
+  const pts0 = [
     [LEVEL.house, 1.5, -4.7, 6.5, 8],
     [-8.6, 1.9, 2.3, 9, 8],
     [LEVEL.photo.arch.x, 1.9, LEVEL.photo.arch.z + 1.2, 9, 8],
     [LEVEL.deck.x + 0.28, 2.2, -3.4, 7, 8],
     [LEVEL.pools[2].x + 1.5, 2.7, 2.2, 9, 10],
-  ]
-    .slice(0, quality ? 5 : 2)
-    .map(([x, y, z, i, d]) => {
-      const l = new THREE.PointLight('#ffb466', 0, d, 1.6);
-      l.position.set(x, y, z);
-      l.userData.i = i;
-      root.add(l);
-      return l;
-    });
+  ];
+  // on a day off nothing stands where those lamps would, so they gather round the middle instead
+  if (LEVEL.game) pts0.splice(2, 3, [-5.2, 2.6, -4.6, 7, 9], [5.2, 2.6, -4.6, 7, 9], [8.6, 2.2, 2.3, 8, 8]);
+  const pts = pts0.slice(0, quality ? 5 : 2).map(([x, y, z, i, d]) => {
+    const l = new THREE.PointLight('#ffb466', 0, d, 1.6);
+    l.position.set(x, y, z);
+    l.userData.i = i;
+    root.add(l);
+    return l;
+  });
 
   const dir = new THREE.Vector3();
   function setTime(t01) {

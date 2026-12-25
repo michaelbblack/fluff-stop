@@ -1,4 +1,5 @@
 // Practice, garden lessons and the How to play menu.
+import { gameHere } from '../games/index.js';
 import { createLesson } from '../lessons.js';
 import { LEVEL as L } from '../level.js';
 import { createPractice } from '../practice.js';
@@ -23,7 +24,7 @@ export const learnt = () => load('learnt', []),
 // practice: the whole visit, in the first garden. try-out: this garden's own rules, where they live
 export function startTryout(ks) {
   stageLesson(
-    createLesson({
+    (gameHere()?.lesson || createLesson)({
       tricks: ks?.length ? ks : L.tricks,
       roles: setRoles(),
       traits: [0, 1].map(traitOf),
@@ -148,7 +149,16 @@ export function openLearn(back, dev) {
     sel: 0,
     dev,
     title: back === 'first' ? 'New here?' : back === 'new' ? `New in ${L.name}` : 'How to play',
-    items: back === 'new' ? [T, B] : back === 'plan' ? (L.id === 'springs' ? [P, T, W, B] : [T, P, W, B]) : [P, W, B],
+    items:
+      back === 'new'
+        ? [T, B]
+        : back === 'plan' && L.game
+          ? [T, B]
+          : back === 'plan'
+            ? L.id === 'springs'
+              ? [P, T, W, B]
+              : [T, P, W, B]
+            : [P, W, B],
     note:
       back === 'new'
         ? `${names}. Have a quick go at ${all.length > 1 ? 'each' : 'it'}, with no clock.`

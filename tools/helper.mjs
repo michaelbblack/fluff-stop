@@ -2,7 +2,7 @@
 // node tools/helper.mjs [garden] [days per kind] [verbose]
 import { createSim, step, dropIns, TRAITS, ROLES, needOf } from '../src/sim.js';
 import { createBot, HELPER } from '../src/bot.js';
-import { ORDER, setLevel } from '../src/level.js';
+import { SPAS, setLevel } from '../src/level.js';
 const only = process.argv[2] !== 'all' && process.argv[2],
   N = +process.argv[3] || 8,
   V = process.argv[4];
@@ -88,7 +88,7 @@ function day(kind, seed) {
   }
   return { worst, info, score: S.score };
 }
-for (const id of only ? only.split(',') : ORDER) {
+for (const id of only ? only.split(',') : SPAS) {
   setLevel(id);
   for (const k in KINDS) {
     const a = [];

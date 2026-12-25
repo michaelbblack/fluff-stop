@@ -15,7 +15,8 @@ const { sin, cos, abs, min, max, PI, sqrt, exp } = Math,
 const SPECIES = { ...BASE, ...CATS };
 let TEX = null,
   Q = 2,
-  thrift = 1;
+  thrift = 1,
+  crowd = 1;
 export const setFurDetail = v => {
   thrift = v;
 }; // fewer fur layers when a device is struggling
@@ -73,6 +74,19 @@ function lib(key) {
     crownR: sideR,
   });
 }
+/**
+ * For gardens with a crowd in them: the share of fur layers a guest keeps while it is small on screen. Below 1 it also wears
+ * a plainer body then, the one the Full picture always uses, which has half the triangles. Bodies are made here, before play.
+ */
+export function setCrowd(v) {
+  crowd = v;
+  if (v < 1 && Q > 2) for (const k of Object.keys(BASE)) if (BASE[k].kind !== 'staff') plain(lib(k));
+}
+const plain = L => {
+  if (L.far) return L.far;
+  const bk = bakeSpecies(L.sp, 1);
+  return (L.far = { bk, attrs: buildAttributes(bk, L.face), coats: L.sp.coats.map((_, i) => buildCoat(bk, i)) });
+};
 const coatOf = (L, i) => L.coats[i] || (L.coats[i] = buildCoat(L.bk, i));
 const faceOf = (L, i) =>
   L.faces[i] ||
@@ -642,6 +656,16 @@ function make(L, coat, apronColor, who) {
     geoHi.instanceCount = 16;
     geoHi.boundingSphere = g.boundingSphere;
   }
+  if (L.far) wearPlain();
+  /** The plainer body for when this guest is small on screen. */
+  function wearPlain() {
+    geoHi = g;
+    geoLo = new THREE.InstancedBufferGeometry();
+    geoLo.setIndex(L.far.attrs.index);
+    for (const k in L.far.attrs) if (k !== 'index') geoLo.setAttribute(k, L.far.attrs[k]);
+    for (const k in L.far.coats[coat]) geoLo.setAttribute(k, L.far.coats[coat][k]);
+    geoLo.boundingSphere = g.boundingSphere;
+  }
   const face = new THREE.Mesh(faceOf(L, coat), sp.real ? catFaceMaterial(U) : faceMaterial(U));
   face.matrixAutoUpdate = false;
   face.receiveShadow = false;
@@ -732,12 +756,13 @@ function make(L, coat, apronColor, who) {
     }
     const n = Math.round(
       (shellBase + (shellMax - shellBase) * clamp((px - 90) / 420, 0, 1)) *
+        (crowd + (1 - crowd) * clamp((px - 230) / 200, 0, 1)) *
         (1 + 0.4 * U.uFluff.value) *
         (1 - 0.3 * U.uWet.value),
     );
     U.uN.value = n;
     if (RICH.on) U.uDens.value = (sp.dens || 7.5) * (1 + 0.75 * clamp((px - 90) / 420, 0, 1));
-    g.instanceCount = n;
+    fur.geometry.instanceCount = n;
   };
   fur.onBeforeShadow = () => {
     fur.geometry.instanceCount = 1;
@@ -926,13 +951,19 @@ function make(L, coat, apronColor, who) {
         const want = S.px > (fur.geometry === geoHi ? 190 : 230) ? geoHi : geoLo;
         if (fur.geometry !== want) fur.geometry = want;
       }
-    } else
+    } else {
+      if (L.far && !geoHi) wearPlain(); // made before there was a crowd
+      if (geoHi) {
+        const want = crowd === 1 || !S.px || S.px > (fur.geometry === geoHi ? 230 : 270) ? geoHi : geoLo;
+        if (fur.geometry !== want) fur.geometry = want;
+      }
       U.uFace.value.set(
         S.eo > 0.5 ? max(0.02, min((S.eo - 0.5) * 2, 1) * bl) : 0,
         S.eo > 0.5 && bl < 0.5 ? 1 : S.sl,
         S.sm,
         sp.face.lid ? sp.face.lid * (1 - 0.45 * S.sm) : 0,
       );
+    }
     U.uWet.value = clamp(st.wet || 0, 0, 1);
     U.uFluff.value = clamp(st.fluff || 0, 0, 1);
     U.uHappy.value = happy;

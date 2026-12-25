@@ -48,7 +48,7 @@ function doorsFrom(read) {
   for (const garden of ORDER) {
     const best = Math.max(0, ...MODES.map(mode => read(oldKey(garden, mode))?.score).filter(isScore));
     any ||= best > 0;
-    stars += OLD_STARS[garden].filter(s => best >= s).length;
+    stars += (OLD_STARS[garden] || []).filter(s => best >= s).length;
   }
   return any ? ORDER.filter(id => LEVELS[id].need > 0 && LEVELS[id].need <= stars) : [];
 }

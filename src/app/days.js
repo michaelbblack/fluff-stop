@@ -3,6 +3,7 @@ import { createBot } from '../bot.js';
 import { createEnv } from '../env.js';
 import { createExtras } from '../extras.js';
 import { createFx } from '../fx.js';
+import { createStage } from '../games/stages.js';
 import { LEVEL as L, LEVELS, ORDER, setLevel } from '../level.js';
 import { createProps } from '../props.js';
 import { bestKey as keyOfBest, load, save } from '../saves.js';
@@ -10,6 +11,7 @@ import { TRAITS, createSim, dropIns, regulars } from '../sim.js';
 import { cam, frameShots } from './camera.js';
 import { Q, R, audio, game, hints, quality, scene, ui } from './context.js';
 import { setRoles, traitOf } from './draw.js';
+import { hap, pan } from './effects.js';
 import { resetFeel } from './feel.js';
 import { go } from './flow.js';
 import { smoother } from './loop.js';
@@ -28,8 +30,12 @@ export const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(be
 function loadLevel(id) {
   // a new garden is a new world; the animals, sounds and screens carry over
   clearViews();
-  for (const o of [game.env, game.props, game.fx, game.extras]) o?.dispose();
+  for (const o of [game.stage, game.env, game.props, game.fx, game.extras]) o?.dispose();
   setLevel(id);
+  // the old garden's day knows nothing of the new one's pegs and pools
+  game.day = createSim({ roles: setRoles(), traits: [0, 1].map(traitOf) });
+  game.day.arriveIn = 1e9;
+  game.day.players.forEach(remember);
   build();
   frameShots();
   warm();
@@ -40,6 +46,14 @@ function build() {
   game.props = createProps(scene, { quality });
   game.fx = createFx(scene, { quality });
   game.extras = createExtras(scene, { quality });
+  setStage();
+}
+/** Puts up the set for a day off, if this is one. */
+export function setStage() {
+  game.stage = createStage(scene, {
+    quality,
+    ctx: { audio, ui, fx: game.fx, hap, pan, human: i => game.slots[i] !== 'helper' && !game.bots[i] },
+  });
 }
 export function travel(id, then) {
   if (id === L.id) return then();
@@ -81,6 +95,7 @@ export function newDay(demo) {
     roles: demo ? ['host', 'herbalist'] : setRoles(),
     traits: demo ? [] : [0, 1].map(traitOf),
     book: game.dayMode === 'dropins' && !demo ? dropIns(game.seedN) : regulars(),
+    seed: game.dayMode === 'dropins' && !demo ? game.seedN : 0,
     dayLength: Q.has('day') ? +Q.get('day') : L.dayLength,
   });
   game.day.players.forEach(remember);
@@ -89,6 +104,7 @@ export function newDay(demo) {
   game.splits = [];
   game.isBest = false;
   game.pendingPhoto = null;
+  game.finale = false;
   game.opened = [];
   game.told = {};
   hints.reset();

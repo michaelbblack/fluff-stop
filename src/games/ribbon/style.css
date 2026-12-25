@@ -1,0 +1,42 @@
+/* What a knot at this post would be worth */
+.pin.rn-gain > div {
+  font-weight: 800;
+  font-size: 1.5em;
+  line-height: 1;
+  padding: 0.24em 0.55em 0.28em;
+  border-radius: 1em;
+  color: #4a2a2c;
+  background: #fff6e4;
+  box-shadow: 0 0.12em 0 rgb(60 20 60 / 0.35);
+}
+.pin.rn-gain.less > div {
+  color: #fff6e4;
+  background: #7a5a80;
+}
+
+/* The last look belongs to the garden: no clock, no numbers, and the words over the dark lawn in front */
+.ribbon-night .hud.closing :is(.clock, .score, .tag, .dial, .float, .pace) {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.ribbon-night .hud.closing ~ div .banner {
+  top: auto;
+  bottom: 1.6em;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ribbon-night .hud.closing ~ div .banner h1 {
+  font-size: 2.9em;
+}
+.ribbon-night .hud.closing ~ div .banner p {
+  display: none;
+}
+/* a lantern that lights up says it is done */
+.ribbon-night .dial.done b {
+  display: none;
+}
+/* after the first moments everybody knows who they are, and the ring at their feet says it too */
+.ribbon-night.known .tag {
+  opacity: 0;
+  transition: opacity 0.6s;
+}

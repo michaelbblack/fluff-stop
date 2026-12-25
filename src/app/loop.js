@@ -5,7 +5,7 @@ import { LEVEL as L, ORDER } from '../level.js';
 import { save } from '../saves.js';
 import { DT, bustle, neglect, step } from '../sim.js';
 import { createSmooth } from '../smooth.js';
-import { updateCam } from './camera.js';
+import { look, updateCam } from './camera.js';
 import { Q, R, audio, camera, game, hints, inp, quality, settings, ui } from './context.js';
 import { bestKey, isOpen, newDay } from './days.js';
 import { stepDemo } from './demo-screen.js';
@@ -106,7 +106,7 @@ function lastMinute() {
   if (n === game.lastSec) return;
   if (left < LAST && !(game.lastSec && game.lastSec <= LAST)) {
     audio.play('minute');
-    ui.callout('lantern', 'One minute left!', 'Finish what you have started and get those photos in.', 4.2);
+    ui.callout('lantern', 'One minute left!', L.last || 'Finish what you have started and get those photos in.', 4.2);
     hap(0, 0.2, 0.4, 200);
     hap(1, 0.2, 0.4, 200);
   }
@@ -127,6 +127,16 @@ function energy(dt) {
   game.busy += (to - game.busy) * (1 - Math.exp(-dt / (to > game.busy ? 3 : 7)));
   return game.busy;
 }
+// a day off ends with a look from above at what the two of you made, and that is the picture on the wall
+const FINALE = 7;
+function finale() {
+  if (!game.finale) {
+    game.finale = true;
+    look('finale', 2.6);
+  }
+  if (game.endTime > 2.4) ui.banner('');
+  if (game.endTime > 5.4 && !game.pics.length && !game.pendingPhoto) game.pendingPhoto = { index: 0 };
+}
 // whoever ran out of day gets a wave and a rain check, one after another
 function rainChecks() {
   const n = game.day.leftovers.length,
@@ -143,6 +153,8 @@ export function update(dt, devs) {
   if (game.moving) return;
   game.time += dt;
   if (!game.savesOpen) menus(devs);
+  // a menu choice can set off a trip to another garden: this frame has nothing left to update
+  if (game.moving) return;
   ui.wake(inp.asleep);
   if (game.mode === 'choose')
     game.slots.forEach((s, i) => {
@@ -189,7 +201,8 @@ export function update(dt, devs) {
       game.endTime = 0;
       game.checked = 0;
       ui.banner(
-        ['night', 'neon'].includes(L.theme) ? 'The moon is setting' : 'The lanterns are lit',
+        (game.day.score > 0 && L.closing) ||
+          (['night', 'neon'].includes(L.theme) ? 'The moon is setting' : 'The lanterns are lit'),
         game.day.leftovers.length
           ? 'Rain checks for everyone still here'
           : ['night', 'neon'].includes(L.theme)
@@ -205,8 +218,9 @@ export function update(dt, devs) {
     }
   } else if (game.mode === 'outro') {
     game.endTime += dt;
-    rainChecks();
-    if (game.endTime > (game.day.leftovers.length ? 4.6 : 3.4)) go('results');
+    if (game.day.kind) finale();
+    else rainChecks();
+    if (game.endTime > (game.day.kind ? FINALE : game.day.leftovers.length ? 4.6 : 3.4)) go('results');
   } else if (game.mode === 'choose') {
     for (const p of game.day.players) if (p.cheer > 0) p.cheer -= dt;
   }
@@ -222,7 +236,7 @@ export function update(dt, devs) {
           (game.mode === 'demo' && game.demo.d.beat < 9)
         ? 0.2
         : game.day.t01;
-  const sky = game.env.tod(tod);
+  const sky = L.tod ? L.tod[0] + (L.tod[1] - L.tod[0]) * game.day.t01 : game.env.tod(tod);
   game.env.setTime(sky);
   audio.setTime(sky);
   audio.setIntensity(energy(dt));
@@ -232,6 +246,7 @@ export function update(dt, devs) {
   game.env.update(dt, game.day, camera);
   game.props.update(dt, game.day);
   game.extras.update(dt, game.day, game.fx);
+  game.stage?.update(dt, game.day, { tod: sky, mode: game.mode, al: game.tickDebt / DT });
   game.fx.update(dt, game.day, sky);
   updateCam(dt);
   for (let i = 0; i < 2; i++) {

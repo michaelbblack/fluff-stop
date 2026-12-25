@@ -41,7 +41,7 @@ export function go(m) {
     clearViews();
     game.day = createSim({});
     game.day.players.forEach((p, i) => {
-      p.x = L.photo.arch.x + (i ? 0.62 : -0.62);
+      p.x = L.frontX + (i ? 0.62 : -0.62);
       p.z = 2.0;
       p.heading = i ? -0.12 : 0.12;
     });
@@ -70,12 +70,14 @@ export function go(m) {
     ui.clear();
     game.introTime = 2.6;
     ui.banner(
-      ['night', 'neon'].includes(L.theme)
-        ? 'Good evening!'
-        : L.theme === 'rooftop'
-          ? 'Good afternoon!'
-          : 'Good morning!',
-      'The springs are warm. Gate opens in a moment.',
+      L.hello
+        ? L.hello
+        : ['night', 'neon'].includes(L.theme)
+          ? 'Good evening!'
+          : L.theme === 'rooftop'
+            ? 'Good afternoon!'
+            : 'Good morning!',
+      L.opening || 'The springs are warm. Gate opens in a moment.',
     );
     audio.play('star');
   }

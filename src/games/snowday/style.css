@@ -1,0 +1,133 @@
+.sd-sign {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.22em 0.42em 0.22em 0.3em;
+  border-radius: 1.5em;
+  background: #fffaf0;
+  box-shadow:
+    0 0 0 0.12em #4a2c22,
+    0 0.22em 0.5em #3a203055;
+  font-size: 1.12em;
+  transition:
+    transform 0.25s,
+    opacity 0.25s,
+    box-shadow 0.25s;
+  animation: sd-in 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+#ui .sd-sign svg.sd-who {
+  width: 2.5em;
+  height: 2.5em;
+}
+.sd-sign circle.in {
+  fill: #cfe6ff;
+  stroke: #4a2c22;
+  stroke-width: 2.4;
+}
+.sd-sign circle.next {
+  fill: #ffc23d;
+  stroke: #4a2c22;
+  stroke-width: 2.8;
+}
+.sd-sign circle.later {
+  fill: #fffaf0;
+  stroke: #a98f80;
+  stroke-width: 2.2;
+  stroke-dasharray: 3.6 3.2;
+}
+.sd-yes .sd-sign {
+  transform: scale(1.18);
+  background: #fff0b8;
+  box-shadow:
+    0 0 0 0.16em #e8932a,
+    0 0 1.1em 0.3em #ffd76acc;
+}
+.sd-aim .sd-sign {
+  box-shadow:
+    0 0 0 0.16em #e8932a,
+    0 0 0.7em 0.12em #ffd76a88;
+}
+.sd-dial {
+  padding: 0.12em 0.4em 0.06em;
+  border-radius: 1em;
+  background: #fffaf0;
+  box-shadow:
+    0 0 0 0.1em #4a2c22,
+    0 0.2em 0.4em #3a203055;
+}
+#ui .sd-dial svg {
+  width: 5em;
+  height: 2.1em;
+  overflow: visible;
+}
+.sd-dial circle {
+  stroke: #4a2c22;
+  stroke-width: 2;
+  fill: #fffaf0;
+}
+.sd-dial .got {
+  fill: #ffc23d;
+}
+.sd-dial .go {
+  fill: #fff0c2;
+}
+.sd-dial .more {
+  stroke: #c4b1a4;
+  stroke-dasharray: 3.4 3;
+}
+.sd-dial .run {
+  fill: none;
+  stroke: #ef9420;
+  stroke-width: 4.6;
+}
+.sd-no .sd-sign {
+  opacity: 0.5;
+  transform: scale(0.86);
+}
+#ui .sd-cloud svg {
+  width: 5.6em;
+  height: 5.6em;
+  filter: drop-shadow(0 0.15em 0.25em #3a203066);
+}
+.sd-cloud {
+  animation: sd-in 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@keyframes sd-in {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+/* the last minute: every board is out, so each takes less room */
+.sd-many .sd-sign {
+  font-size: 0.84em;
+}
+.sd-off .sd-sign {
+  opacity: 0;
+  transform: scale(0.7);
+}
+/* patting takes half a second: a small ring is enough, and the ball itself says it is done */
+.sd-day .dial {
+  font-size: 0.62em;
+}
+.sd-day .dial.done {
+  visibility: hidden;
+}
+/* the last picture belongs to the friends: the headline goes below them on one line, and the clock and the points leave */
+.sd-end .hud :is(.clock, .score) {
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.sd-end .banner {
+  top: auto;
+  bottom: 1.6em;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.sd-end .banner h1 {
+  font-size: 2.9em;
+}
+.sd-end .banner p {
+  display: none;
+}

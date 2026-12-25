@@ -326,7 +326,7 @@ export function buildAll(quality) {
 
   // ---- rock pools
   LEVEL.pools.forEach((P, k) => {
-    if (P.kind !== 'rock') return;
+    if (P.kind !== 'rock' || P.off) return;
     const n = 19;
     for (let i = 0; i < n; i++) {
       const a = ((i + (r() - 0.5) * 0.3) / n) * 6.28318,
@@ -352,6 +352,7 @@ export function buildAll(quality) {
       const q = 1.36 + r() * 0.1;
       rockAt(P.x + Math.cos(a) * P.rx * q, P.z + Math.sin(a) * P.rz * q, 0.11 + r() * 0.08, { noShadow: true });
     }
+    if (P.plain) return;
     // bamboo spout out of a mossy boulder
     const x = P.x + (k ? 0.55 : -0.55);
     rockAt(x + 0.05, P.z - 1.62, 0.46, { h: 0.95, up: 0.35, c: '#a99f9b' });
@@ -370,7 +371,7 @@ export function buildAll(quality) {
     B.cyl(x, 0.93, -4.6, 0.068, 0.068, 0.05, { rx: 1.4, c: '#8aa352', seg: 9 });
   });
   // ---- cedar tub
-  {
+  if (!LEVEL.pools[2].off) {
     const P = LEVEL.pools[2],
       n = 24;
     for (let i = 0; i < n; i++) {
@@ -666,7 +667,7 @@ export function buildAll(quality) {
 
   // ---- photo moon arch
   L.keep = true;
-  photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt });
+  if (!LEVEL.game) photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt });
 
   L.keep = false;
   // ---- lantern strings: around the rim only so the play area stays open
@@ -790,10 +791,10 @@ export function buildAll(quality) {
     const c = { ...WOOD, c: '#a9683f', c2: '#7c4a30', r: 0.025 };
     const D = LEVEL.deck,
       w = D.hx * 2 - 0.02;
-    B.box(D.x, 0.02, D.z + 2.29, w, 0.09, 0.12, c);
-    B.box(D.x, 0.02, D.z - 2.29, w, 0.09, 0.12, c);
-    B.box(D.x - D.hx + 0.04, 0.02, D.z, 0.12, 0.09, 4.7, c);
-    B.box(D.x + D.hx - 0.03, 0.02, D.z, 0.12, 0.09, 4.7, c);
+    B.box(D.x, 0.02, D.z + (D.hz - 0.03), w, 0.09, 0.12, c);
+    B.box(D.x, 0.02, D.z - (D.hz - 0.03), w, 0.09, 0.12, c);
+    B.box(D.x - D.hx + 0.04, 0.02, D.z, 0.12, 0.09, D.hz * 2 + 0.06, c);
+    B.box(D.x + D.hx - 0.03, 0.02, D.z, 0.12, 0.09, D.hz * 2 + 0.06, c);
   }
 
   // ---- boulders and shrubs. keep clear of the play area
@@ -1096,9 +1097,9 @@ export function buildAll(quality) {
   tree(-11, -8.9, crown, { cell: CELL.leaf, c: '#a8d06a', c2: '#4a8548', core: '#3f7440', s: 1.3 });
   tree(12, 3.35 - 3.4, crown, { ...CH, s: 0.8, lean: -0.2 });
   tree(-12.6, 1.35, crown, { ...MA, s: 0.72, lean: 0.1 });
-  // willow over the falls
+  // willow over the falls, or by the bathhouse where there are none
   {
-    const x = LEVEL.id === 'springs' ? 5.55 : Math.max(...SS.map(q => q.x + q.half)) + 1.9,
+    const x = LEVEL.id === 'springs' || !SS.length ? 5.55 : Math.max(...SS.map(q => q.x + q.half)) + 1.9,
       z = -7.6,
       y = g0(x, z);
     const cb = [

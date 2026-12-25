@@ -621,6 +621,7 @@ export class Builder {
     return this;
   }
   build() {
+    if (!this.parts.length) return new THREE.BufferGeometry(); // a day off has no stations to build
     const g = mergeGeometries(this.parts, false);
     for (const p of this.parts) p.dispose();
     this.parts = [];

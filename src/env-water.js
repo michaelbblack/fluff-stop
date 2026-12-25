@@ -76,6 +76,7 @@ export function createWater(quality) {
       q = [],
       ix = [];
     LEVEL.pools.forEach((P, k) => {
+      if (P.off) return;
       const n = 56,
         R = 10,
         b0 = p.length / 3;
@@ -194,16 +195,17 @@ export function createWater(quality) {
         }
         ribbon(st, X);
       }
-    for (const k of [0, 1]) {
-      const P = LEVEL.pools[k],
-        x = P.x + (k ? 0.55 : -0.55),
-        s = [];
-      for (let i = 0; i <= 9; i++) {
-        const t = i / 9;
-        s.push({ y: 0.86 - 0.76 * t * t, z: -4.52 + 0.42 * t, w: 0.065 + 0.03 * t, f: 1, c: 0.05 });
+    if (!LEVEL.game)
+      for (const k of [0, 1]) {
+        const P = LEVEL.pools[k],
+          x = P.x + (k ? 0.55 : -0.55),
+          s = [];
+        for (let i = 0; i <= 9; i++) {
+          const t = i / 9;
+          s.push({ y: 0.86 - 0.76 * t * t, z: -4.52 + 0.42 * t, w: 0.065 + 0.03 * t, f: 1, c: 0.05 });
+        }
+        ribbon(s, x);
       }
-      ribbon(s, x);
-    }
     {
       const s = [];
       for (let i = 0; i <= 9; i++) {

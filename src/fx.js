@@ -753,7 +753,7 @@ export function createFx(scene, { quality = 2 } = {}) {
         mix = s ? s.mix || 0 : 0;
       if (s && s.scent) cc.set(SCENT[s.scent].color).lerp(STEAM0, 1 - 0.32 * mix);
       else cc.copy(STEAM0);
-      if (s && s.warm < 0.02 && LEVEL.wood) continue;
+      if (p.off || (s && s.warm < 0.02 && LEVEL.wood)) continue;
       poolT[i] -= dt * (LEVEL.wood && s ? 0.35 + 0.65 * s.warm : 1);
       if (poolT[i] <= 0) {
         poolT[i] = (p.kind === 'tub' ? 0.42 : 0.22) / Q; // mostly along the back rim, where nobody's face is

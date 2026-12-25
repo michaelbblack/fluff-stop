@@ -13,32 +13,25 @@ import { go } from './flow.js';
 import { NOIN, latch } from './loop.js';
 import { clearViews, remember, setStaff } from './views.js';
 const cv = [new THREE.Vector3(), new THREE.Vector3()];
-export function openDemo(back, dev) {
+export function openDemo(back, dev, keep) {
+  // taken before the trip: loading a garden starts a fresh day
+  if (back === 'pause')
+    keep ||= {
+      from: L.id,
+      S: game.day,
+      pics: game.pics,
+      splits: game.splits,
+      bots: game.bots,
+      bestRun: game.bestRun,
+      prevBest: game.prevBest,
+      isBest: game.isBest,
+      menu: game.menu,
+    };
   if (L.id !== 'springs') {
     game.home ||= L.id;
-    return travel('springs', () => openDemo(back, dev));
+    return travel('springs', () => openDemo(back, dev, keep));
   }
-  game.demo = {
-    d: createDemo(),
-    back,
-    dev,
-    beat: -1,
-    S: null,
-    keep:
-      back === 'pause'
-        ? {
-            S: game.day,
-            pics: game.pics,
-            splits: game.splits,
-            bots: game.bots,
-            bestRun: game.bestRun,
-            prevBest: game.prevBest,
-            isBest: game.isBest,
-            menu: game.menu,
-          }
-        : null,
-    p: null,
-  };
+  game.demo = { d: createDemo(), back, dev, beat: -1, S: null, keep: keep || null, p: null };
   game.pics = [];
   game.splits = [];
   game.tickDebt = 0;
@@ -87,10 +80,10 @@ export function stageDemo() {
       setTimeout(() => game.mode === 'demo' && audio.play('star', { pitch: 1 + i * 0.12 }), 350 + i * 220);
 }
 export function closeDemo() {
-  if (game.demo.keep && game.home && !game.prac) {
-    const h = game.home;
+  const from = game.demo.keep?.from;
+  if (from && from !== L.id) {
     game.home = null;
-    return travel(h, closeDemo);
+    return travel(from, closeDemo);
   }
   const { back, keep } = game.demo;
   save('seenDemo', true);

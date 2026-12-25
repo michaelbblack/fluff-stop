@@ -86,6 +86,15 @@ export const ICON = {
     `<path d="M9 25l10 10 20-22" fill="none" stroke="#4f9a55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   ),
   sparkle: S(`<path d="M24 4c2 12 6 17 20 20-14 3-18 8-20 20-2-12-6-17-20-20C18 21 22 16 24 4Z" fill="#ffd95e" ${O}/>`),
+  // the nap pile: a bunny and its one square, the three hearts, somebody closed in on every side
+  napfetch: S(
+    `<rect x="4" y="25" width="19" height="19" rx="4" fill="#ff7fae" ${O}/><path d="M8 29h11v11H8Z" fill="none" stroke="#fff8ec" stroke-width="1.800" stroke-dasharray="3 2.500"/><path d="M29 22c-4-9-3-17 0-18 4 0 5 8 5 14 1-6 3-13 7-13 3 2 2 11-2 18Z" fill="#fff" ${O}/><path d="M24 33c0-8 5-13 11-13s10 5 10 12-4 12-10 12-11-4-11-11Z" fill="#fff" ${O}/><path d="M30 32q2 2 4 0M38 32q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2.200" stroke-linecap="round"/>`,
+  ),
+  // wider than the others: each heart over whoever gives it
+  naphearts: `<svg viewBox="-24 0 96 48" style="width:200%;margin-left:-50%"><path d="M-8 21c-6-3.500-9.500-7-9.500-11 0-6 7-7 9.500-2.500 2.500-4.500 9.500-3.500 9.500 2.500 0 4-3.500 7.500-9.500 11Z" fill="#ff4f73" ${O}/><path d="M24 21c-3 0-3-2.500-4.500-3.500-3-1-3.500-3.500-3.500-5.500-1-3 1-5.500 4-5.500 1.500-2 3 0 4 1.500 1-1.500 2.500-3.500 4-1.500 3 0 5 2.500 4 5.500 0 2-.500 4.500-3.500 5.500-1.500 1-1.500 3.500-4.500 3.500Z" fill="#fffdf7" stroke="#6a5aa8" stroke-width="2.600"/><path d="M56 22c-6-4-9.500-7-9.500-11 0-5 5-6.500 7.500-3.500-.500-3 1-5 2.500-7 3 2.500 3.500 4.500 2.500 7 3-2.500 7 0 7 4s-4 7-10 10.500Z" fill="#ff9a2e" ${O}/><path d="M-14 33c-3-5-2-9 0-9 3 0 4 4 4 8M-2 33c3-5 2-9 0-9-3 0-4 4-4 8" fill="#fff" ${O}/><circle cx="-8" cy="38" r="9" fill="#fff" ${O}/><path d="M-14 38q2 2 4 0M-6 38q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2" stroke-linecap="round"/><path d="M24 27c3-2 6 0 6.500 2.500 4 .500 5 4 3.500 6.500 2 3 .500 6.500-3 7-1.500 3.500-5 4.500-7 3-2 1.500-5.500.500-7-3-3.500-.500-5-4-3-7-1.500-2.500-.500-6 3.500-6.500C18 27 21 25 24 27Z" fill="#fffdf7" ${O}/><ellipse cx="24" cy="38" rx="6.500" ry="6" fill="#5b4048"/><path d="M19 37q2 2 4 0M25 37q2 2 4 0" fill="none" stroke="#fff6e2" stroke-width="2" stroke-linecap="round"/><circle cx="48.500" cy="30" r="3.500" fill="#a5673a" ${O}/><circle cx="63.500" cy="30" r="3.500" fill="#a5673a" ${O}/><rect x="45" y="28.500" width="22" height="18.500" rx="8" fill="#a5673a" ${O}/><path d="M50 36q2 2 4 0M58 36q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2" stroke-linecap="round"/><rect x="51" y="39.500" width="10" height="6" rx="3" fill="#7a4526"/></svg>`,
+  napgold: S(
+    `<g ${O}><rect x="3" y="3" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="17.500" y="3" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="32" y="3" width="13" height="13" rx="3" fill="#ff7fae"/><rect x="3" y="17.500" width="13" height="13" rx="3" fill="#c8743a"/><rect x="32" y="17.500" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="3" y="32" width="13" height="13" rx="3" fill="#c8743a"/><rect x="17.500" y="32" width="13" height="13" rx="3" fill="#ff7fae"/><rect x="32" y="32" width="13" height="13" rx="3" fill="#6f8df0"/></g><rect x="13" y="13" width="22" height="22" rx="5" fill="#ffd95e" ${O}/><path d="M24 16.500l2.400 4.800 5.200.8-3.800 3.700.9 5.200-4.700-2.500-4.700 2.500.9-5.200-3.800-3.700 5.200-.8Z" fill="#fff8ec" stroke="#c8781e" stroke-width="1.800"/>`,
+  ),
   two: S(
     `<circle cx="16" cy="17" r="8" fill="#ff8f6b" ${O}/><circle cx="33" cy="17" r="8" fill="#4fc3ff" ${O}/><path d="M4 41c0-8 5-13 12-13s8 3 8.500 5c1-3 4-5 8.500-5 7 0 12 5 12 13Z" fill="#fff8ec" ${O}/>`,
   ),
@@ -133,6 +142,12 @@ export const ICON = {
   ),
   belt: S(
     `<rect x="4" y="26" width="40" height="13" rx="6.500" fill="#6b7a8f" ${O}/><circle cx="11.500" cy="32.500" r="2.600" fill="#dfe8ee"/><circle cx="24" cy="32.500" r="2.600" fill="#dfe8ee"/><circle cx="36.500" cy="32.500" r="2.600" fill="#dfe8ee"/><rect x="8" y="12" width="14" height="13" rx="4" fill="#ffd23f" ${O}/><path d="M28 18h12M35 12.500l6 5.500-6 5.500" fill="none" stroke="#4a2c22" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  roll: S(
+    `<circle cx="17" cy="31" r="12.5" fill="#fff" ${O}/><circle cx="35" cy="32" r="8.5" fill="#e9f4ff" ${O}/><circle cx="25" cy="14" r="9.5" fill="#f6fbff" ${O}/><path d="M11 27q3-5 8-5M21 11q2-2 4-2" stroke="#bcd8f0" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  ),
+  ribbon: S(
+    `<path d="M4 34C12 8 20 44 28 20S42 12 45 16" fill="none" stroke="#4a2c22" stroke-width="10" stroke-linecap="round"/><path d="M4 34C12 8 20 44 28 20S42 12 45 16" fill="none" stroke="#ff7a8a" stroke-width="5.400" stroke-linecap="round"/><path d="M4 13C16 12 32 30 44 36" fill="none" stroke="#4a2c22" stroke-width="10" stroke-linecap="round"/><path d="M4 13C16 12 32 30 44 36" fill="none" stroke="#ffcf4a" stroke-width="5.400" stroke-linecap="round"/>`,
   ),
   mark: S(
     `<path d="M15 17c-5-4 3-7-1-12M24 15c-5-4 3-7-1-12M33 17c-5-4 3-7-1-12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="10" cy="26" rx="4" ry="5" fill="currentColor"/><ellipse cx="19" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="29" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="38" cy="26" rx="4" ry="5" fill="currentColor"/><path d="M24 29c7 0 13 6 13 11s-6 5-13 4c-7 1-13 1-13-4s6-11 13-11Z" fill="currentColor"/>`,

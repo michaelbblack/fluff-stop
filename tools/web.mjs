@@ -113,7 +113,7 @@ await paste(
 );
 ok(
   'an old save keeps its gardens open but not its scores',
-  (await page.evaluate(() => localStorage.getItem('fluff.doors'))) === '["maple","rooftop","snow"]' &&
+  (await page.evaluate(() => localStorage.getItem('fluff.doors'))) === '["maple","snowday","rooftop","snow"]' &&
     (await best('best3.maple.regulars')) === null,
   await said(),
 );

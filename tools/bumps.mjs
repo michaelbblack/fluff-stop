@@ -1,5 +1,5 @@
 // Nobody walks through anybody. Players pushed at each other, at guests and at seats, walking and dashing, in every garden.
-import { ORDER, setLevel, LEVEL as L } from '../src/level.js';
+import { SPAS, setLevel, LEVEL as L } from '../src/level.js';
 import { createSim, step, admit } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
@@ -43,7 +43,7 @@ const spot = () => {
     }
   return null;
 };
-for (const id of only ? [only] : ORDER) {
+for (const id of only ? [only] : SPAS) {
   setLevel(id);
   const c = spot();
   if (!c) {

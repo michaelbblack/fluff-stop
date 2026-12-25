@@ -114,11 +114,11 @@ if (part === 'unlock') {
     /Maple/.test(await text('.gcard.sel h2')) && /New/.test(await text('.gcard.sel')),
   );
   await tap(0, 15);
-  ok('Sunset Rooftop is shut', /1 more star/.test(await text('.gcard.sel')));
+  ok('Snow Day is shut', /1 more star/.test(await text('.gcard.sel')));
   await tap(0, 13);
-  ok('down goes to the row below', /Neon Lane/.test(await text('.gcard.sel h2')));
+  ok('down goes to the row below', /Moonlight Lagoon/.test(await text('.gcard.sel h2')));
   await tap(0, 12);
-  ok('and up comes back', /Rooftop/.test(await text('.gcard.sel h2')));
+  ok('and up comes back', /Snow Day/.test(await text('.gcard.sel h2')));
   await tap(0, 0);
   ok('and stays shut', (await mode()) === 'garden' && (await at()) === 'springs');
   await tap(0, 14);
@@ -140,7 +140,7 @@ if (part === 'unlock') {
   await tap(0, 0, 0.6);
   ok('same garden, no trip', (await mode()) === 'plan');
   await day(3500);
-  ok('five stars open the snow', /(Rooftop|Snowdrop Ridge)/.test(await text('.opened')));
+  ok('five stars open more, Snow Day first', /Snow Day/.test(await text('.opened')));
   await tap(1, 3, 0.6);
   await tap(0, 2, 0.3);
   ok('X opens them all', await ev(() => !document.querySelector('.gcard.shut')));

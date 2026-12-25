@@ -45,7 +45,16 @@ function expose() {
   sm.needsUpdate = nu;
 }
 function aim() {
+  if (L.finale) {
+    // a day off is photographed from above, the whole thing in one picture
+    photoCam.position.set(...L.finale.p);
+    photoCam.fov = L.finale.snap ?? L.finale.f + 4;
+    photoCam.lookAt(...L.finale.l);
+    photoCam.updateProjectionMatrix();
+    return;
+  }
   const A = L.photo.arch;
+  photoCam.fov = 34;
   photoCam.position.set(A.x, 1.35, A.z + 5.6);
   photoCam.lookAt(A.x, 0.82, A.z + 0.6);
   photoCam.updateProjectionMatrix();
@@ -83,7 +92,7 @@ export async function takePhoto(e) {
   const src = (mine[e.index] = qcv.toDataURL('image/jpeg', 0.88));
   if (game.pics === mine) {
     if (game.mode === 'results') drawResults();
-    else ui.polaroid(src, names, e.index);
+    else if (!game.day.kind) ui.polaroid(src, names, e.index);
   }
 }
 export function warm() {

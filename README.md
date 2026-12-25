@@ -1,6 +1,6 @@
 # The Fluff Stop
 
-A two-player co-op hot-spring spa. Seven gardens, one HTML file, no internet needed.
+A two-player co-op hot-spring spa. Ten levels, one HTML file, no internet needed.
 
 ## Play
 Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers, then press A on each.
@@ -39,6 +39,17 @@ Nobody walks through anybody (`src/sim/bumps.js`): a walk is a soft nudge, a das
 The last minute (`lastMinute` in `src/app/loop.js`): a chime, a bigger red clock, a glowing edge, and music a step higher and quicker. The last ten seconds count down.
 
 Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city scenery in `src/city-*.js`, the machines in `src/gadgets.js`. Add `?all` to the address to open every garden.
+
+## Days off
+Three levels are not spa days at all. They sit among the gardens, marked "Day off", and each is its own small game.
+
+| Level | Opens at | The idea | What there is to get good at |
+|---|---|---|---|
+| Snow Day | 3 stars | Roll snowballs from the snow you walk on and stack them into snow friends | The lawn is the resource: which strip to clear, when to press on to a bigger ball, keeping the roads green |
+| The Great Nap Pile | 6 stars | Fit sleepy guests together on one giant quilt | Who goes beside whom, and which gaps to leave for the next guest |
+| Ribbon Night | 9 stars | Each hold an end of a ribbon, wrap it round posts and tie it | A plan for the whole sky: a star opens where two colors cross |
+
+A day off is a level with `game` set in `src/level.js`. Its rules are in `src/games/<name>/rules.js` (no browser needed) and its look in `src/games/<name>/stage.js`; `src/games/common.js` holds what they share. The clock, score, stars, hints, helper, try-out lesson and results page are the same as everywhere else. `tools/games/<name>.mjs` tests each one.
 
 ## Smoothness
 Pause menu, "Smoothness report": every pause longer than a tenth of a second, with how much of it was the game's own code and what had just happened. `src/smooth.js` keeps it, and lowers the sharpness in menus (or mid-day only if the game is crawling). `warm()` in `src/main.js` draws one of everything before play; `tools/late-shaders.mjs` checks that nothing is left to prepare mid-day.

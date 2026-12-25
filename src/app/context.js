@@ -74,6 +74,7 @@ export const game = {
   props: null,
   fx: null,
   extras: null,
+  stage: null, // the set for a day off, when it is one
   savesOpen: false,
   mode: 'load',
   day: null,
