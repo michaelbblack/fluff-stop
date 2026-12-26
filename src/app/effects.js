@@ -34,7 +34,10 @@ function explain(k, text) {
   ui.callout(TRICKS[k].icon, TRICKS[k].name, text, 6);
 } // the first two days it happens, say what to do about it
 // Every gift says what it just did, in gold, where it happened. The sparkle comes every time, the words at most every few seconds.
-const saved = e => `${Math.round(game.day.players[e.p].gift.sec)}s saved so far`;
+const saved = e => {
+  const n = Math.round(game.day.players[e.p].gift.sec);
+  return n ? `${n}s saved so far` : '';
+};
 const SAYS = {
   bee: ['Big paws!', saved],
   pj: [

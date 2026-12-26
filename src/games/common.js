@@ -234,7 +234,7 @@ export function makeLesson(S, { trick, title, steps, people = [0], before }) {
     C.now = {
       key: q.key,
       title: q.title || title,
-      text: typeof q.text === 'function' ? q.text(S, C) : q.text,
+      text: typeof q.text === 'function' ? q.text(S, C, seen) : q.text,
       who,
       marks: t ? [{ x: t.x, z: t.z, p: t.p ?? -1, act: t.act || 'floor' }] : [],
     };

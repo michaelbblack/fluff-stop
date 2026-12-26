@@ -1,6 +1,6 @@
 // Learning to tuck in, on the real quilt with no clock: tuck, side by side, turn, three hearts, golden sleep.
 import { makeLesson } from '../common.js';
-import { at, spot, spots, tryOut } from './grid.js';
+import { at, lie, spot, spots, tryOut } from './grid.js';
 import { callNext, dropGuest, guest, makeGuest, sendHome } from './guests.js';
 import { layDown } from './pile.js';
 import { create } from './rules.js';
@@ -70,7 +70,19 @@ const waiting = S => {
 
 export function lesson({ roles, traits, people } = {}) {
   const S = create({ roles, traits, lesson: true });
-  let turned = 0; // tucks to wait for, once the duck has been turned
+  let turned = null, // how many were tucked in when they first turned one
+    won = null; // when the step came right: a moment to look at it before the next card
+  const ENOUGH = 3, // tucks in other places before the lesson moves on by itself: it never keeps anybody
+    linger = ok => {
+      if (ok) won ??= S.tick;
+      return won !== null && S.tick - won > 130;
+    },
+    fresh = f => () => {
+      won = null;
+      f?.();
+    },
+    golden = () => S.guests.some(g => g.golden),
+    best = n => S.guests.some(g => g.at === 'asleep' && g.hearts >= n);
   // where a bunny would win this many hearts
   const cosy = n => spots(S.cells, 'bunny').find(q => tryOut(S.cells, 'bunny', q, id => guest(S, id)).own >= n);
   // for the duck, whichever way round it is just now: a free place near the middle
@@ -87,64 +99,101 @@ export function lesson({ roles, traits, people } = {}) {
     people,
     trick: 'nap',
     title: 'Tucking in',
+    // somebody cuddled part of the scene awake: set it again
+    before: (S, C) => {
+      if (won !== null || golden() || S.players.some(p => p.work)) return;
+      const key = C.now?.key,
+        [list, whole] =
+          key === 'three'
+            ? [WARM, () => cosy(3)]
+            : key === 'gold'
+              ? [COSY, () => !S.cells[at(GAP.c, GAP.r)] && !lie(S.cells, GAP).open]
+              : [];
+      if (!list || whole()) return;
+      porchOf(S, 'B', 'bunny');
+      scene(S, list);
+    },
     steps: [
       {
         key: 'tuck',
+        title: 'Tuck somebody in',
         text: S =>
           led(S)
             ? 'Walk onto the quilt. Hold {a} to tuck your bunny in.'
-            : 'Press {a} beside a sleepy bunny. It hops along with you.',
-        setup: () => porchOf(S, 'B', 'bunny'),
+            : 'Fill the quilt with sleepy guests! Press {a} beside a bunny and it hops along.',
+        setup: fresh(() => porchOf(S, 'B', 'bunny')),
         target: () => here(() => MIDDLE),
         done: (S, seen) => seen.tucked > 0,
       },
       {
         key: 'heart',
-        text: 'Now a second bunny right beside the first. Friends make hearts!',
-        target: () => here(() => cosy(1) || MIDDLE),
-        done: S => S.guests.some(g => g.at === 'asleep' && g.friend),
+        title: 'Make a heart',
+        text: (S, C, seen) =>
+          won !== null
+            ? 'A heart each! Every heart on the quilt earns points.'
+            : seen.tucked
+              ? 'Not touching yet. Tuck the next one right beside another bunny, at the arrow.'
+              : 'Now a second bunny right beside the first. Friends make hearts!',
+        setup: fresh(),
+        target: () => (won !== null ? null : here(() => cosy(1) || MIDDLE)),
+        done: (S, seen) => linger(best(1)) || (won === null && seen.tucked >= ENOUGH),
       },
       {
         key: 'turn',
-        text: S =>
-          !led(S)
-            ? 'Fetch a duck. Ducks need two squares.'
-            : turned
-              ? 'It fits both ways. Now hold {a} to tuck your duck in.'
-              : 'On the quilt, {y} turns the duck the other way.',
-        setup: () => {
-          turned = 0;
+        title: 'Ducks need two squares',
+        text: (S, C, seen) =>
+          won !== null
+            ? 'Sweet dreams, duck!'
+            : led(S)
+              ? turned !== null
+                ? 'It fits both ways. Now hold {a} to tuck your duck in.'
+                : 'Press {y} to turn your duck the other way, then hold {a} to tuck it in.'
+              : seen.tucked
+                ? 'That works too! Fetch one more, and press {y} to turn it first.'
+                : 'Fetch a duck. The tile above it shows the two squares it needs.',
+        setup: fresh(() => {
+          turned = null;
           porchOf(S, 'D', 'duck');
-        },
-        target: () => here(duckSpot),
-        // they see it turn and tuck it in themselves before anything else happens
+        }),
+        target: () => (won !== null ? null : here(duckSpot)),
+        // turned and tucked in; or tucked in twice without turning, which is a fine way to put ducks to bed too
         done: (S, seen) => {
-          if (seen.turn && !turned) turned = 1 + (seen.tucked || 0);
-          return turned > 0 && (seen.tucked || 0) >= turned;
+          const n = seen.tucked || 0;
+          if (seen.turn) turned ??= n;
+          return linger(n > (turned ?? 1));
         },
       },
       {
         key: 'three',
-        text: 'Sheep are pillows, capybaras are warm. Find the spot with three hearts!',
-        setup: () => {
+        title: 'Three hearts',
+        text: (S, C, seen) =>
+          won !== null
+            ? 'Three hearts: a friend, a pillow and a warm neighbour. As good as it gets!'
+            : seen.tucked
+              ? 'Not all three there. Follow the arrow: beside the sheep, the bunny and the capybara.'
+              : 'Sheep are pillows, capybaras are warm. Find the spot with three hearts!',
+        setup: fresh(() => {
           porchOf(S, 'B', 'bunny');
           scene(S, WARM);
-        },
-        target: () => here(() => cosy(3)),
-        done: S => S.guests.some(g => g.at === 'asleep' && g.hearts === 3),
+        }),
+        target: () => (won !== null ? null : here(() => cosy(3))),
+        done: (S, seen) => linger(best(3)) || (won === null && seen.tucked >= ENOUGH),
       },
       {
         key: 'gold',
-        text: S =>
-          S.guests.some(g => g.golden)
-            ? 'Snug on every side: golden! Soon they wake up rested and leave a space.'
-            : 'One gap left. Tuck a bunny in there and see who glows.',
-        setup: () => {
+        title: 'Golden sleep',
+        text: (S, C, seen) =>
+          golden()
+            ? 'Snug on every side: golden! Soon they wake up rested, earn points and leave a space.'
+            : seen.tucked
+              ? 'Still one gap in the middle. Tuck a bunny in there, at the arrow.'
+              : 'One gap left. Tuck a bunny in there and see who glows.',
+        setup: fresh(() => {
           porchOf(S, 'B', 'bunny');
           scene(S, COSY);
-        },
-        target: () => (S.guests.some(g => g.golden) ? null : here(() => (S.cells[at(GAP.c, GAP.r)] ? null : GAP))),
-        done: (S, seen) => seen.rested > 0,
+        }),
+        target: () => (golden() ? null : here(() => (S.cells[at(GAP.c, GAP.r)] ? null : GAP))),
+        done: (S, seen) => seen.rested > 0 || (seen.tucked >= ENOUGH && !golden()),
       },
     ],
   });

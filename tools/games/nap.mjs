@@ -596,7 +596,7 @@ function pupil(i, think) {
         wait = think;
         return { ...I, [b]: true };
       };
-    if (C.now.key === 'turn' && G?.ok && !/both ways/.test(C.now.text)) return act('y');
+    if (C.now.key === 'turn' && G?.ok && /to turn your duck/.test(C.now.text)) return act('y');
     if (led ? G?.ok && Math.hypot(G.x - m.x, G.z - m.z) < 0.7 : p.pick) return act('a');
     // too close: step back and look again
     const k = led && d < 0.7 ? -1 : 1;
@@ -646,6 +646,64 @@ for (const [k, who] of [
   );
   ok('random buttons and skipping get through the lesson', r.C.done && !r.err, `${r.t.toFixed(0)}s ${r.err}`);
 }
+// pupils with ideas of their own: the lesson has to go on whatever they do, and say something about it
+function stubborn(i, how) {
+  const roll = dice(31 + i);
+  let wait = 1,
+    aim = null,
+    lead0 = 0,
+    mood = false; // a cuddle after every tuck
+  return C => {
+    const S = C.S,
+      p = S.players[i],
+      I = { mx: 0, mz: 0 },
+      led = p.lead.length;
+    if (p.work) return { ...I, [p.work.kind === 'cuddle' ? 'x' : 'a']: true };
+    if ((wait -= 1 / 60) > 0) return I;
+    if (led !== lead0) aim = null;
+    lead0 = led;
+    if (led) mood = how === 'cuddler';
+    if (led || (mood && C.now.key !== 'tuck')) aim ||= { x: roll() * 10 - 5, z: roll() * 6 - 3.8 };
+    const m = (led || aim ? aim : null) || C.now.marks[0];
+    if (!m) return I;
+    const dx = m.x - p.x,
+      dz = m.z - p.z,
+      d = Math.hypot(dx, dz) || 1;
+    if (!led && p.pick) return ((wait = 0.6), { ...I, a: true });
+    if (d < 0.6) {
+      aim = null;
+      if (!led) mood = false;
+      wait = 0.5;
+      return { ...I, a: !!led, x: !led };
+    }
+    return { mx: dx / d, mz: dz / d };
+  };
+}
+for (const how of ['who never turns a duck and tucks in anywhere', 'cuddler'])
+  for (const who of [[0], [1], [0, 1]]) {
+    const ps = who.map(i => [i, stubborn(i, how)]),
+      cards = new Set(),
+      r = learn(
+        who,
+        C => {
+          cards.add(C.now.text);
+          const I = [NONE, NONE];
+          for (const [i, f] of ps) I[i] = f(C);
+          return I;
+        },
+        240,
+      );
+    ok(
+      `the lesson lets a pupil through ${how === 'cuddler' ? 'who cuddles sleepers awake' : how} (${who.join(' and ')})`,
+      r.C.done && !r.err,
+      `${r.t.toFixed(0)}s, ${r.C.S.tucks} tucked in ${r.err} ${r.C.done ? '' : r.C.now.key}`,
+    );
+    if (how !== 'cuddler')
+      ok(
+        'and says so',
+        [...cards].some(c => /works too/.test(c)),
+      );
+  }
 ok('every spot on an empty quilt is offered', spots(new Array(60).fill(0), 'capybara').length === 8 * 5 + 9 * 4);
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);
