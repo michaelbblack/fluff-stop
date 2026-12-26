@@ -80,7 +80,7 @@ export const LEVELS = {
     need: 0,
     hints: 'auto',
     book: null,
-    stars: [650, 1600, 2800, 4000],
+    stars: [650, 1600, 2400, 4000],
     lantern: 5300,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
@@ -213,7 +213,7 @@ export const LEVELS = {
     need: 2,
     hints: 'button',
     book: 11,
-    stars: [650, 1500, 2600, 3700],
+    stars: [650, 1500, 2300, 3700],
     lantern: 4900,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
@@ -279,7 +279,7 @@ export const LEVELS = {
     need: 5,
     hints: 'none',
     book: 23,
-    stars: [600, 1450, 2400, 3400],
+    stars: [600, 1450, 2200, 3400],
     lantern: 4400,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
@@ -336,7 +336,7 @@ export const LEVELS = {
     need: 8,
     hints: 'none',
     book: 42,
-    stars: [650, 1600, 2800, 4000],
+    stars: [650, 1600, 2500, 4000],
     lantern: 5100,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
@@ -396,7 +396,7 @@ export const LEVELS = {
     need: 3,
     hints: 'button',
     book: 61,
-    stars: [700, 1800, 3200, 4500],
+    stars: [700, 1800, 2800, 4500],
     lantern: 5700,
     paths: [],
     lamps: [
@@ -451,7 +451,7 @@ export const LEVELS = {
     need: 7,
     hints: 'none',
     book: 77,
-    stars: [600, 1450, 2400, 3400],
+    stars: [600, 1450, 2050, 3400],
     lantern: 4400,
     paths: [],
     lamps: [
@@ -507,7 +507,7 @@ export const LEVELS = {
     need: 10,
     hints: 'none',
     book: 95,
-    stars: [550, 1300, 2200, 3200],
+    stars: [550, 1300, 2000, 3200],
     lantern: 4200,
     paths: [],
     lamps: [

@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)),
   only = process.argv[2] || '';
 const jobs = [
   'rules',
+  'review',
   'shed',
   'playtest',
   'keepup',

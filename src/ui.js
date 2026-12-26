@@ -17,6 +17,7 @@ import t9 from './thumbs/nap.jpg';
 import t10 from './thumbs/ribbon.jpg';
 import { GAMES } from './games/index.js';
 import { TRICKS } from './tricks.js';
+import { reviewDay } from './review.js';
 import { shyAt, SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
 export const PC = ['var(--p0)', 'var(--p1)'];
 const THUMB = {
@@ -369,9 +370,7 @@ export function createUI() {
         n = S.served.length,
         sum = k => S.served.reduce((a, g) => a + (g.parts[k] || 0), 0),
         stf = S.photos.reduce((a, p) => a + p.bonus, 0);
-      const missH = n * 60 - sum('hearts'),
-        missP = n * RULES.perfect - sum('perfect'),
-        missG = n * 60 - sum('group');
+      const V = reviewDay(S, LV);
       const L = (a, b, c = '') => `<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
       const w = S.photos.length > 12 ? 9.2 : S.photos.length > 8 ? 11 : S.photos.length > 6 ? 12.5 : 16;
       const main =
@@ -397,7 +396,7 @@ export function createUI() {
             }</div>
         <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
         ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
-        ${L('<b>Still on the table</b>', '')}${L('Hearts', fmt(missH), 'miss')}${L('Pool glow', fmt(missP), 'miss')}${L('Photos of three', fmt(missG), 'miss')}</div></div>`
+        ${V.next ? `<div class="nx"><b>${V.next}</b>${V.slow ? `<p>${V.slow}</p>` : ''}</div>` : ''}${V.missed ? `<p class="ex">${V.missed}</p>` : ''}</div></div>`
           : `<div class="tl paper fade"><h2>The day, guest by guest</h2><div class="lg"><span><i style="background:#dcc7a4"></i>Waiting</span><span><i style="background:#4fc9c4"></i>Soaking (scent colour)</span><span><i style="background:repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)"></i>Ready, still in the pool</span><span><i style="background:#8fb8e8"></i>Wet, until dry</span><span><i style="background:#ff9fc0"></i>Dry, until photo</span></div>
         ${S.served
           .slice(0, 22)

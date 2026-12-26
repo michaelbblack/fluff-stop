@@ -1,0 +1,65 @@
+// The advice on the results page: does it name what really held the day back? node tools/review.mjs
+import { createBot } from '../src/bot.js';
+import { LEVEL, SPAS, setLevel } from '../src/level.js';
+import { reviewDay, slowest } from '../src/review.js';
+import { createSim, step } from '../src/sim.js';
+let f = 0;
+const ok = (n, v) => {
+  if (!v) f++;
+  console.log(v ? 'ok  ' : 'FAIL', n);
+};
+const L = { stars: [600, 1500, 2300, 3500], lantern: 4500 };
+// a guest who took the usual time everywhere, with some of the steps stretched
+const guest = (o = {}, parts = { hearts: 60, perfect: 40, group: 60 }) => {
+  const g = { arrive: 0, soak: 10, ready: 24, out: 26, dry1: 41, photo: 61, parts };
+  let late = 0;
+  for (const k of ['arrive', 'soak', 'ready', 'out', 'dry1', 'photo']) g[k] += late += o[k] || 0;
+  return g;
+};
+const day = (score, n, o, parts) => reviewDay({ score, served: Array.from({ length: n }, () => guest(o, parts)) }, L);
+ok('an empty day still says something kind', /first star/.test(day(0, 0).next));
+ok(
+  'counts the guests to the next star',
+  day(1900, 8).more === 2 && /2 more guests .* third star/.test(day(1900, 8).next),
+);
+ok('one guest is not "guests"', /1 more guest would/.test(day(2250, 10).next));
+ok('landing on a star asks for the one after it', /fourth star/.test(day(2300, 10).next));
+ok('the lantern comes after the stars', /golden lantern/.test(day(3500, 14).next));
+ok('nothing to ask of a lantern day', day(4500, 18).next === '' && day(4500, 18).slow === '');
+const rough = { hearts: 40, perfect: 0, group: 0 };
+ok('says so when the missed points would do', /So would/.test(day(2200, 10, {}, rough).next));
+ok('and not when they would not', !/So would/.test(day(1600, 8, {}, { hearts: 60, perfect: 40, group: 30 }).next));
+ok('nothing missed, nothing listed', day(1900, 8).missed === '');
+ok(
+  'lists only what was missed',
+  day(1900, 8, {}, { hearts: 60, perfect: 0, group: 60 }).missed === 'Points missed: 320 for pool glow.',
+);
+ok('usual times bring no complaint', /No step/.test(day(1900, 8).slow));
+for (const [late, key] of [
+  ['soak', 'wait'],
+  ['out', 'pool'],
+  ['dry1', 'wet'],
+  ['photo', 'photo'],
+])
+  ok(`finds the slow step: ${key}`, slowest(Array.from({ length: 5 }, () => guest({ [late]: 25 })))?.key === key);
+ok('two guests are too few to judge', slowest([guest({ out: 60 }), guest({ out: 60 })]) === null);
+// real days: a pair that hesitates a little is told nothing false, and the sums agree with the score
+for (const id of SPAS) {
+  setLevel(id);
+  const S = createSim({}),
+    bots = [0, 1].map(i => createBot(i, { think: 1.2 }));
+  while (!S.over) {
+    step(
+      S,
+      bots.map(b => ({ ...b(S) })),
+    );
+    S.events.length = 0;
+  }
+  const r = reviewDay(S, LEVEL),
+    text = `${r.next} ${r.slow} ${r.missed}`;
+  ok(
+    `${id}: ${S.score}, ${S.served.length} guests. ${r.next}`,
+    r.more > 0 && r.more < 12 && !/NaN|undefined|-\d/.test(text),
+  );
+}
+process.exit(f ? 1 : 0);
