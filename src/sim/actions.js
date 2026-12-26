@@ -59,6 +59,8 @@ export function whoEnters(S, p, i, forced = false) {
 }
 /** Ready, and coming out on this press. A plan can let somebody stay in on a tap; a held press brings everybody. */
 const comesOut = (S, g, forced) => isUp(g) && (forced || !planHere().stays?.(S, g));
+/** Who hops in on this press. A plan can let everybody wait at the edge on a tap (plans/: waits). */
+const invited = (S, p, i, forced) => (forced || !planHere().waits?.(S, p, i) ? whoEnters(S, p, i, forced) : []);
 function usePool(S, p, i, forced = false) {
   // bring rested guests out, let waiting ones in: one press
   const P = S.pools[i],
@@ -68,7 +70,7 @@ function usePool(S, p, i, forced = false) {
   let room = cap(p) - parade(S, p.i);
   // guests coming in free up places in the parade, so do both sides together
   const outs = P.seats.map((id, s) => [guestById(S, id), s]).filter(([g]) => g && comesOut(S, g, forced));
-  const entering = whoEnters(S, p, i, forced);
+  const entering = invited(S, p, i, forced);
   room += entering.length;
   let k = 0;
   for (const [g, s] of outs) {
@@ -311,15 +313,16 @@ export function resolveA(S, p) {
     const d = poolDist(p, L.pools[i]);
     if (d > RULES.reach) return;
     const ready = P.seats.some(id => isUp(guestById(S, id))),
-      now = whoEnters(S, p, i),
-      // a full parade at a pool where everybody is staying in: only a held press can swap them
-      held = ready && full && !now.length && !!planHere().stays,
+      now = invited(S, p, i, false),
+      // a full parade at a pool where everybody is staying in, or a pool the plan would rather leave: only a held press gets them in
+      held = !now.length && (ready ? full && !!(planHere().stays || planHere().waits) : !!planHere().waits),
       who = held ? whoEnters(S, p, i, true) : now,
       enter = who.length > 0,
       some = enter && fl.some(g => !g.soaked && !who.includes(g)); // not everyone: say who
     if (ready && (!full || enter))
       c(d, { ...R('pool', i, L.pools[i], 'pool', enter ? 'Swap' : 'Come out'), held: held && enter }, it ? 0.2 : -0.1);
-    else if (enter) c(d, R('pool', i, L.pools[i], 'pool', some ? who[0].name + ' hops in' : 'Hop in'), it ? 0.2 : -0.1);
+    else if (enter)
+      c(d, { ...R('pool', i, L.pools[i], 'pool', some ? who[0].name + ' hops in' : 'Hop in'), held }, it ? 0.2 : -0.1);
     else if (asleepIn(S, i)) c(d, R('pool', i, L.pools[i], 'wake', 'Wake gently'), it ? 0.3 : 0);
   });
   if (fl.some(g => needOf(g) === 'dry') && S.mats.includes(null))
