@@ -42,7 +42,7 @@ export const BEATS = [
   {
     t: 'Photo time!',
     p: 'Lead them under the arch {a}. All four places are full now, so press {a} at the camera. This is how you score.',
-    hud: 'cards score',
+    hud: 'score', // no cards: they would cover the four faces
   },
   {
     t: 'Now keep it going',

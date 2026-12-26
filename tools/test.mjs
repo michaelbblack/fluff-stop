@@ -11,6 +11,8 @@ const root = fileURLToPath(new URL('..', import.meta.url)),
 const jobs = [
   'rules',
   'review',
+  'saves',
+  'hooks',
   'shed',
   'playtest',
   'keepup',

@@ -84,9 +84,13 @@ export function reviewDay(S, { stars, lantern }) {
     out.more = Math.ceil(gap / (S.score / n));
     out.next = `About ${out.more} more guest${out.more > 1 ? 's' : ''} would have reached ${STARS[i]}${extras >= gap ? '. So would the points you missed.' : '.'}`;
   }
-  const s = slowest(S.served);
+  // a day that mostly missed what this garden is about: say that first, not 'more guests'
+  if (missed.length && missed[0][1] !== 'hearts')
+    out.next = P.next?.(S, { gap: fmt(gap), star: STARS[i], fmt }) || out.next;
+  const s = slowest(S.served),
+    praise = typeof P.praise === 'function' ? P.praise(S) : P.praise;
   if (s) out.slow = `Guests spent ${Math.round(s.mean)} seconds ${s.text}. About ${s.usual} is usual. ${s.tip}`;
-  else if (n >= FEWEST)
-    out.slow = P.praise || 'No step kept guests long. Pick your next job while you’re still holding A on this one.';
+  else if (n >= FEWEST && praise !== null)
+    out.slow = praise || 'No step kept guests long. Pick your next job while you’re still holding A on this one.';
   return out;
 }

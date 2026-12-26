@@ -1,6 +1,6 @@
 // How fast each person does each job. Everybody is good at something and not so good at something else.
 import { LEVEL as L } from '../level.js';
-import { APRON_EXTRA, GIFT, HANDS, RULES, SPECIES, TRAITS } from './rules.js';
+import { APRON_EXTRA, GIFT, HANDS, RULES, SPECIES, TRAITS, timeOf } from './rules.js';
 
 const DRYING = new Set(['towel', 'dryer', 'brush']);
 
@@ -32,4 +32,4 @@ export const spared = (p, job, secs, role) => {
 
 export const brewRate = p => (p ? rate(p, 'brew', p.role === 'herbalist') : 1);
 export const dryerRate = p => rate(p, 'dryer', p.role === 'fluffer');
-export const dryerTime = g => SPECIES[g.species].dry * RULES.dryer;
+export const dryerTime = g => SPECIES[g.species].dry * timeOf('dryer');

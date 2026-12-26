@@ -17,7 +17,8 @@ const guest = (o = {}, parts = { hearts: 60, perfect: 40, group: 60 }) => {
   for (const k of ['arrive', 'soak', 'ready', 'out', 'dry1', 'photo']) g[k] += late += o[k] || 0;
   return g;
 };
-const day = (score, n, o, parts) => reviewDay({ score, served: Array.from({ length: n }, () => guest(o, parts)) }, L);
+const day = (score, n, o, parts, photos = []) =>
+  reviewDay({ score, served: Array.from({ length: n }, () => guest(o, parts)), photos }, L);
 setLevel('lab');
 ok('an empty day still says something kind', /first star/.test(day(0, 0).next));
 ok(
@@ -48,10 +49,25 @@ ok('two guests are too few to judge', slowest([guest({ out: 60 }), guest({ out: 
 {
   // Willow Springs has its own idea of what was missed, and a longer wait before the photo is part of the plan
   setLevel('springs');
-  const full = { hearts: 60, group: 150 },
-    three = { hearts: 60, group: 50 };
+  const full = { hearts: 60, group: 200 },
+    three = { hearts: 60, group: 30 },
+    small = [{ n: 3 }, { n: 3 }, { n: 2 }];
   ok('a day of full pictures missed nothing', day(1900, 8, {}, full).missed === '');
-  ok('and a day of threes hears about the empty place', /800 for .*empty place/.test(day(1900, 8, {}, three).missed));
+  ok('and a day of threes hears about the empty place', /1,360 for .*empty place/.test(day(1900, 8, {}, three).missed));
+  const V = day(1900, 8, {}, three, small);
+  ok(
+    `which is the first thing said: ${V.next}`,
+    /picture of three would have added about 810\. The third star was 400/.test(V.next),
+  );
+  ok('without praise for the pace', V.slow === '');
+  ok(
+    'a day of pairs hears what a full one pays',
+    /Four friends in one picture pay about 1,200/.test(day(1900, 8, {}, three, [{ n: 2 }]).next),
+  );
+  ok(
+    'and full pictures only ask for more guests',
+    /more guest/.test(day(1900, 8, {}, full, [{ n: 4, full: true }]).next),
+  );
   ok('waiting for friends is no complaint', /No step/.test(day(1900, 8, { photo: 18 }, full).slow));
 }
 // real days: a pair that hesitates a little is told nothing false, and the sums agree with the score

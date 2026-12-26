@@ -78,9 +78,13 @@ function stageLesson(q) {
 }
 export function coach() {
   // show what the coach says; a soft chime for a step done, a bigger one for a whole part
-  if (game.prac.done && !game.prac.lesson && unlearnt().length) return startTryout(unlearnt());
+  if (game.prac.done && !game.prac.lesson && unlearnt().length) {
+    startTryout(unlearnt());
+    game.prac.ofPractice = true; // the last part of the practice, so that is what 'again' means
+    return;
+  }
   if (game.prac.done) {
-    game.wasLesson = game.prac.lesson && L.id !== 'springs';
+    game.wasLesson = game.prac.lesson && !game.prac.ofPractice;
     game.prac = null;
     ui.coaching(false);
     ui.showHud(false);

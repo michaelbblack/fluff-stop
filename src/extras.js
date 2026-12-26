@@ -4,6 +4,7 @@ import { LEVEL, has } from './level.js';
 import { rng, noise3 } from './env-core.js';
 import { createGadgets } from './gadgets.js';
 import { getKit } from './props-kit.js';
+import { planHere } from './plans/index.js';
 const LEAF = ['#f2a03c', '#e2672c', '#c9452a', '#f5c257', '#b8562c'].map(c => new THREE.Color(c));
 function mapleLeaf() {
   const p = [0, 0.012, 0],
@@ -137,7 +138,7 @@ export function createExtras(scene, { quality = 2 } = {}) {
       }
     });
   }
-  if (has('fireflies')) {
+  if (has('fireflies') || planHere().fireflies) {
     const N = 34,
       g = new THREE.BufferGeometry(),
       pos = new Float32Array(N * 3),

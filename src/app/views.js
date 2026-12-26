@@ -197,7 +197,8 @@ export function syncViews(dt, al) {
       v = {
         ch,
         key: g.species + g.variant,
-        crown: null,
+        crown: null, // what stands on the head: 'crown:daisy', 'wear:cap'
+        wears: null,
         dep: 0,
         fl: 0,
         wet: 0,
@@ -283,8 +284,16 @@ export function syncViews(dt, al) {
       }
     }
     st.look = lk;
-    if (g.crown && !v.crown) {
-      v.crown = createItem({ kind: 'crown', type: g.crown });
+    // a crown somebody wove, or whatever this garden gives everybody for free
+    const wears = g.crown ? 'crown:' + g.crown : planHere().wears?.(game.day, g) || null;
+    if (wears !== v.wears) {
+      v.crown?.removeFromParent();
+      v.crown = null;
+      v.wears = wears;
+    }
+    if (wears && !v.crown) {
+      const [kind, type] = wears.split(':');
+      v.crown = createItem({ kind, type });
       v.crown.scale.setScalar(clamp((v.ch.head.userData.radius / 0.235) * 1.08, 0.7, 1.25));
       v.ch.head.add(v.crown);
     }
@@ -295,7 +304,7 @@ export function syncViews(dt, al) {
     if (g.scoot) v.ch.group.position.y += Math.sin((1 - g.scoot.t / 0.25) * Math.PI) * 0.14;
     if (g.poof) st.fluff = 1.25;
     v.ch.update(dt, st);
-    heights.set(g.id, gy + y + v.ch.height * big + (g.crown ? 0.3 : inW ? 0.32 : 0.2));
+    heights.set(g.id, gy + y + v.ch.height * big + (v.crown ? 0.3 : inW ? 0.32 : 0.2));
   }
   for (const [id, v] of gv)
     if (!seen.has(id)) {

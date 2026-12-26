@@ -102,7 +102,7 @@ if (part === 'unlock') {
   await adv(3);
   await ev(() => {
     __game.adv(4);
-    __game.S.score = 1500;
+    __game.S.score = 1700;
     __game.adv(14);
   });
   await adv(4);
@@ -156,7 +156,7 @@ if (part === 'unlock') {
     await ev(
       () =>
         JSON.parse(localStorage['fluff.best4.lagoon.regulars']).score === 3500 &&
-        JSON.parse(localStorage['fluff.best4.regulars']).score === 1500,
+        JSON.parse(localStorage['fluff.best4.regulars']).score === 1700,
     ),
   );
   await join();

@@ -232,6 +232,13 @@ export function createUI() {
     ['peony', 'Weave a crown'],
     ['camera', 'Group photo!'],
   ];
+  // something the pair decides before the gate opens: left and right on the plan page
+  const choice = (P, d) => {
+    if (!P.choice) return '';
+    const said = P.choice.options.find(q => q[0] === d.choice)[1].replace(/\{(\d)\}/g, (_, i) => d.names[i]),
+      side = k => (d.view ? '' : `<span class="arr" data-pick="${k}">${k < 0 ? '‹' : '›'}</span>`);
+    return `<div class="pick"><span>${P.choice.question}</span>${side(-1)}<b>${said}</b>${side(1)}</div>`;
+  };
   const opened = (d, inp) =>
     d.opened?.length
       ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>`
@@ -292,7 +299,7 @@ export function createUI() {
         `<div class="scrim"></div><div class="toptitle disp">Which garden today?</div><div class="gardens">${d.list
           .map((g, i) => {
             const v = LEVELS[g.id];
-            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') + (v.game ? '<em class="off">Day off</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.card || v.name}</h2><p>${planOf(g.id).hook || v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? 'Not played yet' : ''}</span></div></div>`;
+            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') + (v.game ? '<em class="off">Day off</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.card || v.name}</h2><p>${planOf(g.id).hook || v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? (g.stars ? 'New rules' : 'Not played yet') : ''}</span></div></div>`;
           })
           .join('')}</div>
       <div class="gfoot paper"><p class="gt">${q.open ? LEVELS[q.id].tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}${d.learnt.includes(k) ? '' : ' <em>new</em>'}</b> ${TRICKS[k].text}</span></span>`).join('') : 'Win stars in the gardens you have. Your best day in each one counts.'}</p><div class="dnav"><span>${key(d.dev, 'b', inp)} Back</span><span>${ic('star')} ${d.total} star${d.total === 1 ? '' : 's'} so far</span>${d.earned ? '' : `<span>${key(d.dev, 'x', inp)} ${d.all ? 'Lock gardens again' : 'Open all gardens'}</span>`}<span class="${q.open ? '' : 'dim'}">${key(d.dev, 'a', inp)} ${q.open ? 'Go here' : 'Still closed'}</span></div></div>`,
@@ -306,11 +313,12 @@ export function createUI() {
     plan(d, inp) {
       if (LV.page) return set(dayOffPlan(d, inp), 'plan');
       const g = d.book.slice(0, 12),
-        P = planHere();
+        P = planHere(),
+        rows = P.rows?.(d.book); // a garden can draw its guest list its own way: [['0:40', guests]]
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
-      <div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div></div>
-      <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
+      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}</div>
+      <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}${choice(P, d)}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
       ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${Object.entries(
         SPECIES,
       )
@@ -346,7 +354,7 @@ export function createUI() {
     },
     learnt(d, inp) {
       set(
-        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}<p>${d.lesson ? '' : 'In a real day the lanterns light after four minutes. Guests come at your pace.'} ${planHere().hook || 'Photos of two or three together score the most.'}</p><p>Aim for ${fmt(LV.stars[0])} points and your first star.</p><div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
+        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}<p>${d.lesson ? '' : 'In a real day the lanterns light after four minutes. Guests come at your pace.'} ${planHere().hook || 'Photos of two or three together score the most.'}</p>${d.stars ? '' : `<p>Aim for ${fmt(LV.stars[0])} points and your first star.</p>`}<div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
         'learnt',
       );
     },
@@ -386,7 +394,9 @@ export function createUI() {
       const V = reviewDay(S, LV);
       const L = (a, b, c = '') => `<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
       const prize = p => planHere().album?.(p);
-      const w = S.photos.length > 12 ? 9.2 : S.photos.length > 8 ? 11 : S.photos.length > 6 ? 12.5 : 16;
+      const many = S.photos.length,
+        rain = S.leftovers.length > 0, // these take a row of their own
+        w = many > 12 ? 9.2 : many > 8 ? (rain ? 9.2 : 11) : many > 6 ? (rain ? 10.4 : 12.5) : 16;
       const main =
         d.tab === 0
           ? `<div class="lcol"><div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop${prize(p) ? ' prize' : ''}" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span>${prize(p) ? ic(prize(p), 'badge') : ''}</div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>${
@@ -437,7 +447,7 @@ export function createUI() {
     },
   };
   // laptops have a mouse too: menu rows and anything with a button picture can be clicked
-  api.onSaves = api.onGarden = api.onPick = api.onButton = api.onHover = api.onChoose = () => {};
+  api.onSaves = api.onGarden = api.onPick = api.onButton = api.onHover = api.onChoose = api.onDecide = () => {};
   api.touch =
     matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
   const wake = el('<div class="wake paper">Controller gone quiet? <b>Tap the screen once</b> to wake it.</div>');
@@ -450,6 +460,8 @@ export function createUI() {
     if (o) return api.onPick(+o.dataset.i);
     const gd = e.target.closest('[data-g]');
     if (gd) return api.onGarden(+gd.dataset.g);
+    const pk = e.target.closest('[data-pick]');
+    if (pk) return api.onDecide(+pk.dataset.pick);
     const c = e.target.closest('[data-c]');
     if (c) return api.onChoose(...c.dataset.c.split(',').map(Number));
     const k = e.target.closest('span:has(>.key),div:has(>.key),.slot')?.querySelector('.key');
@@ -534,18 +546,19 @@ export function createUI() {
         }
         const word = BUSY[kind] || planHere().busy?.[kind] || '';
         if (d.word !== word) d.b.textContent = d.word = word;
+        // a question's ring stands low, in front of what you are deciding about
         d.at = [
           w.x,
           w.y
             ? w.y
             : d.asked
-              ? 1.95
+              ? 0.35
               : kind === 'press' || kind === 'weave' || kind === 'mop'
                 ? 2.55
                 : kind === 'wake'
                   ? 2
                   : 2.6,
-          w.z,
+          d.asked ? Math.max(w.z, p.z) : w.z,
         ];
         d.off = 0.6;
       } else if (d.on) {
@@ -882,7 +895,7 @@ export function createUI() {
       crew = spa ? S.guests : [];
     // order cards
     for (const g of crew) {
-      if (g.state === 'wave' || g.state === 'leave' || g.state === 'gone') continue;
+      if (g.aboard || g.state === 'wave' || g.state === 'leave' || g.state === 'gone') continue; // no card before they are invited
       let c = cards.get(g.id);
       if (!c) {
         c = {
@@ -936,6 +949,11 @@ export function createUI() {
       }
     // bubbles: 'side' ones sit to the right of guests waiting on their cushions, the rest float overhead
     const taken = drawDials(S, dt, project, out, devs);
+    // a question at the button is answered now; the note at the bottom can wait
+    call.classList.toggle(
+      'aside',
+      S.players.some(p => p.target?.ask || p.work?.kind === 'ask'),
+    );
     // while somebody is busy with their paws, the guests around them keep quiet
     const busy = S.players.filter((p, i) => p.work && devs[i] !== 'helper'),
       hush = g => busy.some(p => Math.hypot(p.work.x - g.x, p.work.z - g.z) < 2.6);
@@ -1001,9 +1019,11 @@ export function createUI() {
       if (g.shy && g.state === 'idle') put(g.id, g.x, y, g.z, 'shy', 0, '', h3, '', WORD.shy, l);
       else if (g.state === 'soak') put(g.id, g.x, y, g.z, icon, g.soakP, 'small', 0, '#2fb3ae');
       else if (g.asleep) put(g.id, g.x, y, g.z, 'zzz', S.pools[g.pool].wakeP, '', 0, '#7f8cf0', WORD.zzz);
-      else if ((own = plan.bubble?.(S, g)))
-        put(g.id, g.x, own.y ?? y, g.z, own.icon, own.p || 0, own.cls || '', h3, own.color || '', own.text || '', l);
-      else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
+      else if ((own = plan.bubble?.(S, g)) || own === false) {
+        // false: nothing at all
+        if (own)
+          put(g.id, g.x, own.y ?? y, g.z, own.icon, own.p || 0, own.cls || '', h3, own.color || '', own.text || '', l);
+      } else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
         put(
           g.id,
           g.x,
@@ -1153,7 +1173,7 @@ export function createUI() {
         }
         // the ring already shows the work: the words are for the first few jobs, or when they try to walk off
         t = asked
-          ? `<div class="busy">${k} Keep holding, or let go to wait</div>`
+          ? `<div class="q">${p.work.t.ask}</div><div class="busy">${k} Keep holding, or let go to wait</div>`
           : S.tapWork || (!marks && q.jobs > 3 && p.strain <= 0.25)
             ? ''
             : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
@@ -1197,8 +1217,9 @@ export function createUI() {
         // one line for the job, and at most one more
         const more =
           (dash ? line('b', { label: dash }, 'sm') : '') ||
-          (p.ytarget && !(marks && asks !== 'hipaw') && (marks || S.spirit >= 1)
-            ? line('y', { label: p.ytarget }, 'sm')
+          // an ordinary high paw is only worth a line once the paw is full; one that the garden itself asks for always is
+          (p.ytarget && !(marks && asks !== 'hipaw') && (marks || S.spirit >= 1 || p.ytarget !== 'High paw')
+            ? line('y', { label: p.ytarget }, p.ytarget === 'High paw' || p.target ? 'sm' : '')
             : '');
         t =
           line('a', p.target) +
@@ -1236,7 +1257,8 @@ export function createUI() {
               ? p.side < 0 && out.x > q.w + W * 0.03
               : o.x > p.x && Math.hypot(o.x - p.x, o.z - p.z) < 3 && out.x > q.w + W * 0.03) ||
             out.x + W * 0.03 + q.w > W;
-        q.x = left ? out.x - W * 0.024 - q.w : out.x + W * 0.024;
+        const gap = W * (p.work?.kind === 'ask' ? 0.042 : 0.024); // beside the ring, not under it
+        q.x = left ? out.x - gap - q.w : out.x + gap;
         q.y = out.y;
         // where the two players' words would lie over each other, the second lot moves up or down out of the way
         const u = prompts[0];

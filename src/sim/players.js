@@ -161,7 +161,7 @@ export function stepPlayer(S, p, I) {
   }
   if (!p.work) {
     const beside = Math.hypot(o.x - p.x, o.z - p.z) < 1.8;
-    p.ytarget = beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null;
+    p.ytarget = pawFor(S, p, o) || (beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null);
     p.target = resolveA(S, p);
     p.why = whyNot(S, p);
     if (p.whyT > 0) p.whyT -= DT;
@@ -221,8 +221,10 @@ export function stepPlayer(S, p, I) {
     if (hit & 8) {
       p.call = 0.9;
       ev(S, 'call', p, { p: p.i });
-      const full = S.spirit >= 1;
-      if (beside && (full ? o.call > 0 || o.raise > 0 : o.call > 0 && S.hipawCd <= 0)) {
+      const full = S.spirit >= 1,
+        plan = pawFor(S, p, o),
+        up = full || !!plan; // a paw that counts can go up first and wait
+      if (beside && (up ? o.call > 0 || o.raise > 0 : o.call > 0 && S.hipawCd <= 0)) {
         S.hipawCd = 4;
         const gold = full && S.golden;
         if (full) powerUp(S);
@@ -230,16 +232,16 @@ export function stepPlayer(S, p, I) {
         p.cheer = o.cheer = 0.7;
         p.heading = Math.atan2(o.x - p.x, o.z - p.z);
         o.heading = p.heading + Math.PI;
-        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { p: p.i, full, gold });
+        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { p: p.i, full, gold, plan: !!plan });
       } else {
-        if (full) p.raise = RULES.raise; // paw up: it waits for the other one
+        if (up) p.raise = RULES.raise; // paw up: it waits for the other one
         planHere().call?.(S, p);
         const c = S.guests
           .filter(g => inviteable(g) && Math.hypot(g.x - p.x, g.z - p.z) < 3)
           .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
         let any = false;
         for (const g of c) any = follow(S, p, g) || any;
-        if (!any && !beside && !full)
+        if (!any && !beside && !up)
           for (const g of followersOf(S, p.i)) {
             g.state = 'idle';
             g.leader = -1;
@@ -256,6 +258,8 @@ export function stepPlayer(S, p, I) {
     p.aim = null;
   }
 }
+/** What a high paw would do here by the garden's own rules, in a word or two. It is enough for one of the two to stand in the right place. */
+const pawFor = (S, p, o) => planHere().paw?.(S, p) || (o.raise > 0 && planHere().paw?.(S, o)) || null;
 /** A good press happens at once. An early one becomes a question first (plans/: early). */
 function press(S, p, t, btn) {
   if (!t.ask) return doA(S, p, t);

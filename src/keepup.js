@@ -1,5 +1,6 @@
 // How far the "In step" helper has picked up its pace: 0 is easy-going, 1 is brisk. It follows the useful things the
 // person finishes, never the score, and never goes below easy-going. No graphics, and only plain sums, so the same presses give the same day.
+import { planHere } from './plans/index.js';
 import { DT } from './sim.js';
 export const KEEPUP = {
   fade: 35, // seconds a useful step goes on counting
@@ -46,7 +47,8 @@ export function createKeepup() {
       if (g.leader >= 0 && was?.leader !== g.leader && g.state !== 'out')
         first(g.id + 'call' + !!g.soaked, g.leader, 1);
     }
-    const paw = S.events.some(e => e.type === 'hipaw' && e.full); // it wakes everybody: nobody's own work
+    const own = planHere().credit || {},
+      paw = S.events.some(e => e.type === 'hipaw' && e.full); // it wakes everybody: nobody's own work
     for (const e of S.events) {
       const mine = e.p === i;
       if (e.type === 'out') first(e.g + 'out', e.p, 1);
@@ -54,6 +56,8 @@ export function createKeepup() {
       else if (e.type === 'braver') first(e.g + 'brave', e.p, 1.5);
       else if (e.type === 'floof') sum += towel[i] === e.g ? 3.5 : 0;
       else if (!mine || (paw && e.type === 'woke')) continue;
+      else if (own[e.type])
+        sum += own[e.type]; // work that only this garden has
       else if (e.type === 'pressDone') sum += count('fizz', e.item, S.mortars) <= bathers(e.item) ? 4 : 0;
       else if (e.type === 'weaveDone') sum += count('crown', e.item, S.benches) <= wearers(e.item) ? 5 : 0;
       else if (e.type === 'pour') sum += bathers(e.scent) ? (S.mortars.some(m => m.pot !== null) ? 3.5 : 1.5) : 0;

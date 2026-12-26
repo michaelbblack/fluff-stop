@@ -1,6 +1,6 @@
 // A new day.
 import { LEVEL as L } from '../level.js';
-import { guestBook, planHere } from '../plans/index.js';
+import { choiceOf, guestBook, planHere } from '../plans/index.js';
 import { RULES, regulars } from './rules.js';
 /* ---------- state ---------- */
 // pot: which kettle stands on this stove. gone: somebody has carried it off
@@ -11,6 +11,7 @@ export function createSim({
   traits = [],
   book = regulars(),
   dayLength = L.dayLength,
+  choice = null,
 } = {}) {
   const S = {
     time: 0,
@@ -96,6 +97,7 @@ export function createSim({
     leftovers: [],
     use: { pool: 0, mat: 0 },
     level: L.id,
+    choice: choiceOf(planHere(), choice), // what the pair decided on the plan page
     tapWork: false, // one press starts a job and it carries on by itself, for paws that tire of holding
     piles: (L.piles || []).map(() => 1),
     fly: -1,

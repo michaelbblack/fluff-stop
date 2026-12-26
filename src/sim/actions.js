@@ -5,7 +5,7 @@ import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
 import { brewRate, dryerRate, dryerTime, knack, spared } from './gifts.js';
-import { GIFT, RULES, SPECIES } from './rules.js';
+import { GIFT, RULES, SPECIES, timeOf } from './rules.js';
 import { empty, filled } from './state.js';
 import { snapTo } from './tick.js';
 // a pool can be (re)scented unless someone still soaking in it wants something else
@@ -153,6 +153,7 @@ function lastWord(S, p, t) {
   const P = planHere();
   if (t && P.offer) t = P.offer(S, p, t);
   const ask = t && P.early?.(S, p, t);
+  if (t?.held && !ask) return null; // a tap would do nothing here
   return ask ? { ...t, ask } : t;
 }
 // Best "A" action for player p right now, or null. label is shown as the button prompt.
@@ -310,10 +311,14 @@ export function resolveA(S, p) {
     const d = poolDist(p, L.pools[i]);
     if (d > RULES.reach) return;
     const ready = P.seats.some(id => isUp(guestById(S, id))),
-      who = whoEnters(S, p, i),
+      now = whoEnters(S, p, i),
+      // a full parade at a pool where everybody is staying in: only a held press can swap them
+      held = ready && full && !now.length && !!planHere().stays,
+      who = held ? whoEnters(S, p, i, true) : now,
       enter = who.length > 0,
       some = enter && fl.some(g => !g.soaked && !who.includes(g)); // not everyone: say who
-    if (ready && (!full || enter)) c(d, R('pool', i, L.pools[i], 'pool', enter ? 'Swap' : 'Come out'), it ? 0.2 : -0.1);
+    if (ready && (!full || enter))
+      c(d, { ...R('pool', i, L.pools[i], 'pool', enter ? 'Swap' : 'Come out'), held: held && enter }, it ? 0.2 : -0.1);
     else if (enter) c(d, R('pool', i, L.pools[i], 'pool', some ? who[0].name + ' hops in' : 'Hop in'), it ? 0.2 : -0.1);
     else if (asleepIn(S, i)) c(d, R('pool', i, L.pools[i], 'wake', 'Wake gently'), it ? 0.3 : 0);
   });
@@ -552,7 +557,7 @@ export function doA(S, p, t) {
       p.item = null;
       if (has('kettle')) {
         p.stats.fizz++;
-        if (knack(p, 'brew') > 1) gave(S, p, t, { sec: spared(p, 'brew', RULES.brew, p.role === 'herbalist') });
+        if (knack(p, 'brew') > 1) gave(S, p, t, { sec: spared(p, 'brew', timeOf('brew'), p.role === 'herbalist') });
       }
       if (!has('kettle')) startWork(p, { kind: 'press', i: t.i, x: t.x, z: t.z }, S.tick);
       break;
@@ -580,7 +585,7 @@ export function doA(S, p, t) {
       hang(S, t.i, it, p);
       p.item = null;
       if (p.trait === 'marmalade' && it.type === 'damp')
-        gave(S, p, L.pegs[t.i], { sec: RULES.dampDry * (1 - 1 / GIFT.peg) });
+        gave(S, p, L.pegs[t.i], { sec: timeOf('dampDry') * (1 - 1 / GIFT.peg) });
       return;
     case 'takeFloor':
       p.item = S.floor[t.i].item;

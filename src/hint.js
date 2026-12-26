@@ -125,13 +125,15 @@ export function say(S, i, j) {
       return 'Pick this up';
     case 'putTable':
       return `Put the ${thing(p.item)} on a table`;
+    case 'paw':
+      return 'Raise a paw here. The other one comes and claps';
     case 'DROP':
       return `Put the ${thing(p.item)} down`;
   }
   return 'Keep that towel handy. Someone will need it soon';
 }
 export function createHints() {
-  const bots = [createBot(0), createBot(1)],
+  const bots = [0, 1].map(i => createBot(i, { as: 'hint' })),
     fresh = () => ({ sig: '', idle: 0, left: 0, wait: 0, job: null, tip: null });
   let st = [fresh(), fresh()];
   const same = (a, b) => a && b && a.fx === b.fx && a.fz === b.fz && a.btn === b.btn;

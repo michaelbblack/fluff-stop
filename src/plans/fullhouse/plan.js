@@ -18,7 +18,7 @@ export default {
     name: 'Full house',
     text: 'Four friends fit under the arch. A picture of all four pays far more than any other.',
   },
-  pay: { base: 40, heart: 20, crown: 20, group: [0, 0, 20, 50, 150] },
+  pay: { base: 40, heart: 20, crown: 20, group: [0, 0, 10, 30, 200] },
   labels: { group: 'Together in the picture' },
   visit: [
     ['two', 'Invite a guest'],
@@ -45,6 +45,21 @@ export default {
       lost = S.served.reduce((a, g) => a + full - g.parts.group, 0);
     return lost ? [[lost, 'pictures with an empty place']] : [];
   },
+  /** The first line of advice when empty places were the dearest thing missed today. */
+  next(S, { gap, star, fmt }) {
+    const { base, heart, group } = this.pay,
+      each = base + 3 * heart,
+      most = places(),
+      near = S.photos.some(p => p.n === most - 1);
+    return (
+      (near
+        ? `One more friend in a picture of three would have added about ${fmt(each + group[most] + (most - 1) * (group[most] - group[most - 1]))}.`
+        : `Four friends in one picture pay about ${fmt(most * (each + group[most]))}.`) +
+      ` ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`
+    );
+  },
+  /** Nothing to praise about the pace when most pictures were taken too soon. */
+  praise: S => (S.photos.filter(p => p.full).length * 2 < S.photos.length ? null : ''),
   early: (S, p, t) =>
     t.act === 'shutter' && short(S) ? `${COUNT[posing(S)]} of ${COUNT[places()].toLowerCase()}. Take it now?` : null,
   /** Nobody who works for you presses the camera while a place is empty. Whoever is nearest to finished comes first. */

@@ -1,6 +1,6 @@
 // Events from the rules become sound, sparkle and words.
 import { groundY } from '../env.js';
-import { FLOWER, LEVEL as L, SCENT } from '../level.js';
+import { FLOWER, LEVEL as L, SCENT, has } from '../level.js';
 import { load, save } from '../saves.js';
 import { planHere } from '../plans/index.js';
 import { GIFT, RULES } from '../sim.js';
@@ -339,7 +339,7 @@ export function handle(e) {
       }
       break;
     case 'enter':
-      if (e.fly) {
+      if (e.fly && has('fireflies')) {
         ui.float(e.x, 1.8, e.z, 'Firefly bath!', '+30');
         game.fx.burst('sparkle', e.x, 0.9, e.z);
         play('star', { gain: 0.45 });

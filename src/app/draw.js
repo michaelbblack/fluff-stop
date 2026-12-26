@@ -1,6 +1,6 @@
 // Hands each screen what it needs to draw itself.
 import { LEVEL as L, LEVELS, ORDER } from '../level.js';
-import { guestBook } from '../plans/index.js';
+import { choiceOf, guestBook, planHere } from '../plans/index.js';
 import { load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
 import { LOOKS, game, inp, quality, settings, ui } from './context.js';
@@ -31,7 +31,7 @@ export const people = () => {
   const a = [0, 1].filter(i => game.slots[i] !== 'helper');
   return a.length ? a : [0];
 };
-export const drawLearnt = () => ui.learnt({ dev: firstDev(), lesson: game.wasLesson }, inp);
+export const drawLearnt = () => ui.learnt({ dev: firstDev(), lesson: game.wasLesson, stars: starsOf(L.id) }, inp);
 export const firstDev = () => game.slots.find(s => s && s !== 'helper') || 'k1';
 export const drawChoose = () =>
   ui.choose(
@@ -43,6 +43,8 @@ export const drawChoose = () =>
     })),
     inp,
   );
+/** What the pair decided last time in this garden, or its first option (plans/: choice). */
+export const choiceHere = () => choiceOf(planHere(), load('choice.' + L.id, null));
 export const drawPlan = () =>
   ui.plan(
     {
@@ -52,6 +54,8 @@ export const drawPlan = () =>
       best: load(bestKey(), null)?.score || 0,
       dev: firstDev(),
       view: game.planner === 'pause',
+      choice: choiceHere(),
+      names: [0, 1].map(i => TRAITS[traitOf(i)].name),
     },
     inp,
   );

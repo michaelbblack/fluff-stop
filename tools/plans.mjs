@@ -1,6 +1,7 @@
 // Does each garden really want its own plan? node tools/plans.mjs <garden|all> [quick] [days] [seed]
 // Plays the real rules with pairs of bots: ordinary play (a photo at once, or waiting for three), the garden's own plan, every other
 // garden's plan, a half-hearted try at the right one, and one person with the default helper. Slow, normal and quick.
+// Without 'quick' it takes 33 days, three with the regulars and thirty with drop-ins: fewer say little, because days differ a lot.
 // The mark: the garden's plan beats the better ordinary habit by 25%, and no borrowed plan comes within 15% of it.
 import { createBot, HELPER } from '../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
@@ -79,7 +80,7 @@ const HABITS = {
   'photo at once': also(() => ({ trio: 1 })),
   'wait for three': also(() => ({ trio: 3 })),
 };
-export function compare(garden, { days = 6, seed = 4000, speeds = Object.keys(SPEED), log = () => {} } = {}) {
+export function compare(garden, { days = 33, seed = 4000, speeds = Object.keys(SPEED), log = () => {} } = {}) {
   setLevel(garden);
   const mine = planHere(),
     name = L.plan,
@@ -151,7 +152,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     console.log(`${g}: ${planHere().hook}`);
     const out = compare(g, {
-        days: +days || (quick ? 3 : 6),
+        days: +days || (quick ? 3 : 33),
         seed: +seed || 4000,
         speeds: quick ? ['normal'] : undefined,
         log: console.log,

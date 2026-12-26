@@ -4,7 +4,7 @@ import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
 import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
 import { planHere } from '../plans/index.js';
-import { DT, GIFT, RULES, SPECIES, shyAt } from './rules.js';
+import { DT, GIFT, RULES, SPECIES, shyAt, timeOf } from './rules.js';
 import { finishDry } from './work.js';
 export const parade = (S, i) => {
   let n = 0;
@@ -88,7 +88,7 @@ export function spawn(S) {
 }
 export function follow(S, p, g) {
   const n = parade(S, p.i);
-  if (n >= cap(p)) return false;
+  if (n >= cap(p) || g.aboard) return false; // one press of Y asks several: the last invitation may have gone a moment ago
   if (g.state === 'mat') S.mats[g.spot] = null;
   g.state = 'follow';
   g.leader = p.i;
@@ -325,7 +325,7 @@ export function stepGuest(S, g) {
       g.speed = 0;
       S.use.mat += DT;
       if (g.wet > 0 && has('dryer')) {
-        g.dryP += (DT * (g.dryK || 1) * soothe(S, g)) / (sp.dry * RULES.dryer);
+        g.dryP += (DT * (g.dryK || 1) * soothe(S, g)) / (sp.dry * timeOf('dryer'));
         g.log.dry0 ??= S.time;
         if (g.dryP >= 1) {
           g.late = 0;

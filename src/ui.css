@@ -129,6 +129,7 @@ body {
   animation: none !important;
 }
 #scr [data-c],
+#scr [data-pick],
 #scr .o,
 #scr span:has(> .key),
 #scr div:has(> .key):not(.dtxt),
@@ -865,6 +866,17 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 0.4em;
+}
+/* four names have to fit too, so the small one in the corner has room for two lines */
+.polas .pola {
+  padding-bottom: 2.7em;
+}
+.polas .pola span {
+  white-space: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+  height: 2.3em;
+  align-content: center;
 }
 .polas .pola {
   position: absolute;
@@ -1792,6 +1804,9 @@ kbd {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+.callout.on.aside {
+  opacity: 0;
+}
 .callout .i {
   flex: none;
   width: 3.6em;
@@ -2331,6 +2346,50 @@ kbd {
 }
 .book.off .goals {
   margin-top: 0.9em;
+}
+/* a guest list drawn the garden's own way: a word or a time, then the faces */
+.rows {
+  display: grid;
+  gap: 0.45em;
+}
+.rows div {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  background: var(--paper2);
+  border-radius: 1em;
+  padding: 0.3em 0.6em;
+}
+.rows b {
+  min-width: 4em;
+  font-size: 1.1em;
+}
+/* something to decide before the gate opens */
+.pick {
+  --pc: #c8643c;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.7em 0 0;
+  padding: 0.3em 0.8em;
+  border-radius: 1em;
+  background: var(--paper2);
+  font-size: 1.12em;
+}
+.pick > span:first-child {
+  flex: 1;
+}
+.pick .arr {
+  min-width: max(44px, 2em);
+  min-height: max(44px, 2em);
+  margin: -0.3em -0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4em;
+  font-weight: 900;
+  color: var(--pc);
+  touch-action: manipulation;
 }
 .pola.one {
   width: 40em;

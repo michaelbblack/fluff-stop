@@ -205,6 +205,7 @@ export function log(b, m) {
     b.add(new THREE.CylinderGeometry(0.022, 0.03, 0.09, 8), '#8a5230', { m: M(0.09, 0.11, 0.02, 0.3, 0, 0) });
   });
 }
+const LILY = petal(1, 0.5, { rise: 0.1, curl: 0.5, cup: 0.5, tip: 3, base: 0.6 });
 const BUILD = {
   'log:log'(b) {
     log(b, M(0, 0.11, 0));
@@ -294,6 +295,104 @@ const BUILD = {
   'crown:peony': b => crown(b, 'peony'),
   'crown:daisy': b => crown(b, 'daisy'),
   'crown:poppy': b => crown(b, 'poppy'),
+  // what a garden puts on every guest's head for free (plans/: wears). The origin is the top of the head, as with a crown
+  'wear:leaf'(b) {
+    // one big autumn leaf, leaning back so that its face shows from the front and from above
+    const m = M(0.03, 0.06, 0.1, -0.85, Math.PI - 0.25, 0.1);
+    b.at(m, b => {
+      for (const [a, s] of [
+        [0, 0.36],
+        [0.85, 0.3],
+        [-0.85, 0.3],
+        [1.75, 0.21],
+        [-1.75, 0.21],
+      ])
+        leaf(b, M(0, 0.012 * (3 - Math.abs(a)), 0, -0.12, a, 0, [s * 1.25, s, s]), '#d8582a', '#ffb347', { hi: true });
+      b.add(
+        tube(
+          [
+            [0, 0.03, 0.02],
+            [0.01, 0.05, -0.07],
+            [0.04, 0.1, -0.13],
+          ],
+          0.016,
+          6,
+          5,
+        ),
+        '#8a4a24',
+      );
+    });
+  },
+  'wear:cap'(b) {
+    // a knitted cap with a turned-up brim and a bobble
+    const rib = n => (x, y, z, u, v, c) => c.set(Math.sin(Math.atan2(z, x) * n) > 0 ? '#d9485f' : '#c43a52');
+    b.add(
+      lathe(
+        [
+          [0.235, 0],
+          [0.232, 0.09],
+          [0.19, 0.19],
+          [0.1, 0.255],
+          [0, 0.275],
+        ],
+        32,
+      ),
+      rib(16),
+      { rough: 0.95, fuzz: 0.8 },
+    );
+    b.add(new THREE.TorusGeometry(0.232, 0.042, 8, 32).rotateX(Math.PI / 2), rib(16), {
+      m: M(0, 0.03, 0, 0, 0, 0, [1, 1.35, 1]),
+      rough: 0.95,
+      fuzz: 0.8,
+    });
+    b.add(new THREE.TorusGeometry(0.226, 0.016, 6, 32).rotateX(Math.PI / 2), '#fff3dc', {
+      m: M(0, 0.115, 0),
+      rough: 0.95,
+    });
+    b.add(blob(0.085, 0.16, 9, 2, 14, 10), ['#f3e2c4', '#fffaf0'], { m: M(0, 0.315, 0), rough: 1, fuzz: 1 });
+  },
+  'wear:stamp'(b) {
+    // a postage stamp stuck on at an angle: white teeth, a red picture with a cream paw
+    b.at(M(0, 0.17, 0.06, -0.28, 0, 0.14), b => {
+      const W = 0.34,
+        H = 0.27;
+      b.add(rbox(W, H, 0.02, 0.006), '#fffaf0', { rough: 0.9 });
+      const tooth = new THREE.CylinderGeometry(0.017, 0.017, 0.02, 8).rotateX(Math.PI / 2);
+      for (let i = 0; i < 8; i++)
+        for (const y of [-H / 2, H / 2]) b.add(tooth, '#fffaf0', { m: M(-W / 2 + (W * (i + 0.5)) / 8, y, 0) });
+      for (let i = 0; i < 6; i++)
+        for (const x of [-W / 2, W / 2]) b.add(tooth, '#fffaf0', { m: M(x, -H / 2 + (H * (i + 0.5)) / 6, 0) });
+      for (const side of [1, -1]) {
+        b.add(rbox(W - 0.06, H - 0.06, 0.012, 0.005), '#d9503f', { m: M(0, 0, side * 0.009) });
+        const dot = (x, y, r) => b.add(ball(r, 10, 6), '#fff1cf', { m: M(x, y, side * 0.015, 0, 0, 0, [1, 1, 0.3]) });
+        dot(0, -0.028, 0.042);
+        for (const [x, y] of [
+          [-0.058, 0.02],
+          [-0.021, 0.05],
+          [0.021, 0.05],
+          [0.058, 0.02],
+        ])
+          dot(x, y, 0.018);
+      }
+    });
+  },
+  'wear:flower'(b) {
+    // a water lily that glows a little
+    b.at(M(0.02, 0.03, 0.02, 0, 0.3, 0), b => {
+      for (const [n, s, up, c0, c1] of [
+        [8, 0.23, 0.15, '#7f6be0', '#cfe4ff'],
+        [6, 0.18, 0.7, '#a58cf0', '#eef6ff'],
+      ])
+        for (let i = 0; i < n; i++)
+          b.add(LILY, along(c0, c1), {
+            m: M(0, 0.02, 0, -up, (i / n) * TAU + (n === 6 ? 0.4 : 0), 0, s),
+            rough: 0.5,
+            emis: 0.55,
+          });
+      b.add(ball(0.05, 12, 8), '#ffe28a', { m: M(0, 0.07, 0), emis: 0.9 });
+      for (const a of [0.6, 2.7, 4.7]) leaf(b, M(0, 0, 0, 0.05, a, 0, 0.26), '#2f8a6a', '#7cc6a0', { hi: true });
+    });
+  },
   'towel:dry'(b) {
     b.at(M(0, 0, 0, 0, 0.55, 0), dryRoll);
   },

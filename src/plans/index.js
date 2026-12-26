@@ -13,6 +13,9 @@ export const PLANS = { fullhouse, garland, glowbelt, postcards, rings, sunlight,
 const NONE = {};
 /** The plan of the garden everyone is standing in. Always an object: on a day off it is an empty one. */
 export const planHere = () => PLANS[LEVEL.plan] || NONE;
+/** What the pair decided before the day began (plans/: choice): what was asked for if it is on offer, or else the first option. */
+export const choiceOf = (P, value) =>
+  P.choice ? (P.choice.options.find(q => q[0] === value) || P.choice.options[0])[0] : null;
 export const planOf = id => PLANS[LEVELS[id]?.plan] || NONE;
 
 const PAY = { base: 40, heart: 20, crown: 20, group: [0] };

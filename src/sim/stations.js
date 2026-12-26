@@ -1,7 +1,7 @@
 // Kettles, dryers, pools, belts and the tram: what carries on by itself.
 import { LEVEL as L, has } from '../level.js';
 import { ev } from './events.js';
-import { DT, RULES } from './rules.js';
+import { DT, RULES, timeOf } from './rules.js';
 import { empty } from './state.js';
 import { snapTo } from './tick.js';
 /* ---------- things that carry on by themselves, and what happens when nobody comes back for them ---------- */
@@ -20,7 +20,7 @@ export function stepStations(S) {
       const q = L.mortars[i];
       if (!m.item) return;
       if (!m.done) {
-        m.p += (DT * m.k) / RULES.brew;
+        m.p += (DT * m.k) / timeOf('brew');
         if (m.p >= 1) {
           m.p = 1;
           m.done = true;
@@ -49,7 +49,7 @@ export function stepStations(S) {
   if (has('stove'))
     S.pools.forEach((P, i) => {
       const was = P.warm;
-      P.warm = Math.max(0, was - DT / RULES.cool);
+      P.warm = Math.max(0, was - DT / timeOf('cool'));
       if (P.warm === 0 && was > 0) {
         S.late.stove++;
         ev(S, 'cool', L.pools[i], { i });
@@ -61,7 +61,7 @@ export function stepStations(S) {
     B.sort((a, c) => (c.x - a.x) * d);
     B.forEach((q, k) => {
       const lim = k ? B[k - 1].x - d * 0.55 : b.x1;
-      const nx = q.x + d * RULES.belt * DT;
+      const nx = q.x + d * timeOf('belt') * DT;
       if ((nx - lim) * d < 0) q.x = snapTo(nx);
       else if (!k && !q.there) {
         q.x = b.x1;

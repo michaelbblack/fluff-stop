@@ -1,4 +1,5 @@
-// The computer helper beside people who are not bots: idle, slow, wandering, hoarding or button mashing. It must never stand about while there is work.
+// The computer helper beside people who are not bots: idle, slow, wandering, hoarding or button mashing. It must never stand about while there is work,
+// and never press where the garden asks whether that is not too early.
 // node tools/helper.mjs [garden] [days per kind] [verbose]
 import { createSim, step, dropIns, TRAITS, ROLES, needOf } from '../src/sim.js';
 import { createBot, HELPER } from '../src/bot.js';
@@ -30,6 +31,7 @@ function day(kind, seed) {
     lz = 0,
     worst = 0,
     info = null,
+    asked = 0,
     away = 0;
   while (!S.over) {
     const p = S.players[0],
@@ -59,6 +61,7 @@ function day(kind, seed) {
     step(S, [{ ...I }, { ...o }]);
     watch(S, 0);
     const did = S.events.some(e => e.p === 1);
+    asked += S.events.some(e => e.type === 'ask' && e.p === 1); // the garden asked it: is that not too early?
     S.events.length = 0;
     if (h.work || did || S.tram?.shut /* everyone waits for the tram */ || Math.hypot(h.x - lx, h.z - lz) > 0.6) {
       still = 0;
@@ -89,7 +92,7 @@ function day(kind, seed) {
       };
     }
   }
-  return { worst, info, score: S.score };
+  return { worst, info, asked, score: S.score };
 }
 for (const id of only ? only.split(',') : SPAS) {
   setLevel(id);
@@ -97,13 +100,14 @@ for (const id of only ? only.split(',') : SPAS) {
     const a = [];
     for (let i = 1; i <= N; i++) a.push(day(k, i * 7919 + KINDS[k] * 101));
     const w = a.reduce((x, y) => (y.worst > x.worst ? y : x)),
-      n = a.filter(q => q.worst > 8).length;
-    if (n) fail++;
+      n = a.filter(q => q.worst > 8).length,
+      asked = a.reduce((x, q) => x + q.asked, 0);
+    if (n || asked) fail++;
     console.log(
-      n ? 'FAIL' : 'ok  ',
+      n || asked ? 'FAIL' : 'ok  ',
       id,
       k,
-      `longest standstill ${w.worst.toFixed(0)}s, ${n}/${N} days over 8s, score ${(a.reduce((x, y) => x + y.score, 0) / N) | 0}`,
+      `longest standstill ${w.worst.toFixed(0)}s, ${n}/${N} days over 8s, ${asked} early presses, score ${(a.reduce((x, y) => x + y.score, 0) / N) | 0}`,
     );
     if (n && V)
       for (const q of a.filter(q => q.worst > 8).slice(0, +V))

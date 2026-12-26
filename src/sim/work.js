@@ -5,7 +5,7 @@ import { REST, follow, soothe } from './guests.js';
 import { planHere } from '../plans/index.js';
 import { turn } from './paths.js';
 import { knack, rate, spared } from './gifts.js';
-import { DT, GIFT, RULES, SPECIES } from './rules.js';
+import { DT, GIFT, RULES, SPECIES, timeOf } from './rules.js';
 export function doWork(S, p) {
   const w = p.work,
     paws = p.trait === 'bee' ? 2 : 1,
@@ -71,7 +71,7 @@ export function doWork(S, p) {
     const press = w.kind === 'press',
       m = (press ? S.mortars : S.benches)[w.i],
       herbalist = p.role === 'herbalist',
-      whole = press ? RULES.press : RULES.weave;
+      whole = timeOf(w.kind);
     if (!m.item || m.done) {
       p.work = null;
       return;

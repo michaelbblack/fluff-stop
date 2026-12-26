@@ -71,9 +71,19 @@ function doorsFrom(got) {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
   return ORDER.filter(id => BEFORE[id].need > 0 && BEFORE[id].need <= n);
 }
+const spare = {}; // what carryOver() found when there was no room to write it down. Good until the page is closed
+const NOT_KEPT = 'This browser won’t keep scores. A private window can cause that.';
+/** strict: say so when nothing could be kept, for somebody who is bringing scores in. */
+function write(key, value, strict) {
+  if (save(key, value)) return;
+  if (strict) throw new Error(NOT_KEPT);
+  spare[key] = value;
+}
 /** Stars earned in the spa gardens before they changed: { springs: 3, ... }. */
-export const keptStars = () => load('kept', null) || {};
-function keepStars(got) {
+export const keptStars = () => load('kept', null) || spare.kept || {};
+/** The gardens that are open whatever the stars say. */
+export const doors = () => [...new Set([...load('doors', []), ...(spare.doors || [])])];
+function keepStars(got, strict = false) {
   const kept = { ...keptStars() };
   let more = 0;
   for (const id of SPAS) {
@@ -82,13 +92,13 @@ function keepStars(got) {
     more += n - (kept[id] || 0);
     kept[id] = n;
   }
-  save('kept', kept);
+  if (more || !load('kept', null)) write('kept', kept, strict && more > 0);
   return more;
 }
-function openDoors(ids) {
-  const was = load('doors', []),
+function openDoors(ids, strict = false) {
+  const was = doors(),
     now = [...new Set([...was, ...ids])];
-  if (now.length > was.length) save('doors', now);
+  if (now.length > load('doors', []).length) write('doors', now, strict && now.length > was.length);
   return now.length - was.length;
 }
 /** Run once as the game starts. The stars from before are written down the first time only. */
@@ -123,7 +133,7 @@ export function exportSaves() {
     version: 1,
     best,
     learnt: load('learnt', []),
-    doors: load('doors', []),
+    doors: doors(),
     kept: keptStars(),
   });
 }
@@ -145,7 +155,7 @@ export function importSaves(text) {
     if (!theirs) continue;
     found++;
     if (theirs.score <= (load(key, null)?.score || 0)) continue;
-    if (!save(key, theirs)) throw new Error('This browser won’t keep scores. A private window can cause that.');
+    if (!save(key, theirs)) throw new Error(NOT_KEPT);
     improved++;
   }
   const learnt = Array.isArray(data.learnt)
@@ -155,10 +165,10 @@ export function importSaves(text) {
   const theirs = Array.isArray(data.doors) ? data.doors.filter(id => ORDER.includes(id)) : [],
     read = key => data.best?.[key],
     before = starsIn3(read),
-    doors = openDoors([...theirs, ...doorsFrom(starsIn2(read)), ...doorsFrom(before)]),
-    kept = keepStars(before) + keepStars(data.kept),
+    opened = openDoors([...theirs, ...doorsFrom(starsIn2(read)), ...doorsFrom(before)], true),
+    kept = keepStars(before, true) + keepStars(data.kept, true),
     old = Object.keys(data.best || {}).some(key => /^best[23]\./.test(key) && !bestKeys().includes(key));
-  return { found, improved, doors, kept, old };
+  return { found, improved, doors: opened, kept, old };
 }
 
 const HTML = `<div class="scrim"></div><div class="menu paper pop saves"><h2>Move your scores</h2>

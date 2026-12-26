@@ -91,6 +91,7 @@ export async function takePhoto(e) {
   g.putImageData(im, 0, 0);
   const src = (mine[e.index] = qcv.toDataURL('image/jpeg', 0.88));
   if (game.pics === mine) {
+    game.stage?.picture?.(e.index, src); // a stage may want to hang it up
     if (game.mode === 'results') drawResults();
     else if (!game.day.kind) ui.polaroid(src, names, e.index);
   }

@@ -129,7 +129,7 @@ Best scores live in the browser. **Move scores** on the title screen (`src/saves
 ## Check it
 `tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.
 
-`tools/bumps.mjs [garden]` tests collisions, `tools/tryouts.mjs [garden]` plays the garden lessons with clumsy pupils, `tools/tryout-live.mjs <garden>` does it in the real game, `tools/game.mjs tools/late-shaders.mjs 'manual&quality=1&nodemo&all&garden=neon' 240x135` looks for mid-day shader work.
+`tools/hooks.mjs` tries every place where a garden plan can join in, `tools/saves.mjs` moves stars about in a browser that won't write. `tools/bumps.mjs [garden]` tests collisions, `tools/tryouts.mjs [garden]` plays the garden lessons with clumsy pupils, `tools/tryout-live.mjs <garden>` does it in the real game, `tools/game.mjs tools/late-shaders.mjs 'manual&quality=1&nodemo&all&garden=neon' 240x135` looks for mid-day shader work.
 
 `tools/helper.mjs [garden|all] [days] [verbose]` plays the computer helper beside people who idle, hesitate, wander, hoard or mash buttons. It must never stand about for 8 seconds.
 

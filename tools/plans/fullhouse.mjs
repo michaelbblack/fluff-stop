@@ -32,7 +32,7 @@ const shoot = n => {
 };
 {
   const pay = [1, 2, 3, 4].map(n => shoot(n).score / n);
-  ok(`a guest with friends is worth more: ${pay.join(', ')}`, pay.join() === '100,120,150,250');
+  ok(`a guest with friends is worth more: ${pay.join(', ')}`, pay.join() === '100,110,130,300');
   ok(
     'every place is within reach of the photo and of the camera’s view',
     L.photo.spots.length === 4 && L.photo.spots.every(s => Math.abs(s.x - L.photo.arch.x) < 1.6),

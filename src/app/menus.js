@@ -1,12 +1,13 @@
 // Controller, keyboard, mouse and touch on every screen but play.
 import { BEATS } from '../demo.js';
 import { KEYS } from '../input.js';
-import { ORDER } from '../level.js';
+import { LEVEL as L, ORDER } from '../level.js';
+import { planHere } from '../plans/index.js';
 import { load, openSaves, save } from '../saves.js';
 import { LOOKS, Q, RK, audio, game, inp, ui } from './context.js';
 import { gardens, pickGarden } from './days.js';
 import { closeDemo, stageDemo } from './demo-screen.js';
-import { callOf, drawChoose, drawGardens, drawPause, drawPlan, drawResults, firstDev } from './draw.js';
+import { callOf, choiceHere, drawChoose, drawGardens, drawPause, drawPlan, drawResults, firstDev } from './draw.js';
 import { go } from './flow.js';
 import { closePause, helperBot, openPause, pauseAct } from './pause.js';
 import { learnAct, offerNew, openLearn, startPractice, startTryout } from './teaching.js';
@@ -88,6 +89,17 @@ ui.onChoose = (i, row, d) => {
   allReady();
   drawChoose();
 };
+/** Something the pair decides before the gate opens (plans/: choice). It is remembered for next time. */
+function decide(d) {
+  const C = planHere().choice;
+  if (!C) return;
+  const i = C.options.findIndex(q => q[0] === choiceHere()),
+    n = C.options.length;
+  save('choice.' + L.id, C.options[(i + d + n) % n][0]);
+  audio.play('ui_move');
+  drawPlan();
+}
+ui.onDecide = d => game.mode === 'plan' && decide(d);
 export function menus(devs) {
   for (const id in devs) {
     const d = devs[id];
@@ -252,6 +264,7 @@ export function menus(devs) {
         audio.play('ui_move');
         drawPlan();
       }
+      if (H.left || H.right) decide(H.right ? 1 : -1);
       if (H.fy) {
         audio.play('ui_ok');
         openLearn('plan', id);

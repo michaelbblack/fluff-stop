@@ -169,7 +169,8 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
       ['#ffd98a', '#f7b45a', CELL.hydra],
       ['#cdb4ff', '#a284ec', CELL.hydra],
     ];
-    for (let i = 0; i <= 46; i++) {
+    // photo: { bare: true } leaves the flowers off, for a garden that dresses the arch itself
+    for (let i = LEVEL.photo.bare ? 47 : 0; i <= 46; i++) {
       const a = -0.2 + (i / 46) * 3.54,
         w = pt(a, 1.03),
         low = Math.sin(a);

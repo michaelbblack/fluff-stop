@@ -7,7 +7,7 @@ import { spawn, stepGuest } from './guests.js';
 import { markCrowd, still } from './paths.js';
 import { stepPlayer } from './players.js';
 import { payFor, planHere } from '../plans/index.js';
-import { DT, GIFT, PACE, RULES, gapNow, roomFor } from './rules.js';
+import { DT, GIFT, PACE, RULES, gapNow, roomFor, timeOf } from './rules.js';
 import { keepOff, stepStations, stepTram } from './stations.js';
 /* ---------- one tick ---------- */
 // inputs[i] = {mx, mz, a, x, b, y}; mx,mz in -1..1
@@ -140,13 +140,14 @@ export function step(S, inputs) {
   for (const p of S.players) stepPlayer(S, p, inputs[p.i] || {});
   for (const m of S.pegs)
     if (m.state === 'damp') {
-      m.p += (DT * (m.fast ? GIFT.peg : 1)) / RULES.dampDry;
+      m.p += (DT * (m.fast ? GIFT.peg : 1)) / timeOf('dampDry');
       if (m.p >= 1) {
         m.state = 'dry';
         m.p = 1;
         ev(S, 'towelDry', L.pegs[S.pegs.indexOf(m)]);
       }
     }
+  // the old clock. A plan that sends the fireflies about sets S.fly itself and says fireflies: true
   if (has('fireflies')) {
     const f = S.hold ?? L.order[Math.floor(S.time / L.every) % 3];
     if (f !== S.fly) {
@@ -212,8 +213,8 @@ export function step(S, inputs) {
     }
   }
   planHere().tick?.(S);
-  if (planHere().arrive) planHere().arrive(S);
-  else arrivals(S);
+  if (!planHere().arrive) arrivals(S);
+  else if (S.arriveIn < 1e6) planHere().arrive(S); // 1e9 keeps the gate shut: lessons, and behind the menus
   if (has('flit')) stepFlit(S);
   if (S.hipawCd > 0) S.hipawCd -= DT;
   if (S.photo.t !== null) {
@@ -227,7 +228,7 @@ export function step(S, inputs) {
     if (S.photo.spots.some(id => guestById(S, id)?.state === 'spot')) snap(S, true);
     S.photo.t = null;
     S.leftovers = S.guests
-      .filter(g => !['wave', 'leave', 'gone'].includes(g.state))
+      .filter(g => !g.aboard && !['wave', 'leave', 'gone'].includes(g.state))
       .map(g => ({ id: g.id, name: g.name, species: g.species, variant: g.variant, stage: stageOf(g) }));
     ev(S, 'closing');
   }

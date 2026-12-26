@@ -148,6 +148,15 @@ const touch = async () => {
   await p.waitForTimeout(1700);
   ok('touch alone gets past this screen', (await k.mode()) === 'plan');
   await k.adv(0.6);
+  // the page slides in on the real clock, however slow the machine is: tap it once it stands still
+  await p.waitForFunction(
+    () =>
+      document.querySelector('.foot .go') &&
+      !document
+        .querySelector('.book')
+        .getAnimations()
+        .some(a => a.playState !== 'finished'),
+  );
   await t('.foot .go');
   ok('and opens the gate', (await k.mode()) === 'intro');
   await k.ev(() => {

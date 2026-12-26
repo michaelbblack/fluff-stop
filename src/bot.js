@@ -16,12 +16,13 @@ import {
   RULES,
   DT,
 } from './sim.js';
-// The stand-in for a missing player. An easy-going one takes its time and leaves things that went wrong, or are nearly done, for you to notice first.
+// The stand-in for a missing player. as: whom the jobs are for, so that a plan can tell (plans/: job). The stand-in and the hints
+// never ask for a press the garden would question. An easy-going one takes its time and leaves things that went wrong, or are nearly done, for you to notice first.
 export const HELPER = {
-  easy: { think: 1.2, grace: 10, walk: 0.84 },
-  steady: { think: 0.5, grace: 5, walk: 0.93 },
-  keen: {},
-  instep: { think: 1.2, grace: 10, walk: 0.84, keepup: true },
+  easy: { as: 'helper', think: 1.2, grace: 10, walk: 0.84 },
+  steady: { as: 'helper', think: 0.5, grace: 5, walk: 0.93 },
+  keen: { as: 'helper' },
+  instep: { as: 'helper', think: 1.2, grace: 10, walk: 0.84, keepup: true },
 };
 const YOURS = {
   wake: 1,
@@ -35,6 +36,17 @@ const YOURS = {
   work: 0.5,
   pool: 0.3,
 };
+const POOL = ['pool', 'pour', 'stoke', 'freshen', 'wake'],
+  GUEST = ['invite', 'crown', 'towel', 'pet', 'brush'];
+/** What a press at the end of this job would find, as far as that can be told from here. */
+function targetOf(S, j) {
+  const act = j.acts?.[0],
+    at = q => q.x === j.fx && q.z === j.fz,
+    t = { act, kind: j.kind, i: j.i, x: j.fx, z: j.fz };
+  if (POOL.includes(act)) return { ...t, kind: 'pool', i: L.pools.findIndex(at) };
+  if (GUEST.includes(act)) return { ...t, kind: 'guest', i: S.guests.find(at)?.id };
+  return act === 'shutter' ? { ...t, kind: 'camera', i: 0 } : t;
+}
 export function createBot(i, o = {}) {
   return gameHere()?.createBot(i, o) ?? spaBot(i, o);
 }
@@ -42,7 +54,7 @@ export function createBot(i, o = {}) {
 // for somebody with a plan of their own (the comparison in tools/plans.mjs).
 function spaBot(
   i,
-  { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false, plan = null },
+  { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false, plan = null, as = null },
 ) {
   const own = plan === false ? {} : plan || planHere();
   const mix = ([a, b], S) => a + (b - a) * (S.pace || 0);
@@ -136,7 +148,10 @@ function spaBot(
     const add = (v, j) => {
       const d = Math.hypot(j.x - p.x, j.z - p.z);
       const k = (j.acts && j.acts[0]) || 'none';
-      const u = own.job ? own.job(S, p, i, v, j) : v;
+      j.as = as;
+      let u = own.job ? own.job(S, p, i, v, j) : v;
+      if (as === 'helper' && k === 'paw') return; // answering a raised paw, yes; raising one first is for people
+      if (as && u !== null && !j.sure && planHere().early?.(S, p, targetOf(S, j))) u = null; // that would be too early
       if (u === null) {
         if (!(jobs.held?.[0] > v)) jobs.held = [v, j];
         return;
@@ -349,6 +364,7 @@ function spaBot(
         if (
           (g.state === 'wait' || g.state === 'idle') &&
           !g.shy &&
+          !g.aboard &&
           !g.soaked &&
           S.pools.some((P, k) => poolAccepts(S, k, g)) &&
           fl.every(f => !f.soaked)
@@ -407,11 +423,13 @@ function spaBot(
     // nothing to do yet: wander over to whoever is closest to being ready, rather than standing like a statue
     if ((spare += DT) < 1.2) return;
     if (!stroll || (stroll.t -= DT) < 0) {
-      const D = L.pools.map(q => q.door),
-        A = [...D, L.photo.camera, L.tables[0]].filter(Boolean),
-        k = ((S.tick / 97) | 0) % A.length,
+      const A = own.stroll
+        ? own.stroll(S, p, i)
+        : [...L.pools.map(q => q.door), L.photo.camera, L.tables[0]].filter(Boolean);
+      if (!A?.length) return; // this one stays where it is
+      const k = ((S.tick / 97) | 0) % A.length,
         q = Math.hypot(A[k].x - p.x, A[k].z - p.z) < 1.6 ? A[(k + 1) % A.length] : A[k];
-      stroll = { x: q.x, z: q.z + 0.5, t: 4 };
+      stroll = { x: q.x, z: q.z + (own.stroll ? 0 : 0.5), t: 4 };
       path = null;
     }
     if (go(p, stroll.x, stroll.z, 0.6)) stroll.t = Math.min(stroll.t, 1);
@@ -455,7 +473,7 @@ function spaBot(
       path = null;
     }
     if (busy > 0) busy -= DT;
-    if (o.raise > 0 && S.spirit >= 1 && !p.dip && dodge <= 0 && !(busy > 0)) {
+    if (o.raise > 0 && (S.spirit >= 1 || planHere().paw?.(S, o)) && !p.dip && dodge <= 0 && !(busy > 0)) {
       // a raised paw is never left hanging: drop everything and go
       goal = null;
       if (go(p, o.x, o.z, 1.3)) out.y = S.tick % 8 === 0;
@@ -522,8 +540,20 @@ function spaBot(
         out.mz = Math.cos(h) * 0.3;
         return out;
       }
+      if (goal.btn === 'y') {
+        // paw up, and wait for the other one
+        if (p.ytarget && !(p.raise > 0)) out.y = true;
+        return out;
+      }
       const t = goal.btn === 'x' ? p.xtarget : p.target;
-      if (goal.btn && t && (!goal.acts || goal.acts.includes(t.act) || (t.act === 'wake' && goal.acts[0] === 'pool'))) {
+      if (as && t?.ask && !goal.sure) {
+        banned.set(keyOf(goal), S.tick + 180); // the garden asks whether that is wise: come back later
+        goal = null;
+      } else if (
+        goal.btn &&
+        t &&
+        (!goal.acts || goal.acts.includes(t.act) || (t.act === 'wake' && goal.acts[0] === 'pool'))
+      ) {
         out[goal.btn] = true;
         const think = keepup ? mix(KEEPUP.think, S) : think0;
         press = slack + Math.round(think * 60 * (0.6 + ((S.tick * 37) % 100) / 125));
