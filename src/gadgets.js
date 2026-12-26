@@ -1,11 +1,12 @@
 // The machines that belong to one garden or another: kettles, warm-air dryers, firesides, a tram and conveyor belts.
 import * as THREE from 'three';
-import { LEVEL, SCENT, has } from './level.js';
+import { LEVEL, SCENT, has, hearthOf } from './level.js';
 import { Builder, CELL, M, TAU, rbox, ball, lathe, tube, blob, getKit } from './props-kit.js';
 import { itemGeometry, log } from './props-items.js';
 import { POTS, kettleGeo, lidGeo } from './kettle.js';
 const WOOD = ['#8a5230', '#c98a55'],
   IRON = ['#4b3f4e', '#6d6072'];
+const HEARTH = 1.3; // how big the fire beside a pool is
 const ease = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt));
 
 export function kettleStand(b, m) {
@@ -380,20 +381,21 @@ export function createGadgets(root, quality) {
   if (has('stove')) {
     base(b => {
       woodpile(b, LEVEL.wood);
-      LEVEL.pools.forEach(p => {
-        hearth(b, p.x + p.rx * 0.86, p.z + p.rz * 0.98);
+      LEVEL.pools.map(hearthOf).forEach(q => {
+        b.at(M(q.x, 0, q.z, 0, 0, 0, HEARTH), b => hearth(b, 0, 0));
       });
     });
     const fg = flameGeo();
     LEVEL.pools.forEach((p, i) => {
-      const f = mk(fg, false);
-      f.position.set(p.x + p.rx * 0.86, 0.13, p.z + p.rz * 0.98);
+      const f = mk(fg, false),
+        q = hearthOf(p);
+      f.position.set(q.x, 0.13 * HEARTH, q.z);
       let t = i * 2,
         k = 1;
       parts.push((dt, S, fx) => {
         const w = S?.pools?.[i]?.warm ?? 1;
         t += dt;
-        k = ease(k, w <= 0 ? 0 : 0.35 + 0.85 * w, 4, dt);
+        k = ease(k, w <= 0 ? 0 : (0.3 + 0.95 * w) * HEARTH, 4, dt);
         f.visible = k > 0.03;
         f.scale.set(
           k * (1 + 0.08 * Math.sin(t * 13)),

@@ -18,6 +18,8 @@ const rock = (x, z = -3.3) => ({
   door: { x, z: z + 1.6 },
 });
 const tub = (x, z) => ({ x, z, rx: 0.85, rz: 0.85, kind: 'tub', seats: [{ x, z }], door: { x, z: z + 1.3 } });
+// the fire that keeps a pool warm, unless the garden says where
+export const hearthOf = p => p.hearth || { x: p.x + p.rx * 0.86, z: p.z + p.rz * 0.98 };
 const row = (z, ...xs) => xs.map(x => ({ x, z })),
   typed = (z, o) => Object.entries(o).map(([type, x]) => ({ type, x, z }));
 const arch = (x, z, gap = 1.1) => ({
@@ -285,18 +287,16 @@ export const LEVELS = {
     need: 10,
     hints: 'none',
     book: 23,
-    stars: [600, 1450, 2200, 3400],
-    lantern: 4400,
+    stars: [650, 1500, 2700, 3600],
+    lantern: 4600,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
       [[-7.2, 2.4], [-5.5, 2.0], [-3.4, 2.1], [-1.4, 1.7], 0.46],
-      [[-5.5, 2.0], [-5.0, 0.2], [-5.2, -1.1], [-7.4, -1.1], 0.36],
-      [[-5.2, -1.2], [-3.55, -1.5], [-1.5, -1.2], 0.45],
-      [[1.7, -1.2], [3.4, -1.5], [4.6, -1.2], 0.45],
+      [[-5.5, 2.0], [-5.0, 0.5], [-5.2, -0.8], [-6.4, -1.5], 0.36],
+      [[-5.2, -0.8], [-3.55, -1.15], [-1.5, -0.9], 0.45],
+      [[1.7, -0.9], [3.4, -1.15], [4.6, -0.9], 0.45],
       [[1.7, 2.2], [3.0, 3.2], [5.6, 3.3], [8.2, 3.2], [10, 3], [14, 2.9], 0.5],
-      [[-5.6, -1.1], [-4.9, -2.4], [-5.6, -3.4], [-8.4, -3.4], 0.34],
-      [[-4.9, 3.8], [-3.2, 3.8], 0.25],
-      [[5.4, 3.95], [8.4, 3.9], 0.22],
+      [[-3.4, 2.1], [-2.9, 3.0], [-2.1, 3.7], 0.3],
       [[5.2, -0.4], [5.6, 1.4], [5.6, 3.2], 0.3],
     ],
     lamps: [
@@ -312,15 +312,36 @@ export const LEVELS = {
       [3.4, -4.95, 1.2, 0.5],
     ],
     water: 'ice',
-    tricks: ['ice', 'stove'],
-    fresh: ['ice', 'stove'],
+    tricks: ['rings', 'stove', 'ice'],
+    fresh: ['rings', 'ice', 'stove'],
     wood: { x: -1.95, z: 4.7 },
-    pools: [rock(-3.55), rock(3.4), tub(4.1, 1.3)],
+    // a little nearer than elsewhere, so that the rings over everybody's head stand clear of the cards at the top
+    // and a little more room between the two in it. Both fires burn on the side of the ice, where nobody stands
+    pools: [
+      { ...rock(-3.55, -2.85), seats: row(-2.85, -4.33, -2.77), hearth: { x: -2.2, z: -1.8 } },
+      { ...rock(3.4, -2.85), seats: row(-2.85, 2.62, 4.18), hearth: { x: 2.05, z: -1.8 } },
+      tub(4.1, 1.3),
+    ],
     streams: [{ x: 0.1, half: 1.25, bridges: [] }],
-    herbs: typed(-4.5, { yuzu: -8.5, lavender: -7.15, mint: -5.8 }),
-    mortars: row(-1.9, -8.0, -6.5),
-    flowers: typed(4.75, { daisy: 5.6, poppy: 6.9, peony: 8.2 }),
-    benches: row(4.6, -4.7, -3.4),
+    herbs: [],
+    mortars: [],
+    flowers: [],
+    benches: [],
+    // only to look at (plans/rings/stage-friends.js). r: how much room they take
+    posts: [
+      { what: 'friend', kind: 'bunny', x: -7.35, z: -2.5, r: 0.5, s: 0.86, turn: 0.45 },
+      { what: 'friend', kind: 'duck', x: -6.35, z: -2.85, r: 0.38, s: 0.8, turn: 0.3 },
+      { what: 'friend', kind: 'cat', x: -4.15, z: 4.85, r: 0.36, s: 0.6, turn: 0.35 },
+      { what: 'friend', kind: 'capybara', x: 6.9, z: 4.75, r: 0.42, s: 0.56, turn: -0.35 },
+      ...[
+        [-8.5, -1.6],
+        [-5.6, -3.7],
+        [-5.35, 4.7],
+        [-3.1, 4.95],
+        [5.6, 4.8],
+        [8.3, 4.7],
+      ].map(([x, z]) => ({ what: 'lantern', x, z, r: 0.38 })),
+    ],
     tables: [
       { x: -4.6, z: 0.6 },
       { x: 2.35, z: 3.9 },
@@ -328,7 +349,7 @@ export const LEVELS = {
     ],
     pegs: row(-4.4, 5.6, 6.65, 7.7, 8.75),
     mats: row(-1.7, 5.55, 7.1, 8.65),
-    photo: arch(0.1, 0.5),
+    photo: { ...arch(0.1, 0.5), close: true }, // one guest at a time, so step up to them
     starts: [
       { x: -5.4, z: 1.9 },
       { x: -4.9, z: 2.9 },

@@ -27,7 +27,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
 | Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
 | Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
-| Snowdrop Ridge | 10 stars | | frozen river; pools cool down and need logs | none |
+| Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | none |
 | Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
 
 Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. Gardens with an empty plan above still pay by the old rules. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.

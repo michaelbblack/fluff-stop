@@ -308,6 +308,7 @@ export function buildAll(quality) {
   for (const p of LEVEL.flowers) ao.push([p.x, p.z, 0.5, 0.5]);
   for (const p of LEVEL.benches) ao.push([p.x, p.z, 0.45, 0.5]);
   for (const p of LEVEL.tables) ao.push([p.x, p.z, 0.4, 0.5]);
+  for (const p of LEVEL.posts || []) ao.push([p.x, p.z, p.r * 0.95, 0.5]);
   for (const p of LEVEL.mats) ao.push([p.x, p.z, 0.55, 0.3]);
   ao.push([LEVEL.photo.camera.x, LEVEL.photo.camera.z, 0.25, 0.35]);
   for (const p of LEVEL.pegs) ao.push([p.x, p.z, 0.15, 0.25]);

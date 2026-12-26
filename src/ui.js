@@ -4,7 +4,7 @@ import f2 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-norm
 import f3 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2';
 import f4 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-900-normal.woff2';
 import { ICON } from './icons.js';
-import { LEVEL as LV, LEVELS, SCENT, FLOWER, APRON } from './level.js';
+import { LEVEL as LV, LEVELS, SCENT, FLOWER, APRON, hearthOf } from './level.js';
 import t1 from './thumbs/springs.jpg';
 import t2 from './thumbs/maple.jpg';
 import t3 from './thumbs/snow.jpg';
@@ -62,6 +62,8 @@ const TINT = {
   dryer: '#ffdca0',
   tram: '#ffc2b5',
   shy: '#ffd3dc',
+  rings: '#d3ecff',
+  snow: '#d3ecff',
 };
 const WORD = {
   water: 'Any bath',
@@ -536,7 +538,8 @@ export function createUI() {
           d.on = true;
           d.halt = false;
           d.asked = kind === 'ask';
-          d.cls = (devs[i] === 'helper' ? ' mate' : '') + (d.asked ? ' asks' : '');
+          d.low = d.asked || w.low;
+          d.cls = (devs[i] === 'helper' ? ' mate' : '') + (d.low ? ' asks' : '');
           d.el.className = 'dial on' + d.cls;
         }
         if (d.icon !== icon) {
@@ -551,19 +554,19 @@ export function createUI() {
           w.x,
           w.y
             ? w.y
-            : d.asked
+            : d.low
               ? 0.35
               : kind === 'press' || kind === 'weave' || kind === 'mop'
                 ? 2.55
                 : kind === 'wake'
                   ? 2
                   : 2.6,
-          d.asked ? Math.max(w.z, p.z) : w.z,
+          w.low ? p.z + 1.3 : d.asked ? Math.max(w.z, p.z) : w.z,
         ];
         d.off = 0.6;
       } else if (d.on) {
         d.on = false;
-        d.el.className = (d.halt ? 'dial halt' : 'dial done') + (d.asked ? ' asks' : '');
+        d.el.className = (d.halt ? 'dial halt' : 'dial done') + (d.low ? ' asks' : '');
         d.b.textContent = d.word = d.asked ? (d.halt ? 'Not yet' : '') : d.halt ? 'Paused' : 'Done!';
       } else if (d.off > 0) d.off -= dt;
       const q = Math.round(Math.min(1, w || d.halt ? p.workP : 1) * 200) / 2;
@@ -910,8 +913,10 @@ export function createUI() {
         cards.set(g.id, c);
       }
       c.seen = frame;
-      const w = wantOf(g),
-        n = w + needOf(g) + !!g.crown;
+      const own = planHere().want?.(S, g), // a plan can put its own picture and words on the card
+        w = own ? own[0] : wantOf(g),
+        word = own ? own[1] : WORD[w],
+        n = w + word + needOf(g) + !!g.crown;
       if (n !== c.n) {
         const q = c.el.querySelector('.want');
         q.innerHTML = ICON[w];
@@ -922,7 +927,7 @@ export function createUI() {
           q.classList.add('new');
         }
         c.n = n;
-        c.el.querySelector('b').textContent = WORD[w];
+        c.el.querySelector('b').textContent = word;
         c.el.querySelector('.later').innerHTML = later(g);
       }
       if (g.hearts !== c.h) {
@@ -1107,19 +1112,21 @@ export function createUI() {
     });
     if (LV.wood)
       S.pools.forEach((P, i) => {
-        const q = api.L.pools[i];
+        const q = api.L.pools[i],
+          f = hearthOf(q),
+          to = f.x < q.x ? -1 : 1; // beside the fire, away from whoever is in the water
         if (P.warm < 0.3)
           put(
             'w' + i,
-            q.x + q.rx * 0.86,
-            1.1,
-            q.z + q.rz * 0.98,
+            f.x + 0.05 * to,
+            0.25,
+            f.z,
             'log',
             P.warm,
-            P.warm < 0.12 ? 'late' : 'small',
+            (P.warm < 0.12 ? 'late side' : 'side') + (to < 0 ? ' left' : ''),
             0,
             '#ff7a4d',
-            P.warm <= 0 ? 'Cold: bring a log' : P.warm < 0.12 ? 'Bring a log' : '',
+            P.warm <= 0 ? 'Cold' : '',
           );
       });
     if (LV.tricks.includes('wilt')) droopy(S, put);

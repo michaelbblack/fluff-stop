@@ -192,7 +192,7 @@ export function stepPlayer(S, p, I) {
       if (q) {
         p.heading = Math.atan2(q.x - p.x, q.z - p.z);
         if (q.act !== 'pet') press(S, p, q, 'x');
-        else startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z }, S.tick);
+        else startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z, low: q.low }, S.tick);
       } else if (p.target && !ASIDE.has(p.target.act)) {
         const q = p.target;
         press(S, p, q, 'a');

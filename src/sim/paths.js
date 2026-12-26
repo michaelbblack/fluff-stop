@@ -47,6 +47,7 @@ onLevel(() => {
   L.mortars.forEach(m => circles.push([m.x, m.z, 0.42]));
   L.benches.forEach(m => circles.push([m.x, m.z, 0.45]));
   L.tables.forEach(m => circles.push([m.x, m.z, 0.4]));
+  for (const q of L.posts || []) circles.push([q.x, q.z, q.r]); // whatever a garden stands about for looks
   const A = L.photo.arch,
     C = L.photo.camera;
   if (L.pegs.length)

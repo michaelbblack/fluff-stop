@@ -205,7 +205,7 @@ const EXTRA = {
 
 const W0 = new THREE.Color(),
   W1 = new THREE.Color();
-function sculpt(species, quality) {
+export function sculpt(species, quality) {
   const S = SHAPES[species],
     big = species === 'capybara' || species === 'panda',
     K = bakeSpecies({ prims: S.prims, cell: (big ? 0.062 : 0.048) * [1.6, 1.45, 1.35, 1.25][quality] }),

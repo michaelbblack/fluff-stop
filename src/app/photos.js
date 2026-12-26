@@ -44,7 +44,7 @@ function expose() {
   sm.autoUpdate = au;
   sm.needsUpdate = nu;
 }
-function aim() {
+function aim(e) {
   if (L.finale) {
     // a day off is photographed from above, the whole thing in one picture
     photoCam.position.set(...L.finale.p);
@@ -55,8 +55,23 @@ function aim() {
   }
   const A = L.photo.arch;
   photoCam.fov = 34;
-  photoCam.position.set(A.x, 1.35, A.z + 5.6);
-  photoCam.lookAt(A.x, 0.82, A.z + 0.6);
+  let x = A.x,
+    back = 4.6;
+  if (L.photo.close && e) {
+    // where most pictures are of one guest, step up to them instead of leaving them at the edge
+    const xs = [
+        ...game.day.guests.filter(g => g.state === 'wave' && g.t < 0.2).map(g => g.x),
+        ...(e.staff || []).map(i => game.day.players[i].x),
+      ],
+      a = Math.min(...xs),
+      b = Math.max(...xs);
+    if (xs.length) {
+      x += ((a + b) / 2 - x) * 0.85;
+      back = Math.min(back, Math.max(3.3, (b - a + 1.7) / 0.8));
+    }
+  }
+  photoCam.position.set(x, 1.35, A.z + 1 + back);
+  photoCam.lookAt(x, 0.82, A.z + 0.6);
   photoCam.updateProjectionMatrix();
 }
 export async function takePhoto(e) {
@@ -64,7 +79,7 @@ export async function takePhoto(e) {
   const names = game.day.photos[e.index].guests.map(g => g.name).join(', '),
     mine = game.pics,
     buf = new Uint8Array(PW * PH * 4);
-  aim();
+  aim(e);
   for (const s of staff)
     if (s?.ring) {
       s.ring.visible = false;

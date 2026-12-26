@@ -496,6 +496,23 @@ export function createFx(scene, { quality = 2 } = {}) {
       D[q + 23] = 0.15;
       D[q + 25] = 0.6;
     },
+    ember(x, y, z) {
+      const q = bst.spawn(
+        SH.glow,
+        x + rnd(-0.1, 0.1),
+        y,
+        z + rnd(-0.06, 0.06),
+        rnd(0.07, 0.13),
+        rnd(0.9, 1.6),
+        FIRE,
+        0.9,
+      );
+      vel(D, q, rnd(-0.12, 0.16), rnd(0.55, 1), 0, 0, 0.4);
+      D[q + 19] = 0.35;
+      D[q + 20] = rnd(3, 6);
+      D[q + 23] = 0.08;
+      D[q + 25] = 0.5;
+    },
     warm(x, y, z, o) {
       const q = bst.spawn(
         SH.glow,

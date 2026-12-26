@@ -113,8 +113,8 @@ export function doWork(S, p) {
         p.work = null;
       }
     } else {
-      // petting
-      if (!REST[g.state]) {
+      // petting: at rest on land, or in the water where a plan offers it
+      if (!REST[g.state] && g.state !== 'ready') {
         p.work = null;
         return;
       }

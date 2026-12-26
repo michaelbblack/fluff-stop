@@ -719,6 +719,14 @@ body {
   top: 50%;
   transform: translateY(-50%) rotate(45deg);
 }
+.bub.side.left .pill {
+  left: auto;
+  right: 1.5em;
+}
+.bub.side.left .pill::after {
+  left: auto;
+  right: -0.2em;
+}
 .bub.side .ico {
   width: 3.3em;
   height: 3.3em;

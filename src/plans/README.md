@@ -9,7 +9,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Maple Hollow | `garland` | `garland/` | old rules |
 | Tramline Square | `postcards` | `postcards/` | old rules |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
-| Snowdrop Ridge | `rings` | `rings/` | old rules |
+| Snowdrop Ridge | `rings` | `rings/` | done |
 | Neon Lane | `glowbelt` | `glowbelt/` | old rules |
 
 `planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off. A garden whose `plan.js` still says `export { old as default } from '../old.js'` plays by the rules from before. When the last one is replaced, delete `old.js` and everything that asks for `.old` or `.glow`.
@@ -68,7 +68,7 @@ A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helpe
 |---|---|
 | `early(S, p, t)` | `null`, or a short question. The press then takes one second of holding: the question stands over the button, a ring fills, letting go changes your mind. The same with "one press per job". Works for anything A or X does: look at `t.act` (`shutter`, `pool`, `invite`, `pour`, ...), `t.i`. |
 | `offer(S, p, t)` | The last word on a target: give it back changed (a new `label`), or `null` to hide it. |
-| `actions(S, p, c, near, button)` | Offer something new: `c(near(spot), { kind, i, x, z, act: 'hang', label: 'Hang it up' }, lean)`. The nearest wins; a negative lean wins ties. `hold: true` shows "Hold". |
+| `actions(S, p, c, near, button)` | Offer something new: `c(near(spot), { kind, i, x, z, act: 'hang', label: 'Hang it up' }, lean)`. The nearest wins; a negative lean wins ties. `hold: true` shows "Hold". `low: true` on a `pet` puts its ring in front of the feet instead of over the head, for guests right at the back. |
 | `act(S, p, t)` | Do it. Give back true when it was yours. |
 | `work(S, p, w)` | A job of your own that takes time: start it in `act` with `startWork(p, { kind: 'hang', ... })`, add to `p.workP` (0 to 1) here. Words in `busy: { hang: 'Hanging' }`, feel in `strokes: { hang: { gap, rumble, bits } }`. |
 | `call(S, p)` | Y was pressed and it did not become a high paw. That happens with a partner near too: the first of two paws is a call. |
@@ -104,6 +104,7 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 |---|---|
 | `bubble(S, g)` | What stands over a guest instead of the usual want: `{ icon, text, p, cls, color, y }`. `p` fills the ring. `null`: the usual one. `false`: nothing at all. |
 | `wears(S, g)` | What a guest has on their head for free: `'wear:leaf'`, `'wear:cap'`, `'wear:stamp'`, `'wear:flower'` (a glowing lily), or `null`. It follows the head everywhere, in photos too. A woven crown goes in its place. More shapes go into `BUILD` in `props-items.js`. |
+| `want(S, g)` | `[icon, 'words']` for a guest's card at the top (`['rings', '3 of 5 rings']`), or `null` for the usual want. The icon needs a colour in `TINT` (`ui.js`). |
 | `look(S, g)` | Where a guest looks: `{ x, y, z }` or `null`. |
 
 ### Events for `on`
@@ -112,7 +113,7 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 
 ## stage.js
 
-`createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
+`update` gets `o.heights`, a map from guest id to how high the top of their head is, for signs of your own. `createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
 
 The stage also stands there on the title, plan and results screens, during practice, lessons and the demo, so `S` may be any day at all. Make everything in `createStage` and only move or recolour it later: something new to draw in the middle of a day costs a hitch (`tools/late-shaders.mjs`). Clear up everything in `dispose`.
 
@@ -141,6 +142,10 @@ Shared files, one small change each, in your garden's own block:
 5. The table at the top of this file and your row in the root `README.md`.
 
 `photo: { ...arch(x, z), bare: true }` in the garden's block leaves the flowers off the arch, for a garden that dresses it itself.
+
+`photo: { ...arch(x, z), close: true }` steps up to whoever is posing, for a garden where most pictures are of one guest.
+
+`posts: [{ what, x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage (`plans/rings/stage-friends.js`). A pool's fire stands at `hearth: { x, z }` if the pool has one.
 
 If you need a hook that is not here, add it where the others are called, give plans without it the old behaviour, and write it into this file. Small and general, so that merging stays easy. Do not test for a garden's name in `src/sim/`, `src/bot.js` or `src/ui.js`.
 
@@ -181,3 +186,13 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Lesson:** three friends pose, bring the fourth. Whoever takes the picture early gets another go.
 - **Measured** (33 days each, two sets of guests, `tools/plans.mjs springs 33`): the plan at slow 2,890 to 2,940, normal 3,780 to 3,890, quick 4,230 to 4,260; the better ordinary habit 1,650 to 1,670, 2,130 to 2,240 and 2,480 to 2,530. The nearest borrowed plan is `sunlight` at quick speed, 80 to 82%: it holds the camera back as well. One person with the helper 3,180 to 3,210.
 - **Pay for a full picture is steep on purpose** (10, 30, 200). At 50 for three and 150 for four, a quick pair got three stars without the plan and `sunlight` came to 86%.
+
+## Snowdrop Ridge, start to finish
+
+- **Rule:** a guest whose bath is done (`ready`) stays in and earns a ring of steam every 5 seconds, five at most: 10, 30, 60, 100, 150 points. A pool cools in 60 seconds; a cold one keeps the rings and brings no new ones, and one log warms it right up. Petting somebody in the water gives them the next ring at once, once per guest. Nobody loses a heart by waiting.
+- **Presses:** a tap brings out only those with five rings (`stays`). If nobody has them, `early` asks: "Come out, 3 of 5 rings?" For a second after somebody has come out the pool only smiles at another press (`offer`, `act: 'linger'`), so that a double tap never costs a ring. In the last 22 seconds a tap brings out everybody.
+- **Everybody who helps:** `job` leaves a pool alone unless a tap would do something there; `jobs` adds the petting. Logs come from the usual list. `say` and `why` have the words.
+- **World:** five places in a bow round the head: a fluffy ring for each one that is up, the next one drawn as far as it has come, dots for the rest. With all five they turn into a snow crystal. You can count them by shape, and the card says "3 of 5 rings". Each ring hums a step higher. The fires shrink as the pools cool, crackle, and light the snow at dusk. Whoever is dry gets a knitted cap. Snow friends and snowball lanterns stand where the herbs and flowers would be.
+- **Lesson:** Mochi has two rings and stays in. Pet for the third, let the others come, tap. Whoever brings Mochi out early gets another go.
+- **Measured** (33 days each, two sets of guests): the plan at slow 2,780 to 2,890, normal 3,760 to 3,800, quick 4,110 to 4,120; the better ordinary habit 1,640 to 1,650, 2,000 and 2,240 to 2,270. The nearest borrowed plan is `trail`, 53 to 57%. One person with the helper 2,910 to 2,970.
+- **All five are the right answer at every speed:** leaving after three rings gives a normal pair about 2,800, after four 3,400.

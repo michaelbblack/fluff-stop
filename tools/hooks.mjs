@@ -141,18 +141,21 @@ const guest = (S, x, z, o = {}) => admit(S, ['bunny', 0, 'Pip', 'mint', null], {
 // ---- one half of the garden each, and what the pair decided
 {
   const kitchen = () => L.mortars.slice(0, 2);
-  use({
-    choice: {
-      key: 'cook',
-      question: 'Who cooks today?',
-      options: [
-        [0, '{0}'],
-        [1, '{1}'],
-      ],
+  use(
+    {
+      choice: {
+        key: 'cook',
+        question: 'Who cooks today?',
+        options: [
+          [0, '{0}'],
+          [1, '{1}'],
+        ],
+      },
+      job: () => null, // nothing to do, for once
+      stroll: (S, p, i) => (i === S.choice ? kitchen() : null),
     },
-    job: () => null, // nothing to do, for once
-    stroll: (S, p, i) => (i === S.choice ? kitchen() : null),
-  });
+    'springs',
+  );
   ok('the first option unless told otherwise', createSim({}).choice === 0 && createSim({ choice: 1 }).choice === 1);
   ok('an option that is gone does no harm', createSim({ choice: 'nobody' }).choice === 0);
   ok('and no choice, no answer', choiceOf({}, 1) === null);

@@ -631,6 +631,31 @@ const SFX = {
       for (let i = 0; i < 9; i++) noise(o, sr, 0.1 + r() * 0.7, 0.02, 0.7, 2200, 1, 'bp', perc(0.1, 3), r);
     },
   ],
+  // a contented hum with a breath of steam in it
+  ring: [
+    0.95,
+    0.17,
+    0.01,
+    0.3,
+    (o, sr, r) => {
+      voiced(o, sr, 0, 0.42, x => 262 * (1 + 0.012 * Math.sin(x * 22)), 0.8, 420);
+      noise(o, sr, 0.02, 0.6, 0.16, x => 900 + 900 * x, 0.7, 'lp', perc(0.35, 2), r);
+      N(o, sr, 0.16, 72, 0.4, 0.2);
+      N(o, sr, 0.16, 79, 0.18, 0.16);
+    },
+  ],
+  // all five: frost settling, like a very small glass bell
+  crystal: [
+    1.7,
+    0.24,
+    0.004,
+    0.4,
+    (o, sr, r) => {
+      [72, 77, 81, 84].forEach((m, i) => N(o, sr, i * 0.085, m, 0.6, 0.26));
+      [89, 93, 96].forEach((m, i) => N(o, sr, 0.36 + i * 0.07, m, 0.2, 0.3));
+      noise(o, sr, 0.3, 0.7, 0.05, 5200, 2, 'bp', perc(0.2, 2), r);
+    },
+  ],
   droop: [0.9, 0.17, 0.01, 0.25, notes([76, 74, 69], 0.15, 0.2)],
   minute: [
     2.4,
@@ -767,6 +792,19 @@ function seamless(sr, sec, gen) {
 }
 const one = () => 1;
 const LOOPS = {
+  fire: [
+    7,
+    0.12,
+    (o, sr, r) => {
+      noise(o, sr, 0, o.length / sr, 0.32, x => 210 + 60 * Math.sin(x * 51), 0.7, 'lp', one, r);
+      for (let i = 0; i < 46; i++) {
+        const t = r() * (o.length / sr - 0.1),
+          a = 0.25 + 0.75 * r() ** 2;
+        noise(o, sr, t, 0.012 + 0.02 * r(), a, 900 + 2400 * r(), 1.2, 'bp', perc(0.08, 3), r);
+        if (r() < 0.3) noise(o, sr, t + 0.03, 0.014, a * 0.6, 1500 + 1500 * r(), 1.2, 'bp', perc(0.08, 3), r);
+      }
+    },
+  ],
   water: [
     6,
     0.11,
@@ -1451,7 +1489,7 @@ export function createAudio(context) {
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(
           1,
-          t + (name === 'birds' || name === 'crickets' || name === 'water' ? 1.2 : 0.12),
+          t + (name === 'birds' || name === 'crickets' || name === 'water' || name === 'fire' ? 1.2 : 0.12),
         );
         s.start(t);
         loops.set(name, { s, g, p, w, pan });
