@@ -1,3 +1,4 @@
+// Sunset Rooftop's plan: a rule about when to press.
 import { shutter } from './common.mjs';
 const LIGHT = [
     [70, 90],

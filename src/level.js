@@ -399,13 +399,13 @@ export const LEVELS = {
     ...same,
     city: true,
     name: 'Sunset Rooftop',
-    line: 'City. Warm-air dryers up high.',
+    line: 'City. Golden light, three times a day.',
     plan: 'sunlight',
     need: 8,
     hints: 'button',
     book: 61,
-    stars: [700, 1800, 2800, 4500],
-    lantern: 5700,
+    stars: [800, 1900, 3600, 4400],
+    lantern: 5000,
     paths: [],
     lamps: [
       [-1.35, 1.2, 0.8],
@@ -420,8 +420,8 @@ export const LEVELS = {
       [3.0, -4.95, 1.6, 0.5],
     ],
     water: 'stream',
-    tricks: ['dryer', 'poof'],
-    fresh: ['dryer', 'poof'],
+    tricks: ['sunlight', 'dryer'],
+    fresh: ['sunlight', 'dryer'],
     pools: [rock(-2.9), rock(3.0), tub(2.7, 1.2)],
     streams: [
       {

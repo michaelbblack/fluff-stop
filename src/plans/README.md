@@ -8,7 +8,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Moonlight Lagoon | `trail` | `trail/` | old rules |
 | Maple Hollow | `garland` | `garland/` | old rules |
 | Tramline Square | `postcards` | `postcards/` | old rules |
-| Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
+| Sunset Rooftop | `sunlight` | `sunlight/` | done |
 | Snowdrop Ridge | `rings` | `rings/` | old rules |
 | Neon Lane | `glowbelt` | `glowbelt/` | old rules |
 
@@ -44,6 +44,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `visit` | How a visit goes on the plan page: `[[icon, 'words']]`, five at most. |
 | `trick` | `{ icon, name, text }`. Joins `TRICKS` under the plan's name. Put that name first in the garden's `tricks` and in `fresh`. Each plan has an icon of its own name in `icons.js`. |
 | `album(photo)` | The icon for the badge on a picture this garden is proud of, on the results page. |
+| `dial(S)` | Times of day the plan is about: `[[from, to], ...]` as parts of the day, 0 to 1. They stand on the clock as thicker golden pieces. |
 | `cheer(e, S)` | `[words, smaller words]` when a picture is taken. |
 
 ### A day
@@ -181,3 +182,10 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Lesson:** three friends pose, bring the fourth. Whoever takes the picture early gets another go.
 - **Measured** (33 days each, two sets of guests, `tools/plans.mjs springs 33`): the plan at slow 2,890 to 2,940, normal 3,780 to 3,890, quick 4,230 to 4,260; the better ordinary habit 1,650 to 1,670, 2,130 to 2,240 and 2,480 to 2,530. The nearest borrowed plan is `sunlight` at quick speed, 80 to 82%: it holds the camera back as well. One person with the helper 3,180 to 3,210.
 - **Pay for a full picture is steep on purpose** (10, 30, 200). At 50 for three and 150 for four, a quick pair got three stars without the plan and `sunlight` came to 86%.
+
+## Sunset Rooftop
+
+- **Rule:** `LIGHT` says when the arch has the sun: 70 to 90, 140 to 160 and 215 to 240 seconds. A picture pressed or flashed in it scores `GOLD` (200) more for everybody in it. The number of friends pays nothing. `early` asks before a press in the shade, except in the last eight seconds.
+- **Everybody who helps:** `job` leaves the camera alone until the light, takes the picture then, and waits for one more friend only while there is time. Dry guests stay on their dryers while the arch is full: they wait as long as you like.
+- **World:** a strip of sun climbs over the edge by the sofa 20 seconds ahead and crosses the roof. `strip(S)` is both the rule and the picture, so what you see is what counts. The sun over the arch lights a ray at a time while it comes, opens its eyes when it is there, and loses a ray at a time until it goes. The rest of the roof gets a little darker meanwhile: that works at every picture setting, where more light only bleached the tiles. `dial` marks the three times on the clock.
+- **Measured** (33 days each, two sets of guests): the plan at slow 3,810 to 3,880, normal 4,420 to 4,480, quick 4,740 to 4,760; the better ordinary habit 2,560 to 2,620, 2,860 to 2,960 and 3,190 to 3,210. The nearest borrowed plan is `garland`, 74 to 78%. One person with the helper 4,060 to 4,130.

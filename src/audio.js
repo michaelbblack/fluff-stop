@@ -472,6 +472,19 @@ const SFX = {
       sparkle(o, sr, r, 0.28, 4, 0.2);
     },
   ],
+  // the low sun on the rooftop (plans/sunlight): on its way, there, nearly gone
+  sun_coming: [2.2, 0.17, 0.003, 0.4, notes([60, 65, 69, 72, 77], 0.24, 0.4, 0.8)],
+  sun_here: [
+    2.2,
+    0.27,
+    0.002,
+    0.45,
+    (o, sr, r) => {
+      [53, 65, 69, 72, 77, 81, 84].forEach((m, i) => N(o, sr, i * 0.05, m, 0.55, 0.5, 1.7));
+      sparkle(o, sr, r, 0.42, 5, 0.2);
+    },
+  ],
+  sun_ending: [1.1, 0.18, 0.003, 0.35, notes([81, 77, 72], 0.17, 0.2)],
   arrive: [1, 0.2, 0.003, 0.3, notes([72, 69, 77], 0.14, 0.2)],
   leave: [1.2, 0.2, 0.003, 0.3, notes([81, 77, 72, 65], 0.15, 0.22)],
   dash: [0.3, 0.14, 0.1, 0.05, (o, sr, r) => noise(o, sr, 0, 0.26, 1, x => 900 - 500 * x, 0.8, 'lp', perc(0.3, 2), r)],

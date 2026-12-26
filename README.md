@@ -26,7 +26,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Moonlight Lagoon | 2 stars | | two streams, fireflies; crowns droop until dipped in a pool | none |
 | Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
 | Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
-| Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
+| Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then scores 200 more | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | | frozen river; pools cool down and need logs | none |
 | Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
 
