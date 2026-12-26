@@ -316,9 +316,9 @@ export const LEVELS = {
     fresh: ['rings', 'ice', 'stove'],
     wood: { x: -1.95, z: 4.7 },
     // a little nearer than elsewhere, so that the rings over everybody's head stand clear of the cards at the top
-    // and a little more room between the two in it. Both fires burn on the side of the ice, where nobody stands
+    // and a little more room between the two in it. Both fires burn to the left, clear of the words beside whoever stands at a pool
     pools: [
-      { ...rock(-3.55, -2.85), seats: row(-2.85, -4.33, -2.77), hearth: { x: -2.2, z: -1.8 } },
+      { ...rock(-3.55, -2.85), seats: row(-2.85, -4.33, -2.77), hearth: { x: -4.9, z: -1.8 } },
       { ...rock(3.4, -2.85), seats: row(-2.85, 2.62, 4.18), hearth: { x: 2.05, z: -1.8 } },
       tub(4.1, 1.3),
     ],

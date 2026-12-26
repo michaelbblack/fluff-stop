@@ -1,6 +1,6 @@
 // Events from the rules become sound, sparkle and words.
 import { groundY } from '../env.js';
-import { FLOWER, LEVEL as L, SCENT, has } from '../level.js';
+import { FLOWER, LEVEL as L, SCENT, has, hearthOf } from '../level.js';
 import { load, save } from '../saves.js';
 import { planHere } from '../plans/index.js';
 import { GIFT, RULES } from '../sim.js';
@@ -467,15 +467,16 @@ export function handle(e) {
       break;
     case 'cool':
       play('droop');
-      ui.float(e.x, 1.4, e.z, 'Gone cool', '', 1.6);
       break;
-    case 'stoke':
+    case 'stoke': {
+      const at = hearthOf(L.pools[e.i]); // beside the fire, clear of whoever is in the water
       play('flame');
       game.fx.burst('fizz', e.x, 0.3, e.z, { color: '#ffb35c' });
       game.fx.burst('sparkle', e.x, 0.8, e.z);
-      ui.float(e.x, 1.4, e.z, 'Toasty!', '', 1.3);
+      ui.float(at.x, 0.5, at.z + 0.5, 'Toasty!', '', 1.3);
       hap(e.p, 0.1, 0.3, 90);
       break;
+    }
     case 'wilt':
       play('droop');
       game.fx.burst('petals', e.x, 1, e.z, { color: '#a08a6a', count: 6 });

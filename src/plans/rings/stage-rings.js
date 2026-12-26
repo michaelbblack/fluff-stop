@@ -45,7 +45,7 @@ export function createSigns(scene) {
           c=mix(SHADE,WHITE,smoothstep(.0,.5,up)); c=mix(c,INK,smoothstep(-.02-e,-.02+e,d)); a=1.-smoothstep(.13-e,.13+e,d); a=max(a,.55*step(r,.5)); }
         else if(vB.x<1.5){ float k=fract(t/6.2831853+1.),on=smoothstep(vB.z+.012,vB.z-.012,k); float d=abs(r-.60);
           float ink=1.-smoothstep(.17-e,.17+e,d),fill=1.-smoothstep(.085-e,.085+e,d); c=mix(INK,WHITE,fill*on); a=ink*mix(.5,1.,on); }
-        else if(vB.x<2.5){ a=1.-smoothstep(.62-e,.62+e,r); c=mix(WHITE,INK,smoothstep(.36-e,.36+e,r)); a*=.85; }
+        else if(vB.x<2.5){ float d=abs(r-.60); a=(1.-smoothstep(.26-e,.26+e,d))*.62; c=mix(WHITE,INK,smoothstep(.10-e,.10+e,d)); }
         else if(vB.x<3.5){ // six arms, folded into one
           float s=sin(vB.w),o=cos(vB.w); vec2 p=mat2(o,-s,s,o)*q*1.16; float k=atan(p.y,p.x),h=1.0471976; k=abs(mod(k+h*.5,h)-h*.5); p=length(p)*vec2(cos(k),sin(k));
           float d=min(seg(p,vec2(0.),vec2(.80,0.)),min(seg(p,vec2(.42,0.),vec2(.58,.20)),seg(p,vec2(.62,0.),vec2(.74,.13))));

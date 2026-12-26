@@ -67,7 +67,7 @@ export function createStage(scene, { quality, ctx }) {
             g.id * 1.7 + k * 2.3,
           );
         } else if (k === n) signs.add(NEXT, x, y, g.z, 0.27, v.shown, (g.steam || 0) - n);
-        else signs.add(SLOT, x, y, g.z, 0.085, v.shown);
+        else signs.add(SLOT, x, y, g.z, 0.17, v.shown);
       }
     if (join > 0) {
       const t = T - v.full - RISE * 0.8 - JOIN * 0.5,

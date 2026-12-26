@@ -33,7 +33,7 @@ export function bustle(S) {
         : s === 'idle'
           ? 1
           : s === 'ready'
-            ? g.zen
+            ? g.zen || planHere().stays?.(S, g) // nobody has to hurry over to them
               ? 0.7
               : 1.2
             : s === 'mat'

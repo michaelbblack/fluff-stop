@@ -1,5 +1,5 @@
 // Where anyone can stand, and how to walk there. Rebuilt for each garden.
-import { LEVEL as L, onLevel } from '../level.js';
+import { LEVEL as L, hearthOf, onLevel } from '../level.js';
 import { WIDE } from './bumps.js';
 import { DT } from './rules.js';
 /* ---------- collision + navigation (rebuilt for each garden) ---------- */
@@ -42,7 +42,10 @@ onLevel(() => {
   circles.length = rects.length = 0;
   L.herbs.forEach(h => rects.push([h.x, h.z - 0.15, 0.62, 0.38]));
   L.flowers.forEach(h => rects.push([h.x, h.z + 0.1, 0.58, 0.3]));
-  if (L.wood) circles.push([L.wood.x, L.wood.z, 0.5]);
+  if (L.wood) {
+    circles.push([L.wood.x, L.wood.z, 0.5]);
+    for (const q of L.pools.map(hearthOf)) circles.push([q.x, q.z, 0.36]); // nobody walks through a fire
+  }
   (L.belts || []).forEach(b => rects.push([(b.x0 + b.x1) / 2, b.z, Math.abs(b.x1 - b.x0) / 2 + 0.15, 0.3]));
   L.mortars.forEach(m => circles.push([m.x, m.z, 0.42]));
   L.benches.forEach(m => circles.push([m.x, m.z, 0.45]));

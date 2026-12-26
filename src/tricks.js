@@ -41,7 +41,7 @@ export const TRICKS = {
     icon: 'log',
     name: 'Feed the fires',
     text: 'Pools cool down. Carry a log from the woodpile to warm one up.',
-    late: 'In a cool pool, baths stop until somebody brings a log.',
+    late: 'In a cool pool, baths and rings stop until somebody brings a log.',
   },
   wilt: {
     icon: 'wilt',

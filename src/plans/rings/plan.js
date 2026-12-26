@@ -112,12 +112,22 @@ export default {
     if (t.act !== 'pool') return null;
     const up = readyIn(S, t.i);
     if (!up.length || taps(S, p, t.i)) return null;
-    return `Come out, ${up.map(ringsOf).join(' and ')} of ${FULL} rings?`;
+    return up.some(ringsOf)
+      ? `Come out, ${up.map(ringsOf).join(' and ')} of ${FULL} rings?`
+      : 'Come out, no rings yet?';
   },
   offer(S, p, t) {
     if (t.act !== 'pool') return t;
     if (!taps(S, p, t.i) && S.rings.hush[t.i] > 0)
-      return { ...t, held: false, act: 'linger', label: `${readyIn(S, t.i)[0]?.name || 'Your friend'} stays in` };
+      return {
+        ...t,
+        held: false,
+        act: 'linger',
+        label: `${readyIn(S, t.i)[0]?.name || 'Your friend'} stays in`,
+        words: true,
+      };
+    if (this.early(S, p, t))
+      return { ...t, label: whoEnters(S, p, t.i, true).length ? 'Swap early' : 'Come out early' };
     // a friend who is staying does not have to move over for somebody new
     if (t.label === 'Swap' && !readyIn(S, t.i).some(g => !stays(S, g)) && whoEnters(S, p, t.i).length)
       return { ...t, label: 'Hop in' };
@@ -127,12 +137,24 @@ export default {
   actions(S, p, c, near, button) {
     if (button !== 'x' || p.item) return;
     for (const g of S.guests) {
-      if (g.state !== 'ready' || petted(g)) continue;
-      const P = L.pools[g.pool]; // from the edge of the pool, not from the middle of it
+      if (g.state !== 'ready') continue;
+      const P = L.pools[g.pool], // from the edge of the pool, not from the middle of it
+        more = !petted(g);
+      // whoever has had theirs may still be petted, just for love: X at a pool never becomes the question about coming out
       c(
         near(g) - Math.min(P.rx, P.rz),
-        { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'pet', label: 'Pet for a ring', low: true },
-        0.3,
+        {
+          kind: 'guest',
+          i: g.id,
+          x: g.x,
+          z: g.z,
+          act: 'pet',
+          label: more ? 'Pet for a ring' : 'Pet',
+          low: true,
+          words: more,
+          quiet: !more,
+        },
+        more ? -0.3 : 0.6,
       );
     }
   },

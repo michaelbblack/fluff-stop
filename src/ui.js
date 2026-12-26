@@ -725,7 +725,10 @@ export function createUI() {
           : m.act === 'pool'
             ? S.guests.find(g => g.state === 'ready' && Math.hypot(g.x - m.x, g.z - m.z) < 1.6)
             : null;
-      project(m.x, g ? (g.state === 'wait' ? 1.35 : 3) : (FLAT[m.act || 'floor'] ?? 1.55), m.z, out);
+      // clear of the sign over a guest's head. In the water with no sign there, a good deal lower
+      const over =
+        g && (g.state === 'wait' ? 1.35 : g.state === 'ready' && planHere().bubble?.(S, g) === false ? 1.9 : 3);
+      project(m.x, over || (FLAT[m.act || 'floor'] ?? 1.55), m.z, out);
       a.style.display = '';
       a.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
       a.style.setProperty('--ac', m.p < 0 ? '#ffc93c' : PC[m.p]);
@@ -1202,7 +1205,7 @@ export function createUI() {
         const held = r => r.ask || r.hold || (!S.tapWork && HELD.has(r.act) && r.label !== 'Brew');
         const line = (b, r, c = '') => {
           if (!r) return '';
-          const lab = r.ask || marks || r.label.startsWith('Pick') || api.hints;
+          const lab = r.ask || marks || r.label.startsWith('Pick') || r.words || api.hints;
           return `${r.ask ? `<div class="q">${r.ask}</div>` : ''}<div class="${lab ? '' : 'g'} ${c}">${held(r) ? '<i>Hold</i>' : ''}${key(d, b, inp)}${lab ? r.label : ''}</div>`;
         };
         const dx = o2.x - p.x,
@@ -1228,14 +1231,17 @@ export function createUI() {
           (p.ytarget && !(marks && asks !== 'hipaw') && (marks || S.spirit >= 1 || p.ytarget !== 'High paw')
             ? line('y', { label: p.ytarget }, p.ytarget === 'High paw' || p.target ? 'sm' : '')
             : '');
-        t =
-          line('a', p.target) +
-          (more ||
-            (p.xtarget?.act === 'pet' && !(marks && asks !== 'pet')
-              ? line('x', p.xtarget, p.target ? 'sm' : '')
-              : toss
-                ? line('x', { label: aim.label }, 'sm')
-                : ''));
+        // a plan's own X, where A would only ask whether it is not too early: the good thing to do stands first
+        const kind = !marks && p.target?.ask && p.xtarget?.words;
+        t = kind
+          ? line('x', p.xtarget) + line('a', { ...p.target, ask: null, hold: true, words: true }, 'sm')
+          : line('a', p.target) +
+            (more ||
+              (p.xtarget?.act === 'pet' && !p.xtarget.quiet && !(marks && asks !== 'pet')
+                ? line('x', p.xtarget, p.target ? 'sm' : '')
+                : toss
+                  ? line('x', { label: aim.label }, 'sm')
+                  : ''));
         if (p.why && !marks) t = `<div class="busy">${p.why}</div>` + more;
         if (p.raise > 0) t = `<div class="busy">${ic('paw')} Paw up!</div>`;
       }

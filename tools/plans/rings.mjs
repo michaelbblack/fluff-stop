@@ -119,7 +119,34 @@ const tap = (S, button = 'a') => {
   );
   ok('one for each of them, and once only', rings === 2 && a.ringPet && b.ringPet && ringsOf(b) === 4);
   ok('it is the next ring and not a different clock', a.steam > 3.7 && a.steam < 3.9);
-  ok('and then X has nothing more to offer here', S.players[0].xtarget?.act !== 'pet');
+  const was = a.steam + b.steam;
+  ok('after that X is a pat and no more', S.players[0].xtarget?.act === 'pet' && S.players[0].xtarget.label === 'Pet');
+  let pats = 0;
+  run(
+    S,
+    5,
+    S => ({ x: S.time % 2.5 < 2.2 }),
+    {},
+    e => e.type === 'pet' && pats++,
+  );
+  ok(
+    `holding X again and again (${pats} pats) brings no rings and nobody out`,
+    pats && a.steam + b.steam - was < 2.1 && a.state === 'ready' && b.state === 'ready',
+  );
+}
+{
+  // a hand on every button: only a real hold ends anybody's bath early
+  const S = day(),
+    g = bathe(S, 0, 0, 0);
+  beside(S, 0);
+  beside(S, 0, 1);
+  run(
+    S,
+    20,
+    S => ({ a: S.tick % 20 < 9, x: S.tick % 34 < 15 }),
+    S => ({ a: S.tick % 13 < 6 }),
+  );
+  ok('two people mashing A and X cost nobody a ring', g.state === 'ready' && ringsOf(g) >= 4);
 }
 {
   // a full parade behind you and nobody ready to leave: a free seat is still a free seat

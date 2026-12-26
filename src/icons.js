@@ -7,6 +7,14 @@ const petal = (n, r, w, l, f, c = 24, ex = O) =>
     (_, i) =>
       `<ellipse cx="${c}" cy="${c - r}" rx="${w}" ry="${l}" fill="${f}" ${ex} transform="rotate(${(i * 360) / n} ${c} ${c})"/>`,
   ).join('');
+// a ring of steam on its way up
+const puff = (y, rx, ry) =>
+  [
+    ['#4a2c22', 8],
+    ['#ffffff', 3.8],
+  ]
+    .map(([c, w]) => `<ellipse cx="24" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="${w}"/>`)
+    .join('');
 const crown = (f, c2, kind) => {
   const pts = [
     [9, 27],
@@ -160,7 +168,7 @@ export const ICON = {
     `<g ${O}><path d="M24 4v6M7 11l5 5M41 11l-5 5" stroke-width="3.400"/><path d="M11 28a13 13 0 0 1 26 0Z" fill="#ffc62e"/><path d="M3 28h42" stroke-width="3.400"/><path d="M10 35h28M16 42h16" stroke="#ff9a4d" stroke-width="4"/></g>`,
   ),
   rings: S(
-    `<g fill="none"><ellipse cx="24" cy="27" rx="20" ry="13" stroke="#4a2c22" stroke-width="7"/><ellipse cx="24" cy="27" rx="20" ry="13" stroke="#7fe0ea" stroke-width="3.400"/><ellipse cx="24" cy="27" rx="10.500" ry="6.500" stroke="#4a2c22" stroke-width="6.500"/><ellipse cx="24" cy="27" rx="10.500" ry="6.500" stroke="#ffd23f" stroke-width="3"/></g><path d="M17 12c-3-4 3-5 0-9M31 12c-3-4 3-5 0-9" fill="none" stroke="#4a2c22" stroke-width="3" stroke-linecap="round"/>`,
+    `${puff(28.5, 17, 5.6)}${puff(17.5, 12, 4.2)}${puff(8, 7, 2.8)}<path d="M4 41c4-3 8-3 12 0s8 3 12 0 8-3 16 0" fill="none" stroke="#4a2c22" stroke-width="7.600" stroke-linecap="round"/><path d="M4 41c4-3 8-3 12 0s8 3 12 0 8-3 16 0" fill="none" stroke="#5fd0de" stroke-width="3.600" stroke-linecap="round"/>`,
   ),
   postcards: S(
     `<g ${O}><rect x="11" y="6" width="32" height="23" rx="3" fill="#ffd9c2" transform="rotate(7 27 17)"/><rect x="4" y="15" width="35" height="26" rx="3" fill="#fffdf4"/><rect x="28" y="19" width="7.500" height="9" rx="1" fill="#ff7a6b"/><path d="M9 34h14M9 29h9"/></g><circle cx="14" cy="22" r="3.500" fill="#4fc9c4" stroke="#4a2c22" stroke-width="2"/>`,
