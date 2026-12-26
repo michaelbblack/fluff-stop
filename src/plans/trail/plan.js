@@ -1,15 +1,15 @@
 // Moonlight Lagoon: the firefly trail. Fireflies wait over the pool that is next: right pool, tub, left pool, and round again.
-// A bath that starts there lights a lantern, and each lantern makes every later bath worth more. So it pays to look two pools
-// ahead: who fits in the tub, which fizz has to be ready by then.
+// A bath that starts there lights a lantern, and each lantern makes every later bath worth more, all evening long. So it pays to
+// look two pools ahead: who fits in the tub, which fizz has to be ready by then. Six lit lanterns float off across the water.
 import { LEVEL as L } from '../../level.js';
 import { canPour, isUp, whoEnters } from '../../sim/actions.js';
 import { ev, guestById } from '../../sim/events.js';
 import { cap, followersOf, parade } from '../../sim/guests.js';
 import { SPECIES } from '../../sim/numbers.js';
 
-export const PAY = [0, 20, 45, 75, 110, 150, 200], // a bath, by lanterns lit when it starts. The last ones are worth the most
-  LANTERNS = PAY.length - 1,
-  DIM = 3, // lanterns that breathe out when the fireflies have to come over to another pool
+export const EACH = 20, // for a bath, for every lantern that glows when it starts
+  LANTERNS = 6, // on the string. All lit, they float off on the streams, where nothing dims them, and new ones go up
+  DIM = 3, // lanterns on the string that breathe out when the fireflies have to come over to another pool
   ROUND = [1, 2, 0]; // right pool, tub, left pool
 export const after = k => ROUND[(ROUND.indexOf(k) + 1) % ROUND.length];
 const NAME = ['the left pool', 'the right pool', 'the tub'];
@@ -22,7 +22,11 @@ const inPool = (S, k) => S.pools[k].seats.map(id => guestById(S, id)).filter(Boo
   astray = (S, k) => S.fly >= 0 && S.fly !== k && !friendIn(S, k),
   toBathe = (S, i) => followersOf(S, i).filter(g => !g.soaked),
   poolAt = o => L.pools.findIndex(q => q.x === o.x && q.z === o.z),
-  names = a => a.map(g => g.name).join(' and ');
+  names = a => a.map(g => g.name).join(' and '),
+  /** A dry towel is of no use to anybody just now. */
+  allDry = S => !S.guests.some(g => g.soaked && g.wet > 0 && !SPECIES[g.species].selfDry),
+  isTowel = it => it?.kind === 'towel' && it.type === 'dry',
+  same = (q, j) => q.x === j.fx && q.z === j.fz;
 
 /* ---- looking ahead ---- */
 /**
@@ -31,11 +35,21 @@ const inPool = (S, k) => S.pools[k].seats.map(id => guestById(S, id)).filter(Boo
  */
 export function ahead(S) {
   const free = S.guests.filter(g => !g.soaked && ['wait', 'idle', 'follow', 'arrive'].includes(g.state)),
-    made = [...S.players.map(p => p.item), ...S.tables, ...S.floor.map(f => f.item)]
+    // what somebody has held on to for long is not on its way to any pool
+    carried = S.players.map(p => (S.time - S.trail.since[p.i] < 12 ? p.item : null)),
+    // and a herb that lies about still has to be ground by somebody
+    made = [...carried, ...[...S.tables, ...S.floor.map(f => f.item)].filter(it => it?.kind === 'fizz')]
       .filter(it => it?.kind === 'fizz' || it?.kind === 'herb')
       .map(it => it.type)
       .concat(S.mortars.map(m => m.item).filter(Boolean)),
     order = [S.fly, after(S.fly), after(after(S.fly))],
+    // somebody with no place left behind them, and the wrong water where the fireflies are: then that pool is for those guests,
+    // unless somebody else can go in there and doesn't take forever
+    fits = S.players.map(p => whoEnters(S, p, S.fly).length > 0),
+    led =
+      fits.includes(true) && S.time - S.trail.at < 25
+        ? []
+        : S.players.filter(p => !fits[p.i] && parade(S, p.i) >= cap(p)).flatMap(p => toBathe(S, p.i)),
     plan = {};
   // the tub has one place, and whoever sits there sets the pace, so it chooses first
   for (const k of [...order].sort((a, b) => L.pools[a].seats.length - L.pools[b].seats.length)) {
@@ -45,6 +59,7 @@ export function ahead(S) {
       room = P.seats.length - inside.length;
     let best = null;
     for (const g of room ? free : []) {
+      if (k === S.fly && led.length && !led.includes(g)) continue;
       if (fixed && g.scent && g.scent !== fixed) continue;
       const who = [g];
       let scent = g.scent || fixed || null;
@@ -78,26 +93,18 @@ export function ahead(S) {
   }
   return list;
 }
-/** Seconds until there is a place in this pool. */
-const until = (S, k) =>
-  Math.min(
-    ...S.pools[k].seats.map(id => {
-      const g = guestById(S, id);
-      return !g || g.soaked ? 0 : (1 - g.soakP) * g.soakNeed;
-    }),
-  );
 
 export default {
-  hook: 'Follow the fireflies from pool to pool and light six lanterns.',
+  hook: 'Follow the fireflies. Every lantern makes baths pay more.',
   words: 'Right, tub, left, all night. The tub is next, so grind yuzu for the bunny now.',
   trick: {
     icon: 'trail',
     name: 'Firefly trail',
-    text: 'A bath where the fireflies are lights a lantern, and they fly on: right pool, tub, left pool. The more lanterns, the more every bath pays.',
+    text: `A bath where the fireflies are lights a lantern, and they fly on: right pool, tub, left pool. Every lantern adds ${EACH} to each bath after it.`,
   },
   fireflies: true,
   pay: { base: 40, heart: 20, crown: 0, group: [0] },
-  bonus: (S, g) => ({ trail: PAY[g.lit || 0] }),
+  bonus: (S, g) => ({ trail: EACH * (g.lit || 0) }),
   labels: { trail: 'Lantern light' },
   visit: [
     ['two', 'Invite a guest'],
@@ -116,12 +123,17 @@ export default {
   wears: (S, g) => (g.soaked ? 'wear:flower' : null),
 
   begin(S) {
-    S.trail = { lit: 0, best: 0, steps: 0, slips: 0 };
+    S.trail = { lit: 0, away: 0, best: 0, steps: 0, slips: 0, at: 0, proud: false, hand: [], since: [0, 0] };
     S.fly = ROUND[0];
   },
   on(S, e) {
     const T = S.trail;
-    if (e.type === 'photo') S.photos[e.index].lit = T.lit;
+    // whoever lit the last lantern on a string is in this picture
+    if (e.type === 'score') T.proud ||= !!guestById(S, e.g).sixth;
+    if (e.type === 'photo') {
+      S.photos[e.index].proud = T.proud;
+      T.proud = false;
+    }
     if (e.type !== 'enter' || e.nth || S.fly < 0 || e.i === S.fly || friendIn(S, e.i, e.g)) return;
     // an empty pool of your own choice: they fly over, some lanterns breathe out, and the round goes on from there
     const was = T.lit;
@@ -133,22 +145,35 @@ export default {
   /** A bath starts when somebody sits in water with the right scent. The fireflies wait for that, however long it takes. */
   tick(S) {
     const T = S.trail;
+    for (const p of S.players)
+      if (p.item !== T.hand[p.i]) {
+        T.hand[p.i] = p.item;
+        T.since[p.i] = S.time;
+      }
     for (let k = 0; k < S.pools.length; k++) {
       const fresh = inPool(S, k).filter(g => g.lit === undefined && bathing(g));
       if (!fresh.length) continue;
       const step = k === S.fly,
-        was = T.lit,
-        full = step && was === LANTERNS - 1;
+        full = step && T.lit === LANTERNS - 1;
       if (step) {
-        T.lit = Math.min(LANTERNS, T.lit + 1);
+        T.lit++;
         T.steps++;
-        T.best = Math.max(T.best, T.lit);
-        if (T.lit === LANTERNS) T.full ??= S.time;
+        T.at = S.time;
+        T.best = Math.max(T.best, T.away + T.lit);
         S.fly = after(k);
       }
-      for (const g of fresh) Object.assign(g, { lit: T.lit, steps: T.steps });
-      // step: on the trail. up: one lantern more. full: that was the last one
-      ev(S, 'bath', L.pools[k], { i: k, n: fresh.length, pts: PAY[T.lit], lit: T.lit, step, up: T.lit > was, full });
+      const lit = T.away + T.lit;
+      for (const g of fresh) {
+        g.lit = lit;
+        g.log.steps = T.steps; // had none ever dimmed
+      }
+      // step: on the trail. n: its place on the string. full: that was the last one there, and they float off
+      ev(S, 'bath', L.pools[k], { i: k, n: T.lit, guests: fresh.length, pts: EACH * lit, lit, step, full });
+      if (!full) continue;
+      for (const g of fresh) g.sixth = true;
+      T.away += LANTERNS;
+      T.lit = 0;
+      T.full ??= S.time;
     }
   },
 
@@ -166,6 +191,12 @@ export default {
     const act = j.acts?.[0];
     if (S.fly < 0) return v;
     if (act === 'takeHerb' || act === 'pour') return j.trail ? v : null; // jobs() below knows better which one is next
+    // a spare towel stays where it is, or the helper would carry it about for the rest of the day
+    if (act === 'takeTable' && allDry(S) && isTowel(S.tables[L.tables.findIndex(q => same(q, j))])) return null;
+    if (act === 'takeFloor' && allDry(S) && isTowel(S.floor.find(q => same(q, j))?.item)) return null;
+    if (act === 'putTable' && allDry(S) && isTowel(p.item)) return v + 25;
+    // both bowls taken: whatever is in them has to go before the right herb can go in
+    if (act === 'work' && S.mortars.every(m => m.item)) return v + 12;
     if (act === 'pool') {
       const k = poolAt({ x: j.fx, z: j.fz }),
         up = inPool(S, k).some(isUp);
@@ -180,13 +211,17 @@ export default {
       const g = S.guests.find(g => g.x === j.fx && g.z === j.fz);
       if (!g || g.soaked) return v;
       const q = ahead(S).find(q => q.who.includes(g));
-      if (!q || until(S, q.k) > 6 || (q.turn && toBathe(S, i).length)) return null;
+      // no place for them on the next three pools: they come last, but nobody is left out
+      if (!q) return v - 20;
       return v + [22, 4, -10][q.turn];
     }
     return v;
   },
   jobs(S, p, i, add, J, at) {
     if (S.fly < 0) return;
+    // the usual list forgets that a pool runs clear when everybody changes places
+    const D = L.pools[S.fly];
+    if (whoEnters(S, p, S.fly).length) add(78, J(D.door.x, D.door.z, 'a', ['pool'], 0.3, D));
     for (const q of ahead(S)) {
       const P = L.pools[q.k];
       if (p.item?.kind === 'fizz' && q.pour && p.item.type === q.scent && canPour(S, q.k, q.scent))
@@ -232,24 +267,27 @@ export default {
   results(S) {
     const n = S.served.length,
       T = S.trail;
-    return n ? [['Lanterns lit', `${T.best} of ${LANTERNS}`]] : [];
+    return n ? [['Lanterns lit', String(T.best)]] : [];
   },
   /** What the same baths would have paid if no lantern had ever dimmed. */
   missed(S) {
-    const lost = S.served.reduce((a, g) => a + PAY[Math.min(LANTERNS, g.steps || 0)] - (g.parts.trail || 0), 0);
+    const lost = S.served.reduce((a, g) => a + EACH * (g.steps || 0) - (g.parts.trail || 0), 0);
     return lost > 0 ? [[lost, 'lanterns that dimmed for a while']] : [];
   },
   next(S, { gap, star }) {
     const n = S.trail.slips;
     return (
       (n > 1
-        ? `The fireflies had to come after you ${n} times. In their own order, `
+        ? `The fireflies came along after you ${n} times. In their own order, `
         : 'With the next fizz ready before the fireflies get there, ') +
-      `six lanterns glow sooner, and each bath pays up to ${PAY[LANTERNS]}. ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`
+      `more lanterns glow, and each one adds ${EACH} to every bath after it. ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`
     );
   },
-  praise: S => (S.trail.best < LANTERNS ? null : 'Six lanterns, all aglow. The fireflies had a lovely evening too.'),
-  album: photo => (photo.lit === LANTERNS ? 'trail' : null),
+  praise(S) {
+    const n = S.trail.away;
+    return n < LANTERNS ? null : `${n} lanterns out on the water, all aglow. The fireflies had a lovely evening too.`;
+  },
+  album: photo => (photo.proud ? 'trail' : null),
   /** Everybody with nothing better to do watches the fireflies. */
   look(S, g) {
     if (S.fly < 0 || !['wait', 'soak', 'ready'].includes(g.state)) return null;

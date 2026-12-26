@@ -1,6 +1,7 @@
 // Moonlight Lagoon: six paper lanterns on a string along the front bank. Folded flat they are dark. Each bath on the trail sends
-// a few fireflies over to the next one, and it fills with a breath and glows. The last is the moon. A ring of light lies on the
-// water of the pool that is next, and a handful of scouts already fly from there to the one after.
+// a few fireflies over to the next one, and it fills with a breath and glows. The last is the moon. When all six glow they float
+// off and stay on the streams for the rest of the evening, and new ones hang on the string. A ring of light lies on the water of
+// the pool that is next, and a handful of scouts already fly from there to the one after.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LEVEL as L } from '../../level.js';
@@ -14,7 +15,34 @@ const X = [-2.85, -1.86, -0.82, 0.3, 1.5, 2.8],
   TOP = 2.0,
   FOLDED = 0.2, // how tall a dark lantern still is
   TRIP = 0.95, // seconds from the pool to the string
-  NOTE = [0, 2, 4, 7, 9, 12];
+  NOTE = [0, 2, 4, 7, 9, 12],
+  // where they lie on the streams: a string at a time, the first three to the left and the rest to the right, clear of the
+  // boulders and the bridges
+  BERTH = [
+    [-4.24, 4.38],
+    [-4.6, 3.66],
+    [-4.26, 2.98],
+    [4.26, 2.98],
+    [4.6, 3.66],
+    [4.25, 4.38],
+    [-4.17, -0.15],
+    [-4.5, -0.8],
+    [-4.2, -1.45],
+    [4.56, 2.34],
+    [4.2, 0.95],
+    [4.5, -1.95],
+    [-4.58, 2.4],
+    [-4.2, -2.08],
+    [-4.42, -3.1],
+    [4.16, 2.05],
+    [4.2, -2.95],
+    [4.5, -4.4],
+  ],
+  FLEET = BERTH.length,
+  ALL = LANTERNS + FLEET,
+  AFLOAT = 0.42, // how high the top of one on the water is
+  SHOW = 1.5, // seconds all six glow together before the first one leaves
+  SAIL = 2.4; // and how long each is on its way
 const rope = x => TOP - 0.42 * (1 - (x / POST) ** 2),
   part = (g, color, t, body = 0) => {
     // t: 0 hangs from the top of the lantern, 1 from its bottom, which moves as it unfolds
@@ -75,10 +103,10 @@ function lanternMaterial(time) {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vL=vec3(aT.y,aL.y,aL.w); vN=normal; vD=aT.x;
+        vL=vec3(aT.y,aL.y,step(.5,aL.w)*step(aL.w,1.5)); vN=normal; vD=aT.x;
         transformed.xz*=aT.y>.5?mix(.9,1.,aL.x):1.;
         transformed.y-=aT.x*tall();
-        { float a=(sin(uT*1.15+aL.z)+.4*sin(uT*2.3+aL.z*2.))*.05; transformed.x+=transformed.y*a; transformed.z+=transformed.y*a*.6; }`,
+        { float a=(sin(uT*1.15+aL.z)+.4*sin(uT*2.3+aL.z*2.))*(aL.w>1.5?.02:.05); transformed.x+=transformed.y*a; transformed.z+=transformed.y*a*.6; }`,
       );
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -129,9 +157,9 @@ export function createStage(scene, { quality, ctx }) {
       return o;
     },
     time = { value: 0 },
-    state = own(new THREE.InstancedBufferAttribute(new Float32Array(LANTERNS * 4), 4)), // open, glow, own rhythm, the moon
+    state = own(new THREE.InstancedBufferAttribute(new Float32Array(ALL * 4), 4)), // open, glow, own rhythm, 1: the moon, 2: afloat
     many = (geometry, material) => {
-      const m = new THREE.InstancedMesh(own(geometry), own(material), LANTERNS);
+      const m = new THREE.InstancedMesh(own(geometry), own(material), ALL);
       geometry.setAttribute('aL', state);
       m.frustumCulled = false;
       root.add(m);
@@ -145,14 +173,30 @@ export function createStage(scene, { quality, ctx }) {
     at = X.map((x, i) => new THREE.Vector3(x, rope(x) - R[i] * 0.42, Z));
   root.name = 'trail';
   halo.renderOrder = pools.renderOrder = 6;
-  at.forEach((p, i) => {
-    const r = R[i];
-    paper.setMatrixAt(i, M.makeScale(r, r, r).setPosition(p));
-    halo.setMatrixAt(i, M.makeScale(r * 6.4, 1, 1).setPosition(p.x, p.y - r * 0.86, p.z));
-    pools.setMatrixAt(i, M.makeScale(r * 8, 1, r * 5).setPosition(p.x, 0.045, p.z - 0.25));
-    for (const m of [paper, halo, pools]) m.setColorAt(i, C.set(TINT[i]));
-    state.setXYZW(i, 0, 0, i * 1.9, i === LANTERNS - 1 ? 1 : 0);
-  });
+  /** Lantern i hangs or floats here with radius r. low: where its light falls. 0 puts it away. */
+  const place = (i, x, y, z, r, low, wide = 8) => {
+    paper.setMatrixAt(i, M.makeScale(r, r, r).setPosition(x, y, z));
+    halo.setMatrixAt(i, M.makeScale(r * 6.4, 1, 1).setPosition(x, y - r * 0.86, z));
+    pools.setMatrixAt(i, M.makeScale(r * wide, 1, r * 5).setPosition(x, low, z - (wide > 6 ? 0.25 : 0)));
+  };
+  // a round tray for each one on the water
+  const trays = new THREE.InstancedMesh(
+    own(new THREE.CylinderGeometry(1, 0.78, 0.34, 14)),
+    own(new THREE.MeshStandardMaterial({ color: '#8c5a44', roughness: 0.85 })),
+    FLEET,
+  );
+  trays.frustumCulled = false;
+  root.add(trays);
+  for (let i = 0; i < ALL; i++) {
+    const k = i % LANTERNS;
+    for (const m of [paper, halo, pools]) m.setColorAt(i, C.set(TINT[k]));
+    state.setXYZW(i, 0, 0, i * 1.9, i >= LANTERNS ? 2 : k === LANTERNS - 1 ? 1 : 0);
+    if (i < LANTERNS) place(i, at[i].x, at[i].y, Z, R[i], 0.045);
+    else {
+      place(i, 0, -9, 0, 0, -9);
+      trays.setMatrixAt(i - LANTERNS, M.makeScale(0, 0, 0));
+    }
+  }
   // two posts with the rope between them
   {
     const wood = new THREE.Color('#8c4238'),
@@ -242,6 +286,9 @@ export function createStage(scene, { quality, ctx }) {
   const open = X.map(() => 0),
     due = X.map(() => 0), // when each lantern may light: its fireflies are still on the way until then
     kick = X.map(() => 0),
+    keep = X.map(() => 0), // still up there with its light until then, although the sim has a new string already
+    hang = X.map(() => 1), // a new one grows into its place
+    boats = BERTH.map(() => ({ on: false, t0: 0, there: false })),
     trips = Array.from({ length: TRIPS }, () => ({ t: 9, from: at[0], to: 0, e: null }));
   let t = 0,
     day = null,
@@ -308,22 +355,74 @@ export function createStage(scene, { quality, ctx }) {
     kick.fill(1);
     at.forEach((_, i) => spark(i, 7));
     audio.play('star', { gain: 0.8 });
-    ui.float(0, 2.1, Z - 1.2, 'All six lanterns!', `Every bath on the trail pays +${e.pts} now`, 2.6, '', 3);
+    ui.float(0, 1.3, Z - 1.2, 'All six lanterns!', 'Off they float, and new ones go up', 2.8, '', 3);
     for (const i of [0, 1]) hap(i, 0.15, 0.35, 160);
+  }
+  /** The lanterns on the water: from their place on the string in a low arc to where they stay, rocking a little. */
+  function float(away) {
+    let moved = false;
+    boats.forEach((b, n) => {
+      const on = b.t0 > 0 || n < away,
+        i = LANTERNS + n,
+        k = n % LANTERNS;
+      if (!on) {
+        if (!b.on) return;
+        b.on = false;
+        place(i, 0, -9, 0, 0, -9);
+        trays.setMatrixAt(n, M.makeScale(0, 0, 0));
+        state.setY(i, 0);
+        moved = true;
+        return;
+      }
+      if (b.t0 > t) return; // not its turn yet
+      const u = b.t0 ? Math.min(1, (t - b.t0) / SAIL) : 1,
+        e = u * u * (3 - 2 * u),
+        [bx, bz] = BERTH[n],
+        rock = Math.sin(t * 0.9 + n * 2.1),
+        r = R[k] + (0.235 + k * 0.008 - R[k]) * e,
+        x = at[k].x + (bx - at[k].x) * e + rock * 0.03 * u,
+        z = Z + (bz - Z) * e,
+        y = at[k].y + (AFLOAT - at[k].y) * e * e + 0.7 * Math.sin(u * Math.PI) + rock * 0.012 * u,
+        s = Math.min(1, u * 1.6) * 0.3;
+      if (u === 1 && !b.there && b.t0) ctx.fx.burst('sparkle', bx, 0.1, bz, { count: 4, color: TINT[k] });
+      b.on = true;
+      b.there = u === 1;
+      place(i, x, y, z, r, 0.045 - 0.14 * e, 6);
+      trays.setMatrixAt(n, M.makeScale(s, s, s).setPosition(x, y - r * 1.72 - 0.06, z));
+      state.setX(i, 1);
+      state.setY(i, 0.86 + 0.1 * Math.sin(t * 1.3 + n * 1.7));
+      moved = true;
+    });
+    if (moved) for (const m of [paper, halo, pools, trays]) m.instanceMatrix.needsUpdate = true;
   }
   return {
     update(dt, S, { mode } = {}) {
       dt = Math.min(dt, 0.1);
       t += dt;
       time.value = t;
-      const show = mode === 'title' || mode === 'garden' ? LANTERNS : (S.trail?.lit ?? 0);
+      const onShow = mode === 'title' || mode === 'garden', // nobody is playing: the lagoon at its best
+        // and at the end of the day the string glows as well, however far it got
+        show = onShow || mode === 'results' ? LANTERNS : (S.trail?.lit ?? 0);
       if (day !== S) {
         day = S;
         due.fill(0);
+        keep.fill(0);
+        for (const b of boats) b.t0 = 0;
         trips.forEach(q => Object.assign(q, { t: 9, e: null }));
       }
+      float(onShow ? 2 * LANTERNS : (S.trail?.away ?? 0));
       for (let i = 0; i < LANTERNS; i++) {
-        const lit = i < show && t >= due[i];
+        const last = keep[i] > 0 && t < keep[i];
+        if (keep[i] && !last) {
+          // this one has just left: the next hangs there small and dark, and grows
+          keep[i] = open[i] = hang[i] = 0;
+        }
+        const lit = last ? i < LANTERNS - 1 || t >= due[i] : i < show && t >= due[i];
+        if (hang[i] < 1) {
+          hang[i] = Math.min(1, hang[i] + dt * 1.4);
+          place(i, at[i].x, at[i].y, Z, R[i] * Math.max(0.01, hang[i] * (2 - hang[i])), 0.045);
+          paper.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = pools.instanceMatrix.needsUpdate = true;
+        }
         // in with a quick breath, out with a long slow one
         open[i] += ((lit ? 1 : 0) - open[i]) * (1 - Math.exp(-dt * (lit ? 5.5 : 1.5)));
         kick[i] = Math.max(0, kick[i] - dt * 1.6);
@@ -350,26 +449,33 @@ export function createStage(scene, { quality, ctx }) {
     handle(e) {
       const { fx, ui, audio } = ctx;
       if (e.type === 'bath') {
-        const n = e.lit - 1;
+        const n = e.n - 1,
+          tub = L.pools[e.i].kind === 'tub';
         if (e.pts)
           ui.float(
             e.x,
-            0.5,
-            L.pools[e.i].door.z,
+            // at the feet of whoever stands by the pool, not over their names. In front of the tub hang the lanterns
+            tub ? 0.5 : 0.1,
+            L.pools[e.i].door.z + (tub ? 0 : 0.9),
             e.step ? 'Lantern light' : 'Good company',
-            `+${e.pts}${e.n > 1 ? ' each' : ''}`,
+            `+${e.pts}${e.guests > 1 ? ' each' : ''}`,
             1.9,
           );
         if (!e.step) return true;
         const q = trips.reduce((a, b) => (b.t > a.t ? b : a));
         Object.assign(q, { t: 0, from: L.pools[e.i], to: n, e });
-        if (e.up) due[n] = t + TRIP;
+        due[n] = Math.max(t + TRIP, keep[n] + 0.7);
+        if (e.full)
+          for (let i = 0; i < LANTERNS; i++) {
+            keep[i] = due[n] + SHOW + i * 0.14;
+            boats[(e.lit - LANTERNS + i) % FLEET].t0 = keep[i];
+          }
         fx.burst('sparkle', e.x, 0.9, e.z, { count: 8, color: '#ffd873' });
         return true;
       }
       if (e.type === 'astray') {
         audio.play('sigh', { pan: ctx.pan(0) });
-        ui.float(-1.5, 0.4, Z + 0.5, 'The fireflies come along', e.was ? 'The lanterns take a breath' : '', 2.2);
+        ui.float(-1.5, 0.2, Z + 1, 'The fireflies come along', e.was ? 'The lanterns take a breath' : '', 2.2);
         fx.burst('sparkle', e.x, 0.8, e.z, { count: 5, color: '#ffd873' });
         for (let i = e.lit; i < e.was; i++) due[i] = 0;
         return true;
@@ -379,7 +485,7 @@ export function createStage(scene, { quality, ctx }) {
     dispose() {
       root.removeFromParent();
       for (const o of owned) o.dispose?.();
-      for (const m of [paper, halo, pools]) m.dispose();
+      for (const m of [paper, halo, pools, trays]) m.dispose();
     },
   };
 }

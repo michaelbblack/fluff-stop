@@ -23,7 +23,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Garden | Opens at | The plan that pays | What else is different | Hints |
 |---|---|---|---|---|
 | Willow Springs | start | four friends under the arch: a full picture pays far more | | offered after 5 seconds without progress, and on the button |
-| Moonlight Lagoon | 2 stars | bathe where the fireflies are: right pool, tub, left pool, a lantern more each time. Up to six, and every bath pays by the lanterns lit | two streams; everybody gets a water lily, so no crowns | none |
+| Moonlight Lagoon | 2 stars | bathe where the fireflies are: right pool, tub, left pool, a lantern more each time. Every bath pays 20 for each lantern that glows, and six at a time float off on the water | two streams; everybody gets a water lily, so no crowns | none |
 | Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
 | Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
 | Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |

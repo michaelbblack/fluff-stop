@@ -3,7 +3,7 @@ import { createBot, HELPER } from '../../src/bot.js';
 import { createHints } from '../../src/hint.js';
 import { LEVEL as L, setLevel } from '../../src/level.js';
 import { planHere } from '../../src/plans/index.js';
-import { LANTERNS, PAY, after, ahead } from '../../src/plans/trail/plan.js';
+import { EACH, LANTERNS, after, ahead } from '../../src/plans/trail/plan.js';
 import { admit, createSim, dropIns, pose, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
@@ -106,8 +106,14 @@ const press = (S, held = false) => {
     e = seen.find(e => e.type === 'astray');
   ok('holding it brings them over, and three lanterns dim', e?.was === 5 && e.lit === 2 && S.trail.slips === 1);
   ok('the bath there lights one again and the round goes on from that pool', S.trail.lit === 3 && S.fly === RIGHT);
-  const lost = P.missed({ served: [{ ...g, parts: P.bonus(S, g) }] })[0];
-  ok(`the results say what the dimmed ones would have paid: ${lost}`, lost?.[0] === PAY[6] - PAY[3]);
+  // on to the results with that guest, the way the game does it
+  Object.assign(g, { state: 'spot', spot: 0, soaked: true, wet: 0 });
+  S.pools[LEFT].seats.fill(null);
+  S.photo.spots[0] = g.id;
+  S.photo.t = 0.01;
+  run(S, 0.1);
+  const lost = P.missed(S)[0];
+  ok(`the results say what the dimmed ones would have paid: ${lost}`, lost?.[0] === 3 * EACH);
 }
 {
   const S = day();
@@ -115,6 +121,24 @@ const press = (S, held = false) => {
   lead(S, TUB, ['bunny']);
   press(S, true);
   ok('there is never less than none', S.trail.lit === 1);
+}
+{
+  // the sixth lantern: all of them float off, and nothing dims those again
+  const S = day();
+  S.trail.lit = S.trail.steps = 5;
+  const [g] = lead(S, RIGHT, ['bunny']),
+    full = press(S).find(e => e.type === 'bath')?.full,
+    T = S.trail;
+  ok('six lanterns float off, and new ones hang there', full && T.away === LANTERNS && T.lit === 0 && g.lit === 6);
+  lead(S, LEFT, ['duck']);
+  press(S, true);
+  ok('another pool never dims those on the water', T.slips === 1 && T.away === LANTERNS && T.lit === 1);
+  ok('and every bath from then on pays for them', S.guests.at(-1).lit === LANTERNS + 1 && T.best === LANTERNS + 1);
+  Object.assign(g, { state: 'spot', spot: 0, soaked: true, wet: 0 });
+  S.photo.spots[0] = g.id;
+  S.photo.t = 0.01;
+  run(S, 0.1);
+  ok('the picture with whoever lit the sixth gets the badge', P.album(S.photos[0]) === 'trail');
 }
 {
   // a tap still lets out whoever is ready, with somebody waiting behind you
@@ -143,19 +167,13 @@ const press = (S, held = false) => {
 {
   // pay
   const S = day();
-  [1, 3, 6].forEach((lit, i) => (pose(S, i, ['bunny', i, 'B' + i, null, null]).lit = lit));
+  [1, 3, 14].forEach((lit, i) => (pose(S, i, ['bunny', i, 'B' + i, null, null]).lit = lit));
   S.photo.t = 0.01;
   run(S, 0.1);
   ok(
     `a bath pays by the lanterns lit when it began: ${S.served.map(g => g.parts.trail).join(', ')}`,
-    S.served.map(g => g.parts.trail).join() === [PAY[1], PAY[3], PAY[6]].join() &&
-      S.score === 300 + PAY[1] + PAY[3] + PAY[6],
+    S.served.map(g => g.parts.trail).join() === [1, 3, 14].map(n => n * EACH).join() && S.score === 300 + 18 * EACH,
   );
-  ok(
-    'each lantern is worth more than the last',
-    PAY.every((v, i) => i < 2 || v - PAY[i - 1] > PAY[i - 1] - PAY[i - 2] - 1),
-  );
-  ok(`there are ${LANTERNS} of them`, LANTERNS === 6);
 }
 {
   // looking ahead: the quick one for the tub, and the fizz the next pools will need
@@ -179,9 +197,19 @@ for (const [name, set] of Object.entries(HELPER)) {
     h = createBot(1, set),
     asks = run(S, 238, {}, h).filter(e => e.type === 'ask').length;
   ok(
-    `a ${name} helper alone: ${S.trail.best} lanterns, never off the trail`,
+    `${name} helper alone: ${S.trail.best} lanterns, never off the trail`,
     !S.trail.slips && !asks && S.trail.best >= 4,
   );
+}
+{
+  // two lavender guests behind the helper and yuzu in the tub, where the fireflies are: once a dead end for the whole day
+  let least = 99;
+  for (const seed of [9465, 9031, 9589, 70001]) {
+    const S = createSim({ book: dropIns(seed) });
+    run(S, 238, {}, createBot(1, HELPER.easy));
+    least = Math.min(least, S.trail.best);
+  }
+  ok(`beside somebody who does nothing the helper always finds a way on: ${least} lanterns or more`, least >= 4);
 }
 {
   // a partner who forgets: the day is still worth more than one without the fireflies
@@ -204,7 +232,7 @@ for (const [name, set] of Object.entries(HELPER)) {
   const S = createSim({}),
     b = [createBot(0, HELPER.easy), createBot(1, HELPER.easy)];
   while (!S.over) step(S, [b[0](S), b[1](S)]);
-  ok(`two easy helpers alone: ${S.score}, ${S.trail.best} lanterns`, S.trail.best === LANTERNS);
+  ok(`two easy helpers alone: ${S.score}, ${S.trail.best} lanterns`, S.trail.best > LANTERNS);
   ok(
     'every guest goes home with a water lily, nobody with a crown',
     S.guests.every(g => !g.wantCrown && !g.soaked === !P.wears(S, g)),
