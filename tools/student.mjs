@@ -96,6 +96,11 @@ export function student(i, think, r) {
       if (walk(o.x, o.z, 1.1)) I.y = tick % 20 < 2 ? 1 : 0;
       return I;
     }
+    if (m.act === 'paw') {
+      // a high paw at a place: both go there, paw up
+      if (walk(m.x, m.z, 0.7)) I.y = tick % 20 < 2 ? 1 : 0;
+      return I;
+    }
     if (m.btn === 'y') {
       if (dist(o.x, o.z) < 2.2) walk(p.x > -5 ? p.x - 1 : p.x + 1, p.z, 0.1);
       else return press('y');

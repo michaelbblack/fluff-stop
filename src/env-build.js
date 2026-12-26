@@ -169,8 +169,9 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
       ['#ffd98a', '#f7b45a', CELL.hydra],
       ['#cdb4ff', '#a284ec', CELL.hydra],
     ];
-    // photo: { bare: true } leaves the flowers off, for a garden that dresses the arch itself
-    for (let i = LEVEL.photo.bare ? 47 : 0; i <= 46; i++) {
+    // photo: { bare: true } leaves flowers, bunting and lanterns off, for a garden that dresses the arch itself
+    const bare = LEVEL.photo.bare;
+    for (let i = bare ? 47 : 0; i <= 46; i++) {
       const a = -0.2 + (i / 46) * 3.54,
         w = pt(a, 1.03),
         low = Math.sin(a);
@@ -232,6 +233,7 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
         size: 0.26,
         sway: 0.015,
       });
+      if (bare) continue;
       L.blob(x + s * 0.05, 0.3, A.z + 0.1, 0.27, 0.2, 0.25, {
         n: 24,
         cell: CELL.hydra,
@@ -241,6 +243,8 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
         sway: 0.015,
       });
     }
+    lamps.push({ x: A.x, y: 1.2, z: A.z + 0.7, p: 1.2 });
+    if (bare) return;
     // bunting under the crown of the arch
     const bun = (a, b, sag, n) => {
       const P = t => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)];
@@ -263,7 +267,6 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
     };
     bun([A.x - 1.45, 1.42, A.z + 0.16], [A.x + 1.45, 1.42, A.z + 0.16], 0.22, 13);
     if (A.x > 5 && !LEVEL.city) bun([A.x + 1.75, 1.0, A.z], [10.25, 1.5, -0.1], 0.16, 8);
-    lamps.push({ x: A.x, y: 1.2, z: A.z + 0.7, p: 1.2 });
     paper.push([A.x - 1.02, 1.36, A.z + 0.12, 0.2, 2], [A.x + 1.02, 1.36, A.z + 0.12, 0.2, 0]);
   }
 }

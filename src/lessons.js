@@ -452,6 +452,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
     });
     S.floor.length = 0;
     S.tosses.length = 0;
+    S.piles.fill(1); // run through on the way to something else
     S.flit = null;
     if (S.tram) {
       S.tram.phase = 'open';

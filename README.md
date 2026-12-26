@@ -24,7 +24,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 |---|---|---|---|---|
 | Willow Springs | start | four friends under the arch: a full picture pays far more | | offered after 5 seconds without progress, and on the button |
 | Moonlight Lagoon | 2 stars | | two streams, fireflies; crowns droop until dipped in a pool | none |
-| Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
+| Maple Hollow | 4 stars | dress the arch, then open the fair with a high paw: every full row of garlands pays for every guest, and there are no pictures before | leaf piles give zoomies; a golden butterfly | on the button |
 | Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
 | Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
 | Snowdrop Ridge | 10 stars | | frozen river; pools cool down and need logs | none |

@@ -6,7 +6,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 |---|---|---|---|
 | Willow Springs | `fullhouse` | `fullhouse/` | done, the worked example |
 | Moonlight Lagoon | `trail` | `trail/` | old rules |
-| Maple Hollow | `garland` | `garland/` | old rules |
+| Maple Hollow | `garland` | `garland/` | done |
 | Tramline Square | `postcards` | `postcards/` | old rules |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
 | Snowdrop Ridge | `rings` | `rings/` | old rules |
@@ -72,6 +72,8 @@ A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helpe
 | `act(S, p, t)` | Do it. Give back true when it was yours. |
 | `work(S, p, w)` | A job of your own that takes time: start it in `act` with `startWork(p, { kind: 'hang', ... })`, add to `p.workP` (0 to 1) here. Words in `busy: { hang: 'Hanging' }`, feel in `strokes: { hang: { gap, rumble, bits } }`. |
 | `call(S, p)` | Y was pressed and it did not become a high paw. That happens with a partner near too: the first of two paws is a call. |
+| `shut(S)` | True while the camera is covered: nobody can press it, and nothing offers it. Helpers' and other plans' wish to press it becomes a paw raised beside it (`j.btn === 'y'`, still `acts: ['shutter']`), so say in `paw` and `on` what that does. |
+| `sorry(S, p)` | A few words where the button does nothing and there is a reason: "Weave it at a bench first". Asked only when nothing is offered, before the usual reasons. |
 | `paw(S, p)` | A few words when a high paw means something of yours here (`'Open the fair'`), or `null`. It then works with an empty meter: the first paw stays up and waits, the words stand by the button, any helper comes to it, and it is enough for one of the two to stand in the right place. Catch it in `on`: `e.type === 'hipaw' && e.plan`. |
 
 To reach for a guest in the middle of a pool from its edge, give `c` a shorter distance than the true one: how far the player is from the edge, not from the guest. Anything beyond `RULES.reach` is not offered.
@@ -92,7 +94,7 @@ They all use one list of jobs (`jobsOf` in `src/bot.js`), so one rule teaches al
 | `why(S, p, j)` | The hint when the best job was left for now: "One place left. Who can be the fourth?" |
 | `say(S, i, j)` | Words for a job, if the usual ones don't fit. Needed for your own `jobs`. |
 
-`j.as` says whom the list is for: `'helper'`, `'hint'`, or `null` for the demo and the players in `tools/`. A job may use Y: `{ ...at(spot), btn: 'y', acts: ['paw'] }` raises a paw there and waits. Hints and other players do that; a helper only answers a paw.
+`j.as` says whom the list is for: `'helper'`, `'hint'`, or `null` for the demo and the players in `tools/`. A job may use Y: `{ ...at(spot), btn: 'y', acts: ['paw'] }` raises a paw there and waits. Hints and other players do that; a helper only answers a paw, so every job with `btn: 'y'` is left out of its list.
 
 **Early presses.** The helper and the hints leave out every job where `early` would ask something at that moment, so a plan with a forgotten case in `job` is still safe. If such a press is right (a swap the plan wants), set `j.sure = true` in `job`. The guess is made from `t.act`, `t.kind`, `t.i`, `t.x` and `t.z`, so `early` should need nothing else. The players in `tools/` hold through any question: tell them otherwise in `job`.
 
@@ -140,7 +142,7 @@ Shared files, one small change each, in your garden's own block:
 4. `src/level.js`: the garden's places, `tricks`, `fresh`, `stars`, `lantern`. Nothing outside your garden's block.
 5. The table at the top of this file and your row in the root `README.md`.
 
-`photo: { ...arch(x, z), bare: true }` in the garden's block leaves the flowers off the arch, for a garden that dresses it itself.
+`photo: { ...arch(x, z), bare: true }` in the garden's block leaves flowers, bunting and paper lanterns off the arch, for a garden that dresses it itself.
 
 If you need a hook that is not here, add it where the others are called, give plans without it the old behaviour, and write it into this file. Small and general, so that merging stays easy. Do not test for a garden's name in `src/sim/`, `src/bot.js` or `src/ui.js`.
 
@@ -181,3 +183,13 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Lesson:** three friends pose, bring the fourth. Whoever takes the picture early gets another go.
 - **Measured** (33 days each, two sets of guests, `tools/plans.mjs springs 33`): the plan at slow 2,890 to 2,940, normal 3,780 to 3,890, quick 4,230 to 4,260; the better ordinary habit 1,650 to 1,670, 2,130 to 2,240 and 2,480 to 2,530. The nearest borrowed plan is `sunlight` at quick speed, 80 to 82%: it holds the camera back as well. One person with the helper 3,180 to 3,210.
 - **Pay for a full picture is steep on purpose** (10, 30, 200). At 50 for three and 150 for four, a quick pair got three stars without the plan and `sunlight` came to 86%.
+
+## Maple Hollow, start to finish
+
+- **Rule:** no pictures before the fair opens, no hanging after. Twelve garlands in four rows of three; full rows pay every guest 20, 80, 180 or 210 in total. `shut` covers the camera, `paw` and `on` make a high paw at the arch the opening, `tick` opens at 2:20 if nobody has. Loose flowers go up in petals at the opening, so nobody is left holding one. The clock of the fair stands still in lessons and behind menus (`opensIn`).
+- **Who weaves:** `choice`. The helper looks at what the other one is really doing and takes the other half (`weaver` in `plan.js`), and never raises the first paw.
+- **World:** the arch is the score. Four bands of flowers side by side round the rim, as the camera sees them, each in thirds; a garland unrolls from the leg it was hung on, in the flowers it was woven from. Every garland rings the row so far with one note more, every full row is a chord, lights its own paper lantern and says what it pays. A ribbon across the arch, a cloth over the camera and sheets on the stalls say "not yet" without a word. `shapes.js` has the shapes, `stage.js` places and moves them.
+- **Places:** either leg takes a garland; the nearest hook of the row in hand is filled first. `tools/plans/garland.mjs` walks to both legs with three guests posing.
+- **Page:** `results` says with how many rows you opened and when, `missed` and `next` talk about rows as long as there were fewer than three.
+- **Lesson:** two garlands are up. Weave one, hang it, high paw, picture. Alone, the helper stands at the arch with a paw up.
+- **Measured** (33 days each, seeds 4000 and 9100): the plan at slow 3,720 to 3,730, normal 4,870 to 4,880, quick 5,820 to 5,920; the better ordinary habit 2,020 to 2,030, 2,440 to 2,520 and 3,450 to 3,460. The nearest borrowed plan is `fullhouse`, 76 to 82%: it holds the camera back as well, and two of its players raise a paw there. One person with the helper 3,860 to 3,950.

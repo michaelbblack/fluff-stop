@@ -1359,7 +1359,7 @@ export function createProps(scene, { quality = 2 } = {}) {
   });
   const lamp = new THREE.Mesh(ball(0.075, 18, 12), lampM);
   lamp.position.set(L.photo.camera.x, PHOTO_LAMP.y + 0.02, L.photo.camera.z + PHOTO_LAMP.z);
-  lamp.castShadow = true;
+  // no shadow of its own: nobody would see it, and in a garden without stoves it was the first of its kind mid-day (a hitch)
   root.add(lamp);
   const ringG = ringGeometry();
   const rings = [0, 1].map(i => {

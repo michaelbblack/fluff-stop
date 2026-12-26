@@ -669,7 +669,7 @@ const seat = (S, i, x, z, heading, item = null) => Object.assign(S.players[i], {
     return S;
   };
 {
-  const S = calmDay('maple'),
+  const S = calmDay('labKettle'),
     M = LV.mortars[0],
     p = S.players[0];
   Object.assign(S.mortars[0], { item: 'mint', p: 1, done: true });
