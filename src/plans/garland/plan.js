@@ -112,7 +112,7 @@ export default {
   trick: {
     icon: 'garland',
     name: 'Dress the arch',
-    text: 'Three garlands make a row. One row pays 20 more for every guest, two 80, three 180, four 210. A high paw at the arch opens the fair and uncovers the camera.',
+    text: 'Three garlands make a row. Rows pay for every guest: one 20, two 80, three 180, four 210. No photos until a high paw at the arch opens the fair.',
   },
   choice: {
     key: 'weaver',
