@@ -1,6 +1,7 @@
 // Players: walking, dashing, leaping and falling in.
 import { LEVEL as L } from '../level.js';
 import { ASIDE, aim, doA, missed, resolveA, resolveX, startWork, toss, whyNot } from './actions.js';
+import { planHere } from '../plans/index.js';
 import { ev, gave } from './events.js';
 import { knack } from './gifts.js';
 import { follow, followersOf, inviteable } from './guests.js';
@@ -36,9 +37,14 @@ export function stepPlayer(S, p, I) {
       d = Math.hypot(w.x - p.x, w.z - p.z) || 1;
     if (m < 0.3) p.workFree = true;
     const toward = m ? ((w.x - p.x) * mx + (w.z - p.z) * mz) / (d * m) : 1;
-    const quit = S.tapWork ? m > 0.45 && (p.workFree || toward < 0.1) : !(bits & 3);
+    // a question is answered by holding, whatever the setting for work says
+    const quit = S.tapWork && w.kind !== 'ask' ? m > 0.45 && (p.workFree || toward < 0.1) : !(bits & 3);
     if (quit || hit & 4) {
-      ev(S, 'pause', w, { p: p.i, kind: w.kind, early: !S.tapWork && !(hit & 4) && S.tick - w.from < 24 });
+      ev(S, 'pause', w, {
+        p: p.i,
+        kind: w.kind,
+        early: w.kind !== 'ask' && !S.tapWork && !(hit & 4) && S.tick - w.from < 24,
+      });
       p.work = null;
       p.xLock = 0.3;
     } else {
@@ -164,7 +170,7 @@ export function stepPlayer(S, p, I) {
     if (hit & 1) {
       if (p.target) {
         const q = p.target;
-        doA(S, p, q);
+        press(S, p, q, 'a');
         if (q.kind !== 'photo' && q.kind !== 'mat' && !p.work?.g) p.heading = Math.atan2(q.x - p.x, q.z - p.z);
       } else if (p.why && p.item && !(p.whyT > 0)) {
         // they were trying to hand somebody over, not to litter. Press again to put it down all the same.
@@ -185,12 +191,11 @@ export function stepPlayer(S, p, I) {
       const q = p.xtarget;
       if (q) {
         p.heading = Math.atan2(q.x - p.x, q.z - p.z);
-        if (['shutter', 'work', 'mop', 'wake', 'brush'].includes(q.act)) doA(S, p, q);
-        else if (q.act === 'towel') doA(S, p, q);
-        else if (q.act === 'pet') startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z }, S.tick);
+        if (q.act !== 'pet') press(S, p, q, 'x');
+        else startWork(p, { kind: 'pet', g: q.i, x: q.x, z: q.z }, S.tick);
       } else if (p.target && !ASIDE.has(p.target.act)) {
         const q = p.target;
-        doA(S, p, q);
+        press(S, p, q, 'a');
         if (q.kind !== 'photo' && q.kind !== 'mat' && !p.work?.g) p.heading = Math.atan2(q.x - p.x, q.z - p.z);
       } // X where only A means anything: do what was meant
       else if (p.item && missed(S, p, o)) ev(S, 'hint', p, { text: 'A little closer' });
@@ -225,9 +230,10 @@ export function stepPlayer(S, p, I) {
         p.cheer = o.cheer = 0.7;
         p.heading = Math.atan2(o.x - p.x, o.z - p.z);
         o.heading = p.heading + Math.PI;
-        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { full, gold });
+        ev(S, 'hipaw', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { p: p.i, full, gold });
       } else {
         if (full) p.raise = RULES.raise; // paw up: it waits for the other one
+        planHere().call?.(S, p);
         const c = S.guests
           .filter(g => inviteable(g) && Math.hypot(g.x - p.x, g.z - p.z) < 3)
           .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
@@ -249,6 +255,12 @@ export function stepPlayer(S, p, I) {
     p.ytarget = null;
     p.aim = null;
   }
+}
+/** A good press happens at once. An early one becomes a question first (plans/: early). */
+function press(S, p, t, btn) {
+  if (!t.ask) return doA(S, p, t);
+  startWork(p, { kind: 'ask', t, btn, x: t.x, z: t.z }, S.tick);
+  ev(S, 'ask', t, { p: p.i, act: t.act });
 }
 // A full high paw picks everybody up: both of you quicker, every guest a heart happier, every sleeper awake.
 function powerUp(S) {

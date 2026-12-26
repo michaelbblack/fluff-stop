@@ -43,7 +43,7 @@ export function student(i, think, r) {
     const walk = (x, z, stop) => {
       if (dist(x, z) < stop) return true;
       if (!path || (re -= DT) < 0 || path.x !== x) {
-        path = findPath(p.x, p.z, x, z);
+        path = findPath(p.x, p.z, x, z, true, 9);
         path.x = x;
         re = 0.4;
       }

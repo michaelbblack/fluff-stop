@@ -1,3 +1,4 @@
+import { PLANS } from './plans/index.js';
 // The rules that change from garden to garden. Each has a name, a line that says how it works, and (if leaving it alone
 // goes wrong) how to put it right. Every place that explains a rule reads it from here.
 export const TRICKS = {
@@ -28,7 +29,12 @@ export const TRICKS = {
     icon: 'dryer',
     name: 'Warm-air dryers',
     text: 'No towels here. Seat a guest on a dryer and it does the rest.',
-    late: 'Stay too long and they go poof! Hold A to brush them smooth.',
+  },
+  poof: {
+    icon: 'poof',
+    name: 'Poof',
+    text: 'Guests left on a dryer too long go poof.',
+    late: 'Hold A to brush them smooth.',
   },
   ice: { icon: 'snow', name: 'Frozen river', text: 'Cross the ice anywhere. It is slippery, so start stopping early.' },
   stove: {
@@ -69,4 +75,9 @@ export const TRICKS = {
     text: 'Hold an end each. Two colors crossing over a rug sends that pair to sleep.',
   },
   belt: { icon: 'belt', name: 'Belts', text: 'Put anything on a belt and it rides across to your partner.' },
+  ...Object.fromEntries(
+    Object.entries(PLANS)
+      .filter(([, P]) => P.trick)
+      .map(([k, P]) => [k, P.trick]),
+  ),
 };

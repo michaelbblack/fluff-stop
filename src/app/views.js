@@ -5,6 +5,7 @@ import { WATER_Y, groundY } from '../env.js';
 import { BELT_Y } from '../gadgets.js';
 import { APRON, LEVEL as L } from '../level.js';
 import { createItem } from '../props.js';
+import { planHere } from '../plans/index.js';
 import { REST } from '../sim.js';
 import { strokePhase } from './feel.js';
 import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
@@ -236,7 +237,7 @@ export function syncViews(dt, al) {
           : g.state === 'soak'
             ? 'soak'
             : g.state === 'ready'
-              ? g.asleep || (!L.tricks.includes('doze') && !g.zen && g.glow <= 0)
+              ? g.asleep || (planHere().glow && !L.tricks.includes('doze') && !g.zen && g.glow <= 0)
                 ? 'doze'
                 : 'soak'
               : g.state === 'mat'
@@ -253,7 +254,13 @@ export function syncViews(dt, al) {
                       ? 'sit'
                       : 'stand');
     let lk = null;
-    if (g.state === 'spot' && game.day.photo.t !== null) {
+    const eye = planHere().look?.(game.day, g);
+    if (eye) {
+      v.look.x = eye.x;
+      v.look.y = eye.y ?? 0.7;
+      v.look.z = eye.z;
+      lk = v.look;
+    } else if (g.state === 'spot' && game.day.photo.t !== null) {
       v.look.x = L.photo.camera.x;
       v.look.y = 1.3;
       v.look.z = L.photo.camera.z;

@@ -1,5 +1,6 @@
 // What A and X do right now, and tossing.
 import { FLOWER, LEVEL as L, SCENT, has } from '../level.js';
+import { planHere } from '../plans/index.js';
 import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
@@ -32,11 +33,11 @@ export function poolAccepts(S, i, g) {
 export const isUp = g => g?.state === 'ready' && !g.asleep,
   asleepIn = (S, i) => S.pools[i].seats.some(id => guestById(S, id)?.asleep);
 // Which of the guests behind you would get into this pool on one press: everyone who fits and can share the water.
-export function whoEnters(S, p, i) {
+export function whoEnters(S, p, i, forced = false) {
   const P = S.pools[i],
     seated = P.seats.map(id => guestById(S, id)),
-    outs = seated.filter(g => g && isUp(g)),
-    stay = seated.filter(g => g && !isUp(g)),
+    outs = seated.filter(g => g && comesOut(S, g, forced)),
+    stay = seated.filter(g => g && !comesOut(S, g, forced)),
     free = P.seats.length - stay.length,
     fl = followersOf(S, p.i).filter(g => !g.soaked);
   const pick = scent => {
@@ -56,7 +57,9 @@ export function whoEnters(S, p, i) {
   const fresh = pick(null);
   return outs.length <= cap(p) - parade(S, p.i) + fresh.length ? fresh : same;
 }
-function usePool(S, p, i) {
+/** Ready, and coming out on this press. A plan can let somebody stay in on a tap; a held press brings everybody. */
+const comesOut = (S, g, forced) => isUp(g) && (forced || !planHere().stays?.(S, g));
+function usePool(S, p, i, forced = false) {
   // bring rested guests out, let waiting ones in: one press
   const P = S.pools[i],
     D = L.pools[i].door;
@@ -64,8 +67,8 @@ function usePool(S, p, i) {
   const fl = followersOf(S, p.i);
   let room = cap(p) - parade(S, p.i);
   // guests coming in free up places in the parade, so do both sides together
-  const outs = P.seats.map((id, s) => [guestById(S, id), s]).filter(([g]) => g && isUp(g));
-  const entering = whoEnters(S, p, i);
+  const outs = P.seats.map((id, s) => [guestById(S, id), s]).filter(([g]) => g && comesOut(S, g, forced));
+  const entering = whoEnters(S, p, i, forced);
   room += entering.length;
   let k = 0;
   for (const [g, s] of outs) {
@@ -86,20 +89,23 @@ function usePool(S, p, i) {
     }
     g.leader = p.i;
     g.wet = 1;
-    g.perfect = g.glow > 0 || g.zen;
+    g.perfect = !!planHere().glow && (g.glow > 0 || !!g.zen);
+    g.swift = p.trait === 'cocoa';
     g.log.out = S.time;
     g.log.perfect = g.perfect;
     g.order = S.tick + 5 + s * 0.1;
     did = true;
     p.stats.invites++;
-    ev(S, 'out', g, { p: p.i, g: g.id, perfect: g.perfect, species: g.species });
+    ev(S, 'out', g, { p: p.i, g: g.id, i, forced, perfect: g.perfect, species: g.species });
   }
   if (did && P.scent && P.seats.every(x => x === null) && outs.some(([g]) => g.scent === P.scent)) {
     /* used water runs clear again */ if (!(entering.length && entering.some(g => g.scent === P.scent || !g.scent))) {
       P.last = P.scent;
       P.scent = null;
+      ev(S, 'clear', L.pools[i], { i });
     }
   }
+  let nth = 0;
   for (const g of entering) {
     if (!poolAccepts(S, i, g)) {
       say(g, g.scent);
@@ -113,10 +119,10 @@ function usePool(S, p, i) {
     g.pool = i;
     g.spot = s;
     g.leader = -1;
-    g.glowK = p.trait === 'cocoa' ? GIFT.glow : 1;
+    g.swift = p.trait === 'cocoa';
     did = true;
     g.fly = i === S.fly;
-    ev(S, 'enter', g, { g: g.id, fly: g.fly });
+    ev(S, 'enter', g, { p: p.i, g: g.id, i, nth: nth++, forced, fly: g.fly });
     if (p.trait === 'cocoa') gave(S, p, L.pools[i]);
   }
   if (!did)
@@ -141,6 +147,14 @@ const poolDist = (p, P) => {
   return Math.max(0, (r - 1) * Math.min(P.rx, P.rz));
 };
 
+// The garden's plan has the last word on what a press would do: offer() may change or hide it, and early() may turn it
+// into a question, which makes the press a one-second hold.
+function lastWord(S, p, t) {
+  const P = planHere();
+  if (t && P.offer) t = P.offer(S, p, t);
+  const ask = t && P.early?.(S, p, t);
+  return ask ? { ...t, ask } : t;
+}
 // Best "A" action for player p right now, or null. label is shown as the button prompt.
 export function resolveA(S, p) {
   let best = null,
@@ -330,7 +344,8 @@ export function resolveA(S, p) {
     );
   if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
     c(near(p, L.photo.camera), R('camera', 0, L.photo.camera, 'shutter', 'Take photo'), -0.2);
-  return best;
+  planHere().actions?.(S, p, c, q => near(p, q), 'a');
+  return lastWord(S, p, best);
 }
 const fits = (g, it) => it?.kind === 'crown' && !it.wilt && it.type === g.wantCrown,
   canPose = (g, it) => needOf(g) === 'photo' || (needOf(g) === 'crown' && fits(g, it)),
@@ -435,15 +450,16 @@ export function resolveX(S, p) {
           g.shy ? -0.3 : g.hearts < 3 ? 0 : 0.3,
         );
   }
-  return best;
+  planHere().actions?.(S, p, c, q => near(p, q), 'x');
+  return lastWord(S, p, best);
 }
-function pour(S, i, type, who) {
+function pour(S, i, type, who, item = null) {
   const P = S.pools[i];
   if (!canPour(S, i, type)) return false;
   if (P.scent) P.mix *= 0.3;
   P.scent = type;
   P.last = type;
-  ev(S, 'pour', L.pools[i], { scent: type, i, p: who });
+  ev(S, 'pour', L.pools[i], { scent: type, i, p: who, item });
   return true;
 }
 // what is left in your paws once the fizz is out: a kettle, or nothing at all
@@ -494,12 +510,14 @@ export function doA(S, p, t) {
       const B = S.belts[t.i],
         k = B.findIndex(q => q.id === t.id);
       if (k < 0) return;
-      p.item = B[k].item;
+      const q = B[k];
+      p.item = q.item;
       B.splice(k, 1);
+      ev(S, 'offBelt', t, { p: p.i, by: q.by, i: t.i });
       break;
     }
     case 'putBelt':
-      S.belts[t.i].push({ id: ++S.ids, item: it, x: t.x });
+      S.belts[t.i].push({ id: ++S.ids, item: it, x: t.x, by: p.i });
       p.item = null;
       ev(S, 'belt', t, { p: p.i });
       return;
@@ -569,7 +587,7 @@ export function doA(S, p, t) {
       S.floor.splice(t.i, 1);
       break;
     case 'pour':
-      if (pour(S, t.i, it.type, p.i)) p.item = bare(it);
+      if (pour(S, t.i, it.type, p.i, it)) p.item = bare(it);
       return;
     case 'crown':
       crown(S, p, guestById(S, t.i));
@@ -581,7 +599,7 @@ export function doA(S, p, t) {
       startWork(p, { kind: 'towel', g: t.i, x: t.x, z: t.z, main: !!it }, S.tick);
       return;
     case 'pool':
-      usePool(S, p, t.i);
+      usePool(S, p, t.i, !!t.forced);
       return;
     case 'mat': {
       let any = 0;
@@ -633,19 +651,21 @@ export function doA(S, p, t) {
       S.photo.t = RULES.photo;
       S.photo.by = p.i;
       p.stats.photos++;
-      ev(S, 'shutter', t, { p: p.i });
+      ev(S, 'shutter', t, { p: p.i, forced: !!t.forced });
       return;
     default:
+      if (planHere().act?.(S, p, t)) return;
       ok = false;
   }
   if (ok) ev(S, p.item ? 'pickup' : 'put', p, { p: p.i, item: p.item || it });
 }
 function crown(S, p, g) {
-  g.crown = p.item.type;
+  const item = p.item;
+  g.crown = item.type;
   p.item = null;
   g.log.crown = S.time;
   g.happy = 1;
-  ev(S, 'crown', g, { p: p.i, g: g.id, flower: g.crown });
+  ev(S, 'crown', g, { p: p.i, g: g.id, flower: g.crown, item });
   if (p.trait !== 'patches') return;
   const up = g.hearts < 3;
   g.hearts = Math.min(3, g.hearts + 1);
@@ -783,7 +803,7 @@ export function land(S, t) {
     e = (type, x) => ev(S, type, t, x);
   if (it.kind === 'fizz')
     for (let i = 0; i < L.pools.length; i++)
-      if (!S.pools[i].scent && inPool(L.pools[i], t.x, t.z, 0.1) && pour(S, i, it.type, t.by)) {
+      if (!S.pools[i].scent && inPool(L.pools[i], t.x, t.z, 0.1) && pour(S, i, it.type, t.by, it)) {
         // the kettle bobs over to the edge
         if (it.pot != null)
           S.floor.push({ id: t.id, item: bare(it), x: L.pools[i].door.x + 0.7, z: L.pools[i].door.z });
@@ -821,7 +841,7 @@ export function land(S, t) {
       t.x < Math.max(b.x0, b.x1) + 0.1 &&
       !S.belts[i].some(q => Math.abs(q.x - t.x) < 0.45)
     ) {
-      S.belts[i].push({ id: ++S.ids, item: it, x: t.x });
+      S.belts[i].push({ id: ++S.ids, item: it, x: t.x, by: t.by });
       return e('put', { item: it });
     }
   }

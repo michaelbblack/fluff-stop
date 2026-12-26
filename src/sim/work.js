@@ -1,7 +1,8 @@
 // Jobs that take time: grinding, weaving, drying, brushing, petting.
-import { asleepIn, doA } from './actions.js';
+import { asleepIn, doA, resolveA, resolveX } from './actions.js';
 import { ev, gave, guestById } from './events.js';
-import { REST, follow } from './guests.js';
+import { REST, follow, soothe } from './guests.js';
+import { planHere } from '../plans/index.js';
 import { turn } from './paths.js';
 import { knack, rate, spared } from './gifts.js';
 import { DT, GIFT, RULES, SPECIES } from './rules.js';
@@ -10,6 +11,8 @@ export function doWork(S, p) {
     paws = p.trait === 'bee' ? 2 : 1,
     fluffer = p.role === 'fluffer';
   turn(p, Math.atan2(w.x - p.x, w.z - p.z), 14);
+  if (w.kind === 'ask') return askWork(S, p, w);
+  if (planHere().work?.(S, p, w)) return;
   if (w.kind === 'mop') {
     const m = S.mortars[w.i];
     m.foam = Math.max(0, m.foam - (DT * rate(p, 'mop')) / RULES.mop);
@@ -98,7 +101,7 @@ export function doWork(S, p) {
         p.work = null;
         return;
       }
-      g.dryP += (DT * rate(p, 'towel', fluffer)) / SPECIES[g.species].dry;
+      g.dryP += (DT * rate(p, 'towel', fluffer) * soothe(S, g)) / SPECIES[g.species].dry;
       g.dryBy = 2;
       p.workP = g.dryP;
       g.log.dry0 ??= S.time;
@@ -157,6 +160,19 @@ export function doWork(S, p) {
     }
   }
   if (!p.work || p.work.kind !== 'pet') p.pet = 0;
+}
+// An early press: a second to think about it, the same for everybody. Then it does what the press asked for.
+function askWork(S, p, w) {
+  const q = w.t,
+    t = w.btn === 'a' ? resolveA(S, p) : resolveX(S, p);
+  if (t?.act !== q.act || t.kind !== q.kind || t.i !== q.i) {
+    p.work = null; // somebody else saw to it, or it has gone
+    return;
+  }
+  p.workP += DT / RULES.ask;
+  if (p.workP < 1) return;
+  p.work = null;
+  doA(S, p, { ...t, forced: true });
 }
 export const dampen = p => {
   if (p.item?.kind === 'towel') p.item = { kind: 'towel', type: 'damp' };

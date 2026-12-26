@@ -16,6 +16,7 @@ import t8 from './thumbs/snowday.jpg';
 import t9 from './thumbs/nap.jpg';
 import t10 from './thumbs/ribbon.jpg';
 import { GAMES } from './games/index.js';
+import { partLabels, planHere, planOf } from './plans/index.js';
 import { TRICKS } from './tricks.js';
 import { reviewDay } from './review.js';
 import { shyAt, SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
@@ -106,6 +107,8 @@ const BUSY = {
   cuddle: 'Cuddling',
   tie: 'Tying',
 };
+// the picture in the ring while an early press is being thought over
+const ASKED = { shutter: 'camera', pool: 'water', invite: 'two', pour: 'fizz' };
 // jobs you hold the button for
 const HELD = new Set(['putMortar', 'putBench', 'work', 'towel', 'brush', 'mop', 'wake', 'pet']);
 // the end of the day: what each gift came to
@@ -117,8 +120,8 @@ const GAVE = {
   pj: ['cuddles', G => [pts(G), many(G.hearts, 'extra heart')]],
   kiko: ['zoomies', G => many(G.n, 'time')],
   marmalade: ['sunshine', G => secs(G, 'of drying saved')],
-  patches: ['crowns', G => [pts(G), many(G.hearts, 'heart')]],
-  juniper: ['calm', G => secs(G, 'of waiting soothed')],
+  patches: ['deft paws', G => [pts(G), many(G.hearts, 'heart'), secs(G, 'saved')]],
+  juniper: ['calm', G => secs(G, 'of waiting saved')],
   sunny: ['fetch', G => many(G.n, 'good catch', 'good catches')],
   crumpet: ['parade', G => many(G.n, 'guest') + ' led'],
   ranger: ['photos', G => pts(G)],
@@ -214,13 +217,21 @@ export function createUI() {
   const keyed = (s, dev, inp) => s.replace(/\{(\w)\}/g, (_, b) => key(dev, b, inp));
   // the page for a day off: three pictures that say how it goes, a few tips, and the stars
   const dayOffPlan = (d, inp) => {
-    const P = LV.plan;
+    const P = LV.page;
     return `<div class="scrim"></div><div class="book off paper rise"><h2>${LV.name}${d.mode === 'dropins' ? ': a new one' : ''}</h2><p class="sub">${P[d.mode]}</p>
       <div class="how">${P.steps.map(([i, t, p], k) => `<div><em>${k + 1}</em>${ic(i)}<b>${t}</b><p>${keyed(p, d.dev, inp)}</p></div>`).join('')}</div>
       <ul>${P.tips.map(t => `<li>${keyed(t, d.dev, inp)}</li>`).join('')}</ul>
       <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.best >= LV.lantern ? '' : 'off')} ${fmt(LV.lantern)}</span></div>
       <div class="foot">${d.view ? `<span>${key(d.dev, 'b', inp)} Back</span>` : `<span>${key(d.dev, 'x', inp)} ${d.mode === 'regulars' ? 'Try a new one' : 'Back to the regular one'}</span><span>${key(d.dev, 'y', inp)} How to play</span><span>${key(d.dev, 'b', inp)} Back</span><span class="go">${key(d.dev, 'a', inp)} Let’s go!</span>`}</div></div>`;
   };
+  // how a visit goes, step by step: a plan can have its own
+  const VISIT = () => [
+    ['two', 'Invite a guest'],
+    ['yuzu', `${LV.tricks.includes('kettle') ? 'Brew' : 'Grind'} a herb, scent the pool`],
+    LV.tricks.includes('dryer') ? ['dryer', 'Dry on a warm-air mat'] : ['towel', 'Towel dry on a mat'],
+    ['peony', 'Weave a crown'],
+    ['camera', 'Group photo!'],
+  ];
   const opened = (d, inp) =>
     d.opened?.length
       ? `<div class="opened paper pop" style="animation-delay:${d.seen ? 0 : 2.2}s"><i style="background-image:url(${THUMB[d.opened[0]]})"></i><div><b>${LEVELS[d.opened[0]].name} is open!</b><span>${key(d.dev, 'y', inp)} Go and see</span></div></div>`
@@ -281,7 +292,7 @@ export function createUI() {
         `<div class="scrim"></div><div class="toptitle disp">Which garden today?</div><div class="gardens">${d.list
           .map((g, i) => {
             const v = LEVELS[g.id];
-            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') + (v.game ? '<em class="off">Day off</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.card || v.name}</h2><p>${v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? 'Not played yet' : ''}</span></div></div>`;
+            return `<div class="gcard paper rise ${i === d.sel ? 'sel' : ''} ${g.open ? '' : 'shut'}" data-g="${i}" style="animation-delay:${i * 0.07}s"><div class="gpic" style="background-image:url(${THUMB[g.id]})">${g.open ? (d.fresh?.includes(g.id) ? '<em>New!</em>' : '') + (v.game ? '<em class="off">Day off</em>' : '') : `<div class="lock"><b>${ic('star')} ${v.need}</b><span>${v.need - d.total} more star${v.need - d.total > 1 ? 's' : ''} to open</span></div>`}</div><h2>${v.card || v.name}</h2><p>${planOf(g.id).hook || v.line}</p><div class="gst">${v.stars.map((_, k) => ic('star', k < g.stars ? '' : 'off')).join('')}${g.best >= v.lantern ? ic('lantern') : ''}<span>${g.best ? fmt(g.best) : g.open ? 'Not played yet' : ''}</span></div></div>`;
           })
           .join('')}</div>
       <div class="gfoot paper"><p class="gt">${q.open ? LEVELS[q.id].tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}${d.learnt.includes(k) ? '' : ' <em>new</em>'}</b> ${TRICKS[k].text}</span></span>`).join('') : 'Win stars in the gardens you have. Your best day in each one counts.'}</p><div class="dnav"><span>${key(d.dev, 'b', inp)} Back</span><span>${ic('star')} ${d.total} star${d.total === 1 ? '' : 's'} so far</span>${d.earned ? '' : `<span>${key(d.dev, 'x', inp)} ${d.all ? 'Lock gardens again' : 'Open all gardens'}</span>`}<span class="${q.open ? '' : 'dim'}">${key(d.dev, 'a', inp)} ${q.open ? 'Go here' : 'Still closed'}</span></div></div>`,
@@ -293,12 +304,13 @@ export function createUI() {
       cur.classList.toggle('on', !!name);
     },
     plan(d, inp) {
-      if (LV.plan) return set(dayOffPlan(d, inp), 'plan');
-      const g = d.book.slice(0, 12);
+      if (LV.page) return set(dayOffPlan(d, inp), 'plan');
+      const g = d.book.slice(0, 12),
+        P = planHere();
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
       <div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div></div>
-      <div><h2>How a visit goes</h2><div class="steps" style="margin-top:.8em"><div>${ic('two')}Invite a guest</div><em>›</em><div>${ic('yuzu')}${LV.tricks.includes('kettle') ? 'Brew' : 'Grind'} a herb, scent the pool</div><em>›</em><div>${LV.tricks.includes('dryer') ? ic('dryer') + 'Dry on a warm-air mat' : ic('towel') + 'Towel dry on a mat'}</div><em>›</em><div>${ic('peony')}Weave a crown</div><em>›</em><div>${ic('camera')}Group photo!</div></div>
+      <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
       ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${Object.entries(
         SPECIES,
       )
@@ -334,7 +346,7 @@ export function createUI() {
     },
     learnt(d, inp) {
       set(
-        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}<p>${d.lesson ? '' : 'In a real day the lanterns light after four minutes. Guests come at your pace, and photos of two or three together score the most.'}</p><p>Aim for ${fmt(LV.stars[0])} points and your first star.</p><div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
+        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}<p>${d.lesson ? '' : 'In a real day the lanterns light after four minutes. Guests come at your pace.'} ${planHere().hook || 'Photos of two or three together score the most.'}</p><p>Aim for ${fmt(LV.stars[0])} points and your first star.</p><div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
         'learnt',
       );
     },
@@ -368,14 +380,16 @@ export function createUI() {
       if (d.S.kind) return set(dayOffResults(d, inp), 'results');
       const S = d.S,
         n = S.served.length,
-        sum = k => S.served.reduce((a, g) => a + (g.parts[k] || 0), 0),
+        sum = k =>
+          S.served.reduce((a, g) => a + (g.parts[k] || 0), 0) + S.photos.reduce((a, p) => a + (p.more?.[k] || 0), 0),
         stf = S.photos.reduce((a, p) => a + p.bonus, 0);
       const V = reviewDay(S, LV);
       const L = (a, b, c = '') => `<div class="l ${c}"><span>${a}</span><span>${b}</span></div>`;
+      const prize = p => planHere().album?.(p);
       const w = S.photos.length > 12 ? 9.2 : S.photos.length > 8 ? 11 : S.photos.length > 6 ? 12.5 : 16;
       const main =
         d.tab === 0
-          ? `<div class="lcol"><div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span></div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>${
+          ? `<div class="lcol"><div class="wall" style="--w:${w}em">${S.photos.map((p, i) => `<div class="pola pop${prize(p) ? ' prize' : ''}" style="transform:rotate(${((i * 37) % 9) - 4}deg);animation-delay:${0.15 + i * 0.09}s"><img src="${d.pics[i] || ''}"><span>${p.guests.map(g => g.name).join(', ')}</span>${prize(p) ? ic(prize(p), 'badge') : ''}</div>`).join('') || '<h2 class="pola" style="padding:1.5em">No photos today. Tomorrow!</h2>'}</div>${
               S.leftovers.length
                 ? `<div class="rain paper rise"><h3>${S.leftovers.length === 1 ? 'One rain check' : `${S.leftovers.length} rain checks`} for tomorrow</h3>${S.leftovers
                     .slice(0, 3)
@@ -395,7 +409,12 @@ export function createUI() {
                 : ''
             }</div>
         <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best day yet!' : `Best day: ${fmt(d.best)}`}</div>
-        ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${L('Hearts kept', '+' + fmt(sum('hearts')))}${L('Left the pool glowing', '+' + fmt(sum('perfect')))}${L('Flower crowns', '+' + fmt(sum('crown')))}${L('Group photos', '+' + fmt(sum('group')))}${stf ? L('Staff in the picture', '+' + fmt(stf)) : ''}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
+        ${L(`${n} happy guest${n === 1 ? '' : 's'}`, fmt(sum('base')))}${Object.entries(partLabels())
+          .filter(([k]) => sum(k))
+          .map(([k, t]) => L(t, '+' + fmt(sum(k))))
+          .join(
+            '',
+          )}${stf ? L('Both of you in a picture', '+' + fmt(stf)) : ''}${(planHere().results?.(S) || []).map(q => L(...q)).join('')}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
         ${V.next ? `<div class="nx"><b>${V.next}</b>${V.slow ? `<p>${V.slow}</p>` : ''}</div>` : ''}${V.missed ? `<p class="ex">${V.missed}</p>` : ''}</div></div>`
           : `<div class="tl paper fade"><h2>The day, guest by guest</h2><div class="lg"><span><i style="background:#dcc7a4"></i>Waiting</span><span><i style="background:#4fc9c4"></i>Soaking (scent colour)</span><span><i style="background:repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)"></i>Ready, still in the pool</span><span><i style="background:#8fb8e8"></i>Wet, until dry</span><span><i style="background:#ff9fc0"></i>Dry, until photo</span></div>
         ${S.served
@@ -493,31 +512,46 @@ export function createUI() {
       if (w) {
         const kind = w.kind,
           m = kind === 'press' ? S.mortars[w.i] : kind === 'weave' ? S.benches[w.i] : null,
-          icon = w.icon || m?.item || { towel: 'towel', brush: 'brush', mop: 'foam', wake: 'zzz', pet: 'heart' }[kind];
+          icon =
+            w.icon ||
+            m?.item ||
+            (kind === 'ask' && (w.t.icon || ASKED[w.t.act] || 'paw')) ||
+            { towel: 'towel', brush: 'brush', mop: 'foam', wake: 'zzz', pet: 'heart' }[kind];
         d.over = kind === 'press' || kind === 'mop' ? 'm' + w.i : kind === 'weave' ? 'b' + w.i : w.g;
         taken.add(d.over);
         if (kind === 'wake') S.pools[w.i].seats.forEach(id => taken.add(id));
         if (!d.on) {
           d.on = true;
           d.halt = false;
-          d.el.className = 'dial on' + (devs[i] === 'helper' ? ' mate' : '');
+          d.asked = kind === 'ask';
+          d.cls = (devs[i] === 'helper' ? ' mate' : '') + (d.asked ? ' asks' : '');
+          d.el.className = 'dial on' + d.cls;
         }
         if (d.icon !== icon) {
           d.icon = icon;
           d.inn.innerHTML = ICON[icon] || '';
           d.inn.style.background = TINT[icon] || '#ffd3dc';
         }
-        if (d.word !== BUSY[kind]) d.b.textContent = d.word = BUSY[kind];
+        const word = BUSY[kind] || planHere().busy?.[kind] || '';
+        if (d.word !== word) d.b.textContent = d.word = word;
         d.at = [
           w.x,
-          w.y ? w.y : kind === 'press' || kind === 'weave' || kind === 'mop' ? 2.55 : kind === 'wake' ? 2 : 2.6,
+          w.y
+            ? w.y
+            : d.asked
+              ? 1.95
+              : kind === 'press' || kind === 'weave' || kind === 'mop'
+                ? 2.55
+                : kind === 'wake'
+                  ? 2
+                  : 2.6,
           w.z,
         ];
         d.off = 0.6;
       } else if (d.on) {
         d.on = false;
-        d.el.className = d.halt ? 'dial halt' : 'dial done';
-        d.b.textContent = d.word = d.halt ? 'Paused' : 'Done!';
+        d.el.className = (d.halt ? 'dial halt' : 'dial done') + (d.asked ? ' asks' : '');
+        d.b.textContent = d.word = d.asked ? (d.halt ? 'Not yet' : '') : d.halt ? 'Paused' : 'Done!';
       } else if (d.off > 0) d.off -= dt;
       const q = Math.round(Math.min(1, w || d.halt ? p.workP : 1) * 200) / 2;
       if (d.p !== q && d.off > 0) {
@@ -952,6 +986,8 @@ export function createUI() {
         b.h.innerHTML = hearts ? [1, 2, 3].map(i => ic('heart', i <= hearts ? '' : 'no')).join('') : '';
       }
     };
+    const plan = planHere();
+    let own; // a plan can say something else over a guest's head
     for (const g of crew) {
       if (['wave', 'leave', 'gone', 'in', 'out'].includes(g.state)) continue;
       const y = heights.get(g.id) ?? 1.2,
@@ -965,6 +1001,8 @@ export function createUI() {
       if (g.shy && g.state === 'idle') put(g.id, g.x, y, g.z, 'shy', 0, '', h3, '', WORD.shy, l);
       else if (g.state === 'soak') put(g.id, g.x, y, g.z, icon, g.soakP, 'small', 0, '#2fb3ae');
       else if (g.asleep) put(g.id, g.x, y, g.z, 'zzz', S.pools[g.pool].wakeP, '', 0, '#7f8cf0', WORD.zzz);
+      else if ((own = plan.bubble?.(S, g)))
+        put(g.id, g.x, own.y ?? y, g.z, own.icon, own.p || 0, own.cls || '', h3, own.color || '', own.text || '', l);
       else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
         put(
           g.id,
@@ -978,7 +1016,7 @@ export function createUI() {
           '#ff7a4d',
           g.late > RULES.doze * 0.5 ? 'Nodding off' : WORD.sparkle,
         );
-      else if (g.state === 'mat' && g.wet === 0 && !g.poof && !g.poofed && LV.tricks.includes('dryer') && g.late > 0.8)
+      else if (g.state === 'mat' && g.wet === 0 && !g.poof && !g.poofed && LV.tricks.includes('poof') && g.late > 0.8)
         put(
           g.id,
           g.x,
@@ -994,14 +1032,14 @@ export function createUI() {
         );
       else if (g.poof) put(g.id, g.x, y, g.z, 'brush', 1 - g.poof, 'mid' + calm, 0, '#ff8ac0', '', l);
       else if (g.state === 'ready') {
-        const glow = g.zen || g.glow > 0;
+        const glow = plan.glow && (g.zen || g.glow > 0);
         put(
           g.id,
           g.x,
           y,
           g.z,
           icon,
-          g.zen ? 1 : g.glow / (RULES.glow * (g.glowK || 1)),
+          !glow ? 0 : g.zen ? 1 : g.glow / RULES.glow,
           glow ? 'glow' : '',
           0,
           '#ffb01f',
@@ -1107,14 +1145,16 @@ export function createUI() {
       let t = '';
       const o2 = S.players[1 - i];
       if (d !== 'helper' && p.work) {
-        const k = key(d, p.work.btn || (p.work.kind === 'pet' ? 'x' : 'a'), inp);
+        const k = key(d, p.work.btn || (p.work.kind === 'pet' ? 'x' : 'a'), inp),
+          asked = p.work.kind === 'ask';
         if (q.was !== p.work) {
           q.was = p.work;
           q.jobs = (q.jobs || 0) + 1;
         }
         // the ring already shows the work: the words are for the first few jobs, or when they try to walk off
-        t =
-          S.tapWork || (!marks && q.jobs > 3 && p.strain <= 0.25)
+        t = asked
+          ? `<div class="busy">${k} Keep holding, or let go to wait</div>`
+          : S.tapWork || (!marks && q.jobs > 3 && p.strain <= 0.25)
             ? ''
             : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
       } else if (d !== 'helper' && S.kind) {
@@ -1132,11 +1172,11 @@ export function createUI() {
         if (p.raise > 0) t = `<div class="busy">${ic('paw')} Paw up!</div>`;
       } else if (d !== 'helper' && !p.work) {
         // A does the job in front of you. X is only ever petting and tossing.
-        const held = r => !S.tapWork && HELD.has(r.act) && r.label !== 'Brew';
+        const held = r => r.ask || r.hold || (!S.tapWork && HELD.has(r.act) && r.label !== 'Brew');
         const line = (b, r, c = '') => {
           if (!r) return '';
-          const lab = marks || r.label.startsWith('Pick') || api.hints;
-          return `<div class="${lab ? '' : 'g'} ${c}">${held(r) ? '<i>Hold</i>' : ''}${key(d, b, inp)}${lab ? r.label : ''}</div>`;
+          const lab = r.ask || marks || r.label.startsWith('Pick') || api.hints;
+          return `${r.ask ? `<div class="q">${r.ask}</div>` : ''}<div class="${lab ? '' : 'g'} ${c}">${held(r) ? '<i>Hold</i>' : ''}${key(d, b, inp)}${lab ? r.label : ''}</div>`;
         };
         const dx = o2.x - p.x,
           dz = o2.z - p.z,

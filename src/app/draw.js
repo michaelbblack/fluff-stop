@@ -1,5 +1,6 @@
 // Hands each screen what it needs to draw itself.
 import { LEVEL as L, LEVELS, ORDER } from '../level.js';
+import { guestBook } from '../plans/index.js';
 import { load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
 import { LOOKS, game, inp, quality, settings, ui } from './context.js';
@@ -45,7 +46,7 @@ export const drawChoose = () =>
 export const drawPlan = () =>
   ui.plan(
     {
-      book: L.game ? [] : game.dayMode === 'regulars' ? regulars() : dropIns(game.seedN),
+      book: L.game ? [] : guestBook(game.dayMode === 'regulars' ? regulars() : dropIns(game.seedN)),
       mode: game.dayMode,
       seed: game.seedN,
       best: load(bestKey(), null)?.score || 0,

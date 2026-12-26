@@ -1,9 +1,11 @@
 // Every test that needs no browser, a few at a time. node tools/test.mjs [word] runs only those whose command contains the word.
 import { spawn } from 'child_process';
+import { readdirSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ORDER, SPAS } from '../src/level.js';
+import { planOf } from '../src/plans/index.js';
 const root = fileURLToPath(new URL('..', import.meta.url)),
   only = process.argv[2] || '';
 const jobs = [
@@ -15,6 +17,11 @@ const jobs = [
   'demo-check',
   'practice 20 7',
   'practice 20 40',
+  // one for each plan, found by itself: tools/plans/<name>.mjs
+  ...readdirSync(path.join(root, 'tools/plans'))
+    .filter(f => f.endsWith('.mjs'))
+    .map(f => `plans/${f.replace('.mjs', '')}`),
+  ...SPAS.filter(g => !planOf(g).old).map(g => `plans ${g} quick`),
   ...ORDER.filter(g => !SPAS.includes(g)).map(g => `games/${g}`),
   ...SPAS.flatMap(g => [`gardens ${g}`, `fuzz 5 0 ${g}`, `bumps ${g}`, `tryouts ${g} 20`, `helper ${g} 3`]),
 ].filter(j => j.includes(only));

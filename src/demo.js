@@ -1,7 +1,7 @@
 // "How to play": a scripted visit performed by the real game rules, then a real day at high speed.
 // Everything is driven by step(), so what the demo shows is exactly what the buttons do.
 import { LEVEL as L } from './level.js';
-import { createSim, step, findPath, clearLine, DT } from './sim.js';
+import { createSim, pose, step, findPath, clearLine, DT } from './sim.js';
 import { createBot } from './bot.js';
 import DAY from './demo-day.json' with { type: 'json' };
 
@@ -30,7 +30,7 @@ export const BEATS = [
   },
   {
     t: 'Sparkle means ready',
-    p: 'Press {a} at the pool to bring them out. Do it while the bubble glows for +40.',
+    p: 'Press {a} at the pool to bring them out. They are happy to wait if you are busy.',
     hud: 'cards',
   },
   {
@@ -41,15 +41,20 @@ export const BEATS = [
   { t: 'Crown on', p: 'Bring the crown over and press {a}. Now they are ready for their photo.', hud: 'cards' },
   {
     t: 'Photo time!',
-    p: 'Lead them under the arch {a}, then press {a} at the camera. This is the only way to score.',
+    p: 'Lead them under the arch {a}. All four places are full now, so press {a} at the camera. This is how you score.',
     hud: 'cards score',
   },
   {
     t: 'Now keep it going',
-    p: 'One day is 4 minutes. Split the jobs, and save up guests: photos of three score extra.',
+    p: 'One day is 4 minutes. Split the jobs, and save the camera for four: a full picture pays far more.',
     hud: 'cards score clock',
   },
   { t: 'Four stars is a win', p: '', hud: 'end', end: true },
+];
+const FRIENDS = [
+  ['duck', 0, 'Waffles', null, null],
+  ['sheep', 0, 'Nimbus', null, null],
+  ['panda', 0, 'Maple', null, null],
 ];
 const SPEED = 20,
   FROM = 52; // the fast day: how fast, and where in the day it starts
@@ -85,7 +90,7 @@ export function createDemo() {
         d = Math.hypot(x - p.x, z - p.z);
       if (d < r) return;
       if (!paths[i] || (re -= DT) < 0) {
-        paths[i] = findPath(p.x, p.z, x, z);
+        paths[i] = findPath(p.x, p.z, x, z, true, 9);
         re = 0.5;
       }
       const w = paths[i];
@@ -228,6 +233,8 @@ export function createDemo() {
       })(),
     );
     see(-2.6, -2.2, 9);
+    // three friends are finished already, and pose out of sight until the camera gets there
+    FRIENDS.forEach((q, i) => pose(S, i, q));
     yield* beat(
       5,
       6.2,
@@ -280,7 +287,7 @@ export function createDemo() {
       8,
       8,
       (function* () {
-        const sp = L.photo.spots[1],
+        const sp = L.photo.spots.at(-1),
           c = L.photo.camera;
         yield* wait(0.2);
         yield* press(0, 'a', 'invite', 0.5);

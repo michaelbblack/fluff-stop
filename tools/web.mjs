@@ -56,28 +56,28 @@ const paste = async text => {
 };
 await page.evaluate(() => {
   localStorage.setItem(
-    'fluff.best3.regulars',
+    'fluff.best4.regulars',
     JSON.stringify({ score: 5000, splits: [[10, 100]], roles: ['host', 'florist'] }),
   );
-  localStorage.setItem('fluff.best3.neon.regulars', JSON.stringify({ score: 900, splits: [], roles: [] }));
+  localStorage.setItem('fluff.best4.neon.regulars', JSON.stringify({ score: 900, splits: [], roles: [] }));
 });
 await page.click('[data-saves]');
 await page.waitForTimeout(1500);
 await page.screenshot({ path: process.argv[2] || 'dist/web-saves.png' });
 const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-do=file]')]);
 const saved = fs.readFileSync(await download.path(), 'utf8');
-ok('saves a file', JSON.parse(saved).best['best3.regulars'].score === 5000);
+ok('saves a file', JSON.parse(saved).best['best4.regulars'].score === 5000);
 await page.click('[data-do=copy]');
 ok('copies the same text', (await page.inputValue('.saves textarea')) === saved);
 await page.evaluate(() => {
-  localStorage.setItem('fluff.best3.regulars', JSON.stringify({ score: 6000 }));
-  localStorage.removeItem('fluff.best3.neon.regulars');
+  localStorage.setItem('fluff.best4.regulars', JSON.stringify({ score: 6000 }));
+  localStorage.removeItem('fluff.best4.neon.regulars');
 });
 await page.setInputFiles('.saves input', { name: 's.json', mimeType: 'application/json', buffer: Buffer.from(saved) });
 await page.waitForFunction(() => /added/.test(document.querySelector('.say').textContent));
 ok(
   'opening a file adds the missing score and keeps the better one',
-  (await best('best3.neon.regulars')) === 900 && (await best('best3.regulars')) === 6000,
+  (await best('best4.neon.regulars')) === 900 && (await best('best4.regulars')) === 6000,
   await said(),
 );
 ok('half a save is refused kindly', /complete/.test(await paste(saved.slice(0, 40))));
@@ -87,8 +87,8 @@ await paste(
     game: 'fluff-stop',
     version: 1,
     best: {
-      'best3.regulars': { score: '<img src=x>' },
-      'best3.maple.regulars': { score: 1e9 },
+      'best4.regulars': { score: '<img src=x>' },
+      'best4.maple.regulars': { score: 1e9 },
       __proto__: 1,
       settings: { score: 5 },
     },
@@ -97,8 +97,8 @@ await paste(
 );
 ok(
   'made-up values are ignored',
-  (await best('best3.regulars')) === 6000 &&
-    (await best('best3.maple.regulars')) === null &&
+  (await best('best4.regulars')) === 6000 &&
+    (await best('best4.maple.regulars')) === null &&
     (await page.evaluate(
       () =>
         !(localStorage.getItem('fluff.learnt') || '').includes('b') && localStorage.getItem('fluff.settings') === null,
@@ -113,10 +113,29 @@ await paste(
 );
 ok(
   'an old save keeps its gardens open but not its scores',
-  (await page.evaluate(() => localStorage.getItem('fluff.doors'))) === '["maple","snowday","rooftop","snow"]' &&
-    (await best('best3.maple.regulars')) === null,
+  (await page.evaluate(() => localStorage.getItem('fluff.doors'))) === '["snowday","maple","rooftop","snow"]' &&
+    (await best('best4.maple.regulars')) === null,
   await said(),
 );
+const last = JSON.stringify({
+  game: 'fluff-stop',
+  version: 1,
+  best: {
+    'best3.regulars': { score: 2500 },
+    'best3.maple.dropins': { score: 1600 },
+    'best3.nap.regulars': { score: 10 },
+  },
+});
+await paste(last);
+ok(
+  'a save from before the gardens changed keeps its stars',
+  (await page.evaluate(() => localStorage.getItem('fluff.kept'))) === '{"springs":3,"maple":2}' &&
+    (await best('best4.maple.dropins')) === null &&
+    (await best('best3.nap.regulars')) === 10,
+  await said(),
+);
+await page.click('[data-do=copy]');
+ok('and they travel in the next save', JSON.parse(await page.inputValue('.saves textarea')).kept.springs === 3);
 await page.fill('.saves textarea', '');
 await page.type('.saves textarea', 'fj');
 await page.evaluate(() => __game.adv(0.3));
@@ -141,7 +160,7 @@ await new Promise(r => server.close(r));
 await page.goto(url + play);
 await ready();
 ok('opens with no server at all', true);
-ok('scores are still there', (await best('best3.regulars')) === 6000);
+ok('scores are still there', (await best('best4.regulars')) === 6000);
 ok('no page errors', !errors.length, errors.join());
 await browser.close();
 process.exit(failed ? 1 : 0);

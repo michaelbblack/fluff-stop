@@ -136,7 +136,7 @@ export function openLearn(back, dev) {
         startPractice();
       },
     ],
-    W = ['Watch the demo', '80 seconds', () => openDemo(game.learnBack === 'title' ? 'title' : 'plan', game.menu.dev)],
+    W = ['Watch the demo', '90 seconds', () => openDemo(game.learnBack === 'title' ? 'title' : 'plan', game.menu.dev)],
     B = [
       back === 'first' ? 'Skip, we know how to play' : back === 'new' ? 'Skip, just play' : 'Back',
       '',

@@ -3,6 +3,7 @@ import { LEVEL as L, has } from '../level.js';
 import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
 import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
+import { planHere } from '../plans/index.js';
 import { DT, GIFT, RULES, SPECIES, shyAt } from './rules.js';
 import { finishDry } from './work.js';
 export const parade = (S, i) => {
@@ -18,7 +19,7 @@ export const needOf = g =>
   !g.soaked ? 'soak' : g.wet > 0 ? 'dry' : g.poof ? 'brush' : g.wantCrown && !g.crown ? 'crown' : 'photo';
 export const REST = { wait: 1, idle: 1, mat: 1, spot: 1 }; // resting on land; can be petted
 export const inviteable = g =>
-  !g.shy && (g.state === 'wait' || g.state === 'idle' || (g.state === 'mat' && g.wet === 0 && !g.poof));
+  !g.shy && !g.aboard && (g.state === 'wait' || g.state === 'idle' || (g.state === 'mat' && g.wet === 0 && !g.poof));
 
 function guestOf(S, [species, variant, name, scent, crown], slot) {
   return {
@@ -63,6 +64,13 @@ export function admit(S, who, patch) {
   S.guests.push(g);
   return g;
 }
+/** Puts a guest who is all done under the arch, posing in place i. For lessons, practice and tests. who as in a guest list. */
+export function pose(S, i, who) {
+  const { x, z } = L.photo.spots[i],
+    g = admit(S, who, { x, z, state: 'spot', spot: i, soaked: true, fluff: 1, dryP: 1 });
+  S.photo.spots[i] = g.id;
+  return g;
+}
 export function spawn(S) {
   const slot = L.cushions.findIndex((_, i) => !S.guests.some(g => g.cushion === i));
   if (slot < 0) return false;
@@ -96,6 +104,15 @@ export function follow(S, p, g) {
 }
 const soother = (S, g) =>
   S.players.find(p => p.trait === 'juniper' && Math.hypot(p.x - g.x, p.z - g.z) < GIFT.calmReach);
+/** How much faster a bath or a towel goes with Juniper close by. Call it only while something is getting done. */
+export function soothe(S, g) {
+  const j = soother(S, g);
+  if (!j) return 1;
+  if (!g.calm || !j.gift) gave(S, j, g);
+  g.calm = 1.5;
+  j.gift.sec += DT * (GIFT.soothe - 1);
+  return GIFT.soothe;
+}
 export const say = (g, e) => {
   g.emote = e;
   g.emoteT = 1.6;
@@ -108,21 +125,18 @@ export function stepGuest(S, g) {
   if (g.emoteT > 0 && (g.emoteT -= DT) <= 0) g.emote = null;
   if (g.petT > 0) g.petT -= DT;
   if (g.dryBy > 0) g.dryBy--;
+  if (g.calm > 0) g.calm = Math.max(0, g.calm - DT);
   if (g.scoot) {
     const q = g.scoot;
     q.t -= DT;
     nudge(g, q.x * DT, q.z * DT);
     if (q.t <= 0) g.scoot = null;
   }
+  // Waiting your turn on a cushion, a mat or under the arch is a rest. Only being left standing about costs a heart:
+  // called over and let go again, in a pool with the wrong scent, or sitting there wet.
   const patient = () => {
     if (g.petT > 0) return;
-    const calm = soother(S, g);
-    g.mood += DT * (calm ? GIFT.calm : 1);
-    if (calm) {
-      if (!g.calm || !calm.gift) gave(S, calm, g);
-      g.calm = 1.5;
-      calm.gift.sec += DT * (1 - GIFT.calm);
-    } else if (g.calm) g.calm = Math.max(0, g.calm - DT);
+    g.mood += DT * (soother(S, g) ? GIFT.calm : 1);
     if (g.mood > RULES.heartEvery) {
       g.mood = 0;
       if (g.hearts > 1) {
@@ -144,7 +158,7 @@ export function stepGuest(S, g) {
     case 'wait':
     case 'idle':
       g.speed = 0;
-      patient();
+      if (g.state === 'idle') patient();
       if (g.state === 'idle' && wet(g.x, g.z)) {
         const c = openCell(cell(g.x, g.z)),
           x = GX0 + (c % GW) * CS - g.x,
@@ -154,16 +168,7 @@ export function stepGuest(S, g) {
         g.z += (z / l) * DT * 2.4;
         break;
       }
-      if (sp.wander && !g.wanderTo && g.t > (g.state === 'wait' ? 16 : 5)) {
-        const f = L.flowers[g.id % 3];
-        g.wanderTo = { x: f.x, z: f.z - 0.85 };
-        g.cushion = -1;
-        g.state = 'idle';
-        ev(S, 'wander', g);
-      }
-      if (g.wanderTo && g.state === 'idle') {
-        if (steer(g, g.wanderTo.x, g.wanderTo.z, sp.walk * 0.45)) face(0);
-      } else face(g.state === 'wait' ? 0.5 : 0);
+      face(g.state === 'wait' ? 0.5 : 0);
       break;
     case 'follow': {
       if (wet(g.x, g.z)) {
@@ -196,7 +201,6 @@ export function stepGuest(S, g) {
       }
       const d = Math.hypot(tx - g.x, tz - g.z),
         w = (p.role === 'host' ? 1.25 : 1) * (p.trait === 'crumpet' ? GIFT.herd : 1) * sp.walk;
-      g.wanderTo = null;
       if (Math.hypot(p.x - g.x, p.z - g.z) < want && d < 1.2) {
         g.speed *= 0.7;
         if (g.speed < 0.2) {
@@ -214,7 +218,15 @@ export function stepGuest(S, g) {
       const P = L.pools[g.pool],
         s = P.seats[g.spot];
       if (g.stage !== 1) {
-        if (steer(g, P.door.x + (g.spot - (P.seats.length - 1) / 2) * 0.6, P.door.z, sp.walk * 1.1, 0.15)) {
+        if (
+          steer(
+            g,
+            P.door.x + (g.spot - (P.seats.length - 1) / 2) * 0.6,
+            P.door.z,
+            sp.walk * (g.swift ? 1.5 : 1.1),
+            0.15,
+          )
+        ) {
           g.stage = 1;
           g.t = 0;
           g.fx = g.x;
@@ -223,7 +235,7 @@ export function stepGuest(S, g) {
         }
         break;
       }
-      const u = Math.min(1, g.t / 0.55);
+      const u = Math.min(1, g.t / (0.55 * (g.swift ? GIFT.hop : 1)));
       g.x = g.fx + (s.x - g.fx) * u;
       g.z = g.fz + (s.z - g.fz) * u;
       g.y = Math.sin(u * Math.PI) * 0.75;
@@ -248,12 +260,12 @@ export function stepGuest(S, g) {
       const P = S.pools[g.pool];
       g.wet = Math.min(1, g.wet + DT * 1.5);
       if ((!g.scent || P.scent === g.scent) && !(P.warm === 0)) {
-        g.soakP += DT / g.soakNeed;
+        g.soakP += (DT * soothe(S, g) * (g.swift ? GIFT.water : 1)) / g.soakNeed;
         g.happy = 0.9;
         if (g.soakP >= 1) {
           g.soaked = true;
           g.state = 'ready';
-          g.glow = RULES.glow * (g.glowK || 1);
+          g.glow = planHere().glow ? RULES.glow : 0;
           g.t = 0;
           g.log.ready = S.time;
           ev(S, 'ready', g, { g: g.id });
@@ -286,7 +298,7 @@ export function stepGuest(S, g) {
       break;
     }
     case 'out': {
-      const u = Math.min(1, g.t / 0.5);
+      const u = Math.min(1, g.t / (0.5 * (g.swift ? GIFT.hop : 1)));
       g.x = g.fx + (g.tx - g.fx) * u;
       g.z = g.fz + (g.tz - g.fz) * u;
       g.y = Math.sin(u * Math.PI) * 0.8;
@@ -313,7 +325,7 @@ export function stepGuest(S, g) {
       g.speed = 0;
       S.use.mat += DT;
       if (g.wet > 0 && has('dryer')) {
-        g.dryP += (DT * (g.dryK || 1)) / (sp.dry * RULES.dryer);
+        g.dryP += (DT * (g.dryK || 1) * soothe(S, g)) / (sp.dry * RULES.dryer);
         g.log.dry0 ??= S.time;
         if (g.dryP >= 1) {
           g.late = 0;
@@ -321,13 +333,13 @@ export function stepGuest(S, g) {
         }
       } else if (g.wet > 0) {
         if (sp.selfDry) {
-          g.dryP += DT / sp.dry;
+          g.dryP += (DT * soothe(S, g)) / sp.dry;
           g.log.dry0 ??= S.time;
           if (g.dryP >= 1) finishDry(S, g);
         } else {
           if (g.sunny) {
             // Marmalade's spot in the sun: slower than a towel, but it needs nobody
-            g.dryP += (DT * GIFT.sun) / sp.dry;
+            g.dryP += (DT * GIFT.sun * soothe(S, g)) / sp.dry;
             g.log.dry0 ??= S.time;
             if (g.dryP >= 1) {
               finishDry(S, g);
@@ -337,8 +349,7 @@ export function stepGuest(S, g) {
           if (!g.dryBy) patient();
         }
       } else {
-        patient();
-        if (has('dryer') && !g.poofed && !(g.petT > 0) && (g.late += DT) > RULES.poof) {
+        if (has('poof') && !g.poofed && !(g.petT > 0) && (g.late += DT) > RULES.poof) {
           g.poof = 1;
           g.poofed = true;
           g.happy = 1;
@@ -368,7 +379,6 @@ export function stepGuest(S, g) {
       } // posing guests shuffle up to let somebody through, then settle back
       face(0);
       g.speed = 0;
-      if (S.photo.t === null) patient();
       break;
     case 'wave':
       face(0);

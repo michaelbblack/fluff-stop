@@ -1,5 +1,5 @@
 // Moving best scores between browsers and devices, as a file or as text to paste.
-import { LEVELS, ORDER } from './level.js';
+import { LEVELS, ORDER, SPAS } from './level.js';
 import { ROLES } from './sim.js';
 import { TRICKS } from './tricks.js';
 
@@ -8,8 +8,9 @@ const GAME = 'fluff-stop',
   MODES = ['regulars', 'dropins'],
   TOP_SCORE = 99999;
 
-/** Where the best day in a garden is kept. The 3 marks scores from after jobs began to be held and take longer. */
-export const bestKey = (garden, mode) => `best3.${garden === 'springs' ? '' : garden + '.'}${mode}`;
+const keyIn = (era, garden, mode) => `best${era}.${garden === 'springs' ? '' : garden + '.'}${mode}`;
+/** Where the best day in a garden is kept. 4 marks scores from after each spa garden got a plan and a pay of its own; days off are still at 3. */
+export const bestKey = (garden, mode) => keyIn(SPAS.includes(garden) ? 4 : 3, garden, mode);
 
 export function load(key, fallback) {
   try {
@@ -30,7 +31,21 @@ export function save(key, value) {
 }
 
 const bestKeys = () => ORDER.flatMap(garden => MODES.map(mode => bestKey(garden, mode)));
-// Scores from before that change can't be compared, but whatever they opened stays open.
+// Scores from before a change like that can't be compared, but the stars they earned and the gardens they opened stay.
+// The numbers here are history: what stood in level.js on the last day of the old rules. Never bring them up to date.
+const BEFORE = {
+  springs: { need: 0, stars: [650, 1600, 2400, 4000] },
+  maple: { need: 2, stars: [650, 1500, 2300, 3700] },
+  snowday: { need: 3 },
+  rooftop: { need: 3, stars: [700, 1800, 2800, 4500] },
+  snow: { need: 5, stars: [600, 1450, 2200, 3400] },
+  nap: { need: 6 },
+  square: { need: 7, stars: [600, 1450, 2050, 3400] },
+  lagoon: { need: 8, stars: [650, 1600, 2500, 4000] },
+  ribbon: { need: 9 },
+  neon: { need: 10, stars: [550, 1300, 2000, 3200] },
+};
+// and what stood there before jobs began to be held and take longer (best2)
 const OLD_STARS = {
   springs: [800, 2000, 3600, 5200],
   maple: [800, 1900, 3200, 4600],
@@ -40,17 +55,35 @@ const OLD_STARS = {
   square: [800, 1900, 3200, 4600],
   neon: [700, 1600, 2600, 3800],
 };
-const oldKey = (garden, mode) => bestKey(garden, mode).replace('best3', 'best2');
-/** The gardens a set of old bests had opened. read(key) gives the run saved under that key. */
-function doorsFrom(read) {
-  let stars = 0,
-    any = false;
+/** The stars a set of bests had earned back then, garden by garden. read(key) gives the run saved under that key. */
+function starsFrom(read, era, goalsOf) {
+  const got = {};
   for (const garden of ORDER) {
-    const best = Math.max(0, ...MODES.map(mode => read(oldKey(garden, mode))?.score).filter(isScore));
-    any ||= best > 0;
-    stars += (OLD_STARS[garden] || []).filter(s => best >= s).length;
+    const best = Math.max(0, ...MODES.map(mode => read(keyIn(era, garden, mode))?.score).filter(isScore));
+    got[garden] = (goalsOf(garden) || []).filter(s => best >= s).length;
   }
-  return any ? ORDER.filter(id => LEVELS[id].need > 0 && LEVELS[id].need <= stars) : [];
+  return got;
+}
+const starsIn2 = read => starsFrom(read, 2, id => OLD_STARS[id]),
+  starsIn3 = read => starsFrom(read, 3, id => BEFORE[id].stars || LEVELS[id].stars);
+/** The gardens that many stars had opened. */
+function doorsFrom(got) {
+  const n = Object.values(got).reduce((a, b) => a + b, 0);
+  return ORDER.filter(id => BEFORE[id].need > 0 && BEFORE[id].need <= n);
+}
+/** Stars earned in the spa gardens before they changed: { springs: 3, ... }. */
+export const keptStars = () => load('kept', null) || {};
+function keepStars(got) {
+  const kept = { ...keptStars() };
+  let more = 0;
+  for (const id of SPAS) {
+    const n = Number.isInteger(got?.[id]) ? Math.min(4, Math.max(0, got[id])) : 0;
+    if (n <= (kept[id] || 0)) continue;
+    more += n - (kept[id] || 0);
+    kept[id] = n;
+  }
+  save('kept', kept);
+  return more;
 }
 function openDoors(ids) {
   const was = load('doors', []),
@@ -58,8 +91,16 @@ function openDoors(ids) {
   if (now.length > was.length) save('doors', now);
   return now.length - was.length;
 }
-/** Run once as the game starts. */
-export const carryOver = () => openDoors(doorsFrom(key => load(key, null)));
+/** Run once as the game starts. The stars from before are written down the first time only. */
+export function carryOver() {
+  const read = key => load(key, null);
+  let opened = openDoors(doorsFrom(starsIn2(read)));
+  if (load('kept', null)) return opened;
+  const got = starsIn3(read);
+  opened += openDoors(doorsFrom(got));
+  keepStars(got);
+  return opened;
+}
 const isScore = n => Number.isInteger(n) && n > 0 && n <= TOP_SCORE;
 const isSplit = s => Array.isArray(s) && s.length === 2 && s.every(Number.isFinite);
 
@@ -77,7 +118,14 @@ export function exportSaves() {
     const run = cleanBest(load(key, null));
     if (run) best[key] = run;
   }
-  return JSON.stringify({ game: GAME, version: 1, best, learnt: load('learnt', []), doors: load('doors', []) });
+  return JSON.stringify({
+    game: GAME,
+    version: 1,
+    best,
+    learnt: load('learnt', []),
+    doors: load('doors', []),
+    kept: keptStars(),
+  });
 }
 
 /** Merges saved scores into this browser. A better score already here always stays. Throws an Error the player can read. */
@@ -105,9 +153,12 @@ export function importSaves(text) {
     : [];
   if (learnt.length) save('learnt', [...new Set([...load('learnt', []), ...learnt])]);
   const theirs = Array.isArray(data.doors) ? data.doors.filter(id => ORDER.includes(id)) : [],
-    doors = openDoors([...theirs, ...doorsFrom(key => data.best?.[key])]),
-    old = Object.keys(data.best || {}).some(key => key.startsWith('best2.'));
-  return { found, improved, doors, old };
+    read = key => data.best?.[key],
+    before = starsIn3(read),
+    doors = openDoors([...theirs, ...doorsFrom(starsIn2(read)), ...doorsFrom(before)]),
+    kept = keepStars(before) + keepStars(data.kept),
+    old = Object.keys(data.best || {}).some(key => /^best[23]\./.test(key) && !bestKeys().includes(key));
+  return { found, improved, doors, kept, old };
 }
 
 const HTML = `<div class="scrim"></div><div class="menu paper pop saves"><h2>Move your scores</h2>
@@ -137,15 +188,15 @@ export function openSaves(root, onClose) {
   };
   const bringIn = text => {
     try {
-      const { found, improved, doors, old } = importSaves(text);
+      const { found, improved, doors, kept, old } = importSaves(text);
       say(
-        !found
-          ? old || doors
-            ? 'Those scores are from before jobs took longer, so they don’t count now. The gardens they opened are open here.'
-            : 'There are no scores in that save yet.'
-          : improved
-            ? `Done! ${improved} best ${improved === 1 ? 'score' : 'scores'} added.`
-            : 'Your scores here are already as good or better.',
+        improved
+          ? `Done! ${improved} best ${improved === 1 ? 'score' : 'scores'} added.${kept ? ' The stars from before are kept too.' : ''}`
+          : kept || ((old || doors) && !found)
+            ? 'Those scores are from before the gardens changed. The stars they earned and the gardens they opened are kept.'
+            : found
+              ? 'Your scores here are already as good or better.'
+              : 'There are no scores in that save yet.',
       );
     } catch (e) {
       say(e.message, true);

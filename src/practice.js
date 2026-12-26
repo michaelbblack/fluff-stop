@@ -1,11 +1,17 @@
 // Practice: a real garden with no clock and a coach. The coach never runs a script. Each tick it looks at what is
 // actually there and works out the next useful step, so doing things early, late or wrongly can not break it.
 import { LEVEL as L, LEVELS, SCENT, FLOWER } from './level.js';
-import { createSim, canPour, poolAccepts, needOf, SPECIES, RULES } from './sim.js';
+import { planHere } from './plans/index.js';
+import { createSim, canPour, poolAccepts, pose, needOf, SPECIES } from './sim.js';
 const BOOK = [
   ['bunny', 1, 'Pip', 'yuzu', 'poppy'],
   ['bunny', 0, 'Mochi', null, null],
   ['duck', 0, 'Waffles', 'mint', 'daisy'],
+];
+// already dressed and posing when the last job starts, so that Mochi and Waffles make it a full picture
+const FRIENDS = [
+  ['sheep', 0, 'Nimbus', null, null],
+  ['panda', 0, 'Maple', null, null],
 ];
 export const STAGES = ['walk', 'visit', 'leap', 'toss', 'hipaw', 'pet', 'pair'];
 const RINGS = [
@@ -308,7 +314,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         'a',
         L.pools[g.pool],
         'Sparkle means ready',
-        `Press {a} at the pool to bring ${n} out. Doing it while they glow scores +${RULES.perfect}.`,
+        `Press {a} at the pool to bring ${n} out. They are happy to wait if you are busy.`,
         `Bring ${n} out {a}`,
       );
     if (g.state === 'out' || g.state === 'toMat')
@@ -382,7 +388,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         'a',
         g,
         'Crown on',
-        `Bring the crown to ${n} and press {a}. Crowns score +${RULES.crown}.`,
+        `Bring the crown to ${n} and press {a}. Crowns score +${planHere().pay.crown}.`,
         `Crown ${n} {a}`,
       );
     }
@@ -413,14 +419,16 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
     if (g.state === 'spot') {
       if (S.photo.t !== null)
         return pause('smile', 'Smile!', 'Stand under the arch yourself to be in the picture too.', 'Smile!');
-      if (!alone) return pause('posed', 'Photo time', `${n} is posing.`, 'Posing. Two score more!');
+      if (!alone) return pause('posed', 'Photo time', `${n} is posing.`, 'Posing. All four score more!');
       return st(
         'photo',
         'shutter',
         'a',
         L.photo.camera,
         'Photo time',
-        'Press {a} at the camera. Photos are the only way to score.',
+        S.photo.spots.includes(null)
+          ? 'Hold {a} at the camera. One friend is fine while you learn. On a real day, wait until all four places are full.'
+          : 'All four places are full. Press {a} at the camera, just a tap.',
         'Take the photo {a}',
       );
     }
@@ -451,7 +459,6 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
       const g = guest('Pip');
       if (!g) return pause('arrive', 'Your first guest', 'Here they come.');
       g.mood = 0;
-      if (g.state === 'ready') g.glow = RULES.glow;
       if (g.state === 'soak' && !g.crown && !crownMade(g)) g.soakP = Math.min(g.soakP, 0.85);
       return guide(g, true);
     },
@@ -517,7 +524,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         btn: 'y',
         target: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 },
         title: 'High paw!',
-        text: `Every few happy guests fill the paw beside your score. ${C.duo ? 'Then one of you presses {y}, and the other walks over and presses it too.' : 'Then walk up to your helper and press {y}.'} You both work faster, sleepers wake and every guest wins a heart. If those guests all left with every heart, the paw is golden and lasts longer.`,
+        text: `Every few happy guests fill the paw beside your score. ${C.duo ? 'Then one of you presses {y}, and the other walks over and presses it too.' : 'Then walk up to your helper and press {y}.'} You both work faster and every guest wins a heart. If those guests all left with every heart, the paw is golden and lasts longer.`,
       };
     },
     pet() {
@@ -550,7 +557,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
           'x',
           g,
           'Cheer someone up',
-          'Guests lose hearts while they wait. Stand close and hold {x} to pet them.',
+          'Guests can lose a heart when they are left standing about or dripping. Stand close and hold {x} to pet them.',
         )
       );
     },
@@ -560,6 +567,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
       if (guest('Waffles') || served('Waffles')) bring('Mochi');
       const gs = ['Mochi', 'Waffles'].map(guest).filter(g => g && !['wave', 'leave', 'gone'].includes(g.state));
       if (served('Mochi') && served('Waffles')) return null;
+      if (!S.guests.some(g => g.name === FRIENDS[0][2]) && gs.length) FRIENDS.forEach((q, i) => pose(S, i, q));
       if (!gs.length) return pause('arrive', 'Two at once', 'Here they come.');
       const all = gs.length === 1 || gs.every(g => g.state === 'spot'),
         steps = gs.map(g => ({
@@ -588,8 +596,8 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         key: 'pair' + steps.map(q => q.key).join(),
         title: 'Two at once',
         text: C.duo
-          ? 'Now the real thing. Talk it over and split the jobs.'
-          : 'Now the real thing. Start one job while the other finishes.',
+          ? 'Now the real thing. Two friends are posing, and two places are free. Talk it over and split the jobs.'
+          : 'Now the real thing. Two friends are posing, and two places are free. Start one job while the other finishes.',
         lines: steps.map(q => ({ name: q.name, species: q.species, variant: q.variant, text: q.short })),
         marks,
       };

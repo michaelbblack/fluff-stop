@@ -11,7 +11,6 @@ let n = 0,
   at = 0,
   b = -1,
   evs = {},
-  perfect = null,
   start = [];
 const lost = new Set();
 while (!D.done && n < 60 * 200) {
@@ -26,7 +25,6 @@ while (!D.done && n < 60 * 200) {
   if (D.lost) lost.add(D.lost);
   for (const e of D.S.events) {
     evs[b + e.type] = 1;
-    if (e.type === 'out' && b === 5) perfect = e.perfect;
   }
   if (b === 8 && D.S.photos.length && !D.pip) D.pip = D.S.score;
   D.S.events.length = 0;
@@ -34,8 +32,7 @@ while (!D.done && n < 60 * 200) {
 console.log('length', (n / 60).toFixed(1) + 's', 'one visit', D.pip, 'day', D.dayScore);
 ok('no missed presses ' + [...lost], !lost.size);
 ok('reaches the end', D.done);
-ok('left while glowing', perfect === true);
-ok('one visit scores in full', D.pip >= 240);
+ok('the visit ends in a full picture', D.pip >= 1000);
 ok('fast day earns four stars', D.dayScore >= LEVEL.stars[3]);
 ok('under 100 s', n < 6000);
 for (const e of ['1invite', '2pressDone', '2pour', '3splash', '4weaveDone', '6floof', '7crown', '8photo'])
@@ -48,5 +45,5 @@ ok('jump back', E.beat === 3 && !E.lost);
 E.seek(9);
 ok('jump to fast day', E.beat === 9);
 E.seek(8);
-ok('and back', E.beat === 8 && E.S.guests.length === 1);
+ok('and back', E.beat === 8 && E.S.guests.length === 4);
 process.exit(f ? 1 : 0);

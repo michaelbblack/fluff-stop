@@ -442,6 +442,12 @@ body {
   font-size: 1.5em;
   margin-top: 0.5em;
 }
+.book .words {
+  margin: 0.35em 0 0;
+  font-size: 1.22em;
+  font-weight: 900;
+  line-height: 1.35;
+}
 .quirk {
   display: flex;
   align-items: center;
@@ -1166,9 +1172,39 @@ kbd {
   justify-content: center;
   min-height: 0;
   overflow: hidden;
+  padding: 0.9em 0; /* room for tilted corners */
 }
 .wall .pola {
   width: var(--w, 14em);
+}
+/* a picture the garden is proud of: tape across the top, and a badge */
+.wall .prize {
+  background: #fff3d2;
+}
+.wall .prize::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -0.35em;
+  width: 4.6em;
+  height: 1.15em;
+  margin-left: -2.3em;
+  transform: rotate(-3deg);
+  background: repeating-linear-gradient(120deg, #ff9fb8 0 0.5em, #ffc4d3 0.5em 1em);
+  opacity: 0.92;
+}
+.wall .badge {
+  position: absolute;
+  left: auto;
+  right: 0.75em;
+  bottom: 1.55em;
+  width: 2.3em;
+  height: 2.3em;
+  padding: 0.2em;
+  border-radius: 50%;
+  background: #fffdf7;
+  box-shadow: 0 0.1em 0.3em rgba(60, 20, 40, 0.35);
 }
 .tally {
   padding: 1.5em 1.8em;
@@ -1949,8 +1985,7 @@ kbd {
   transform: rotate(-90deg);
   overflow: visible;
 }
-.dial circle {
-  fill: none;
+.dial .face > svg circle {
   stroke-width: 12;
 }
 .dial .bk {
@@ -1958,6 +1993,7 @@ kbd {
   stroke: rgba(74, 44, 34, 0.28);
 }
 .dial .fg {
+  fill: none;
   stroke: var(--pc);
   stroke-linecap: round;
 }
@@ -1977,6 +2013,13 @@ kbd {
   border-radius: 1em;
   padding: 0.1em 0.75em 0.22em;
   white-space: nowrap;
+}
+.dial b:empty {
+  display: none;
+}
+/* a question: smaller, so you can still see what you are deciding about */
+.dial.asks {
+  font-size: 0.72em;
 }
 .dial.mate {
   font-size: 0.62em;
@@ -2015,6 +2058,11 @@ kbd {
   border-radius: 1em;
   padding: 0.08em 0.6em 0.2em;
   margin-left: 0.25em;
+}
+.prompt div.q {
+  padding: 0.2em 0.8em 0.26em;
+  font-weight: 900;
+  background: #fff1c9;
 }
 .prompt div.busy.tug {
   animation: tug 0.18s linear infinite alternate;

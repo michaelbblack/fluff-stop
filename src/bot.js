@@ -2,6 +2,7 @@
 import { gameHere } from './games/index.js';
 import { LEVEL as L, has as rule } from './level.js';
 import { KEEPUP } from './keepup.js';
+import { planHere } from './plans/index.js';
 import {
   around,
   cap,
@@ -37,7 +38,13 @@ const YOURS = {
 export function createBot(i, o = {}) {
   return gameHere()?.createBot(i, o) ?? spaBot(i, o);
 }
-function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false }) {
+// plan: whose rule sorts the jobs. By default the garden's own; false for somebody who never heard of it; or { trio, job, jobs }
+// for somebody with a plan of their own (the comparison in tools/plans.mjs).
+function spaBot(
+  i,
+  { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false, plan = null },
+) {
+  const own = plan === false ? {} : plan || planHere();
   const mix = ([a, b], S) => a + (b - a) * (S.pace || 0);
   const since = new Map(); // when each job was first there to be done
   let goal = null,
@@ -125,10 +132,16 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
       it = p.item,
       J = (x, z, btn, acts, r = 0.55, face) => ({ x, z, btn, acts, r, fx: face?.x ?? x, fz: face?.z ?? z });
     const jobs = [];
+    jobs.held = null; // the best job the plan says to leave for now
     const add = (v, j) => {
       const d = Math.hypot(j.x - p.x, j.z - p.z);
       const k = (j.acts && j.acts[0]) || 'none';
-      jobs.push([Math.round((v * (w ? w[k] || 1 : 1) - d * (w ? w.dist : 2.2)) * 1e4) / 1e4, j]);
+      const u = own.job ? own.job(S, p, i, v, j) : v;
+      if (u === null) {
+        if (!(jobs.held?.[0] > v)) jobs.held = [v, j];
+        return;
+      }
+      jobs.push([Math.round((u * (w ? w[k] || 1 : 1) - d * (w ? w.dist : 2.2)) * 1e4) / 1e4, j]);
     };
     const at = (q, dz = 0.85) => J(q.x, q.z + dz, 'a', null, 0.3, q);
     const has = (kind, type) =>
@@ -194,7 +207,8 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
           if (g && g.wet > 0 && !SPECIES[g.species].selfDry && (!o.work || o.work.g !== g.id))
             add(90, J(g.x, g.z + 0.8, 'x', ['towel'], 0.35, g));
         });
-        if (!jobs.length) add(stale > 3 ? 8 : 30, J(L.mats[1].x, L.mats[1].z + 1, null, null, 0.4));
+        const m = L.mats[1] || L.mats[0];
+        if (!jobs.length && m) add(stale > 3 ? 8 : 30, J(m.x, m.z + 1, null, null, 0.4));
       }
     } else {
       S.mortars.forEach((m, k) => m.foam > 0 && add(56, { ...at(L.mortars[k], -0.85), acts: ['mop'] }));
@@ -261,18 +275,20 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
           !g.soaked &&
           !(g.state === 'soak' && S.pools[g.pool].scent === g.scent) &&
           !has('fizz', g.scent) &&
-          !S.pools.some(P => P.scent === g.scent && P.seats.includes(null))
+          // a free seat in the right water is no help to somebody already sitting in the wrong one
+          !(g.state !== 'soak' && S.pools.some(P => P.scent === g.scent && P.seats.includes(null)))
         ) {
           const h = L.herbs.find(h => h.type === g.scent);
-          if (S.mortars.some(m => !m.item && !m.foam && !m.gone) && S.pools.some(P => !P.scent))
+          if (h && S.mortars.some(m => !m.item && !m.foam && !m.gone) && S.pools.some(P => !P.scent))
             add(46 + (g.state === 'soak' ? 25 : 0), { ...at(h), acts: ['takeHerb'] });
         }
         if (g.wantCrown && !g.crown && (g.soaked || g.state === 'soak') && !has('crown', g.wantCrown)) {
           const h = L.flowers.find(h => h.type === g.wantCrown);
-          if (S.benches.some(m => !m.item)) add(48 + (g.soaked ? 15 : 0), { ...at(h, -0.85), acts: ['takeFlower'] });
+          if (h && S.benches.some(m => !m.item))
+            add(48 + (g.soaked ? 15 : 0), { ...at(h, -0.85), acts: ['takeFlower'] });
         }
       }
-      if (S.benches.every(m => m.item))
+      if (S.benches.length && S.benches.every(m => m.item))
         S.benches.forEach((m, k) => m.done && add(30, { ...at(L.benches[k], -0.85), acts: ['takeBench'] })); // clear a crown nobody asked for
       S.tables.forEach((t, k) => t && wanted(t) && add(62, { ...at(L.tables[k]), acts: ['takeTable'] }));
       S.floor.forEach(f => wanted(f.item) && add(62, J(f.x, f.z, 'a', ['takeFloor'], 0.4)));
@@ -283,6 +299,7 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
         if (g.shy && (g.state === 'wait' || g.state === 'idle') && fl.length < cap(p) && o.work?.g !== g.id)
           add(54, J(g.x + 0.75, g.z + 0.3, 'x', ['pet'], 0.35, g));
     }
+    own.jobs?.(S, p, i, add, J, at);
     // leading guests works with full or empty paws
     if (fl.length) {
       if (fl.some(g => !g.soaked)) {
@@ -317,7 +334,7 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
       for (const g of S.guests) {
         if (
           g.state === 'mat' &&
-          rule('dryer') &&
+          rule('poof') &&
           g.wet === 0 &&
           needOf(g) === 'crown' &&
           g.late > RULES.poof * 0.5 &&
@@ -328,7 +345,7 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
           (g.state === 'mat' && g.wet === 0 && needOf(g) === 'photo') ||
           (g.state === 'idle' && needOf(g) === 'photo')
         )
-          add(66 + (rule('dryer') && !g.poofed ? 14 : 0), J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
+          add(66 + (rule('poof') && !g.poofed ? 14 : 0), J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
         if (
           (g.state === 'wait' || g.state === 'idle') &&
           !g.shy &&
@@ -344,7 +361,7 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
       coming = S.guests.some(
         g => g.soaked && ((g.state === 'follow' && g.wet === 0) || g.state === 'toSpot' || g.state === 'mat'),
       );
-    if (posed && S.photo.t === null && (posed >= (w ? w.trio : 3) || !coming || S.dayLength - S.time < 5))
+    if (posed && S.photo.t === null && (posed >= (w?.trio ?? own.trio ?? 3) || !coming || S.dayLength - S.time < 5))
       add(88, J(L.photo.camera.x - 0.2, L.photo.camera.z - 0.75, 'a', ['shutter'], 0.3, L.photo.camera));
     if (it) {
       const useless =
@@ -391,7 +408,7 @@ function spaBot(i, { slack = 6, w = null, think: think0 = 0, grace = 0, walk: wa
     if ((spare += DT) < 1.2) return;
     if (!stroll || (stroll.t -= DT) < 0) {
       const D = L.pools.map(q => q.door),
-        A = [...D, L.photo.camera, L.tables[0]],
+        A = [...D, L.photo.camera, L.tables[0]].filter(Boolean),
         k = ((S.tick / 97) | 0) % A.length,
         q = Math.hypot(A[k].x - p.x, A[k].z - p.z) < 1.6 ? A[(k + 1) % A.length] : A[k];
       stroll = { x: q.x, z: q.z + 0.5, t: 4 };

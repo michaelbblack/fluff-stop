@@ -1,10 +1,11 @@
 // What the results page says about a day: what the next star would have taken, and which step kept guests the longest.
-import { RULES } from './sim/rules.js';
+import { planHere } from './plans/index.js';
 
 const STARS = ['the first star', 'the second star', 'the third star', 'the fourth star', 'the golden lantern'];
 
 // usual: seconds a guest spends at each step on an ordinary day, from simulated pairs in all seven gardens.
-// slack: how much longer than that is worth a mention
+// slack: how much longer than that is worth a mention. A plan can put its own words and numbers over these with
+// tips: { photo: { usual, text, tip }, pool: null }: null when that wait is part of the plan.
 export const STEPS = [
   {
     key: 'wait',
@@ -20,7 +21,7 @@ export const STEPS = [
     to: 'out',
     usual: 3,
     text: 'ready but still in the pool',
-    tip: 'Lead them out as soon as they glow.',
+    tip: 'Lead them out as soon as they are ready.',
   },
   {
     key: 'wet',
@@ -48,7 +49,10 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 export function slowest(served) {
   if (served.length < FEWEST) return null;
   let worst = null;
-  for (const s of STEPS) {
+  const own = planHere().tips || {};
+  for (const step of STEPS) {
+    if (own[step.key] === null) continue;
+    const s = { ...step, ...own[step.key] };
     const times = served.filter(g => g[s.from] != null && g[s.to] != null).map(g => g[s.to] - g[s.from]);
     if (times.length < FEWEST) continue;
     const mean = times.reduce((a, b) => a + b, 0) / times.length,
@@ -59,19 +63,14 @@ export function slowest(served) {
 }
 
 export function reviewDay(S, { stars, lantern }) {
-  const n = S.served.length,
-    sum = k => S.served.reduce((a, g) => a + (g.parts[k] || 0), 0),
-    hearts = n * 3 * RULES.heart - sum('hearts'),
-    glow = n * RULES.perfect - sum('perfect'),
-    trios = n * RULES.group[3] - sum('group'),
-    extras = hearts + glow + trios,
+  const P = planHere(),
+    n = S.served.length,
+    hearts = n * 3 * P.pay.heart - S.served.reduce((a, g) => a + g.parts.hearts, 0),
     goals = [...stars, lantern],
     i = goals.findIndex(g => S.score < g),
-    missed = [
-      [hearts, 'hearts'],
-      [glow, 'pool glow'],
-      [trios, 'photos of three'],
-    ].filter(m => m[0] > 0),
+    // what else the plan could have paid today, dearest first
+    missed = [[hearts, 'hearts'], ...(P.missed?.(S) || [])].filter(m => m[0] > 0).sort((a, b) => b[0] - a[0]),
+    extras = missed.reduce((a, m) => a + m[0], 0),
     out = {
       more: 0,
       next: '',
@@ -88,6 +87,6 @@ export function reviewDay(S, { stars, lantern }) {
   const s = slowest(S.served);
   if (s) out.slow = `Guests spent ${Math.round(s.mean)} seconds ${s.text}. About ${s.usual} is usual. ${s.tip}`;
   else if (n >= FEWEST)
-    out.slow = 'No step kept guests long. Pick your next job while you’re still holding A on this one.';
+    out.slow = P.praise || 'No step kept guests long. Pick your next job while you’re still holding A on this one.';
   return out;
 }

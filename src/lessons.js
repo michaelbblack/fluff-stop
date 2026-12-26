@@ -2,6 +2,7 @@
 // lesson never runs a script. It looks at what is there and says the next step, and puts the pieces back if they get lost.
 import { LEVEL as L, has } from './level.js';
 import { createSim, admit, guestById, RULES } from './sim.js';
+import { PLAN_LESSONS } from './plans/lessons.js';
 import { TRICKS } from './tricks.js';
 export function createLesson({ tricks, roles, traits, people = [0] }) {
   const S = createSim({ roles, traits, book: [['bunny', 0, 'Mochi', null, null]], dayLength: 1e6 });
@@ -234,7 +235,6 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
           };
     },
     dryer() {
-      if (seen.brushed) return null;
       if (!guest()) {
         const g = admit(S, ['bunny', 0, 'Mochi', null, null], {
           x: L.mats[0].x - 1.6,
@@ -246,26 +246,37 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
         m.g = g.id;
       }
       const g = guest();
-      if (g.poof)
-        return (
-          hands(() => false) ||
-          st('brush', 'brush', 'a', g, 'Poof! Left on the dryer too long. Hold {a} to brush them smooth again.')
-        );
       if (g.state === 'mat' && g.wet > 0)
         return wait('dry', 'No towel needed. The warm air does the drying, so go and do something else.');
       if (g.wet > 0)
         return lead('seat', 'mat', near(L.mats), 'There are no towels up here. Lead Mochi to a dryer and press {a}.');
       if (g.state === 'mat') {
         m.t = (m.t || 0) + 1;
-        if (m.t >= 100 && !g.poofed) g.late = RULES.poof;
-        return wait('dried', 'Dry! This is the moment to fetch them. Watch what happens if you don’t…');
+        if (m.t > 100) return null;
       }
-      if (!g.poofed) {
-        const j = S.mats.indexOf(null);
-        Object.assign(g, { state: 'mat', spot: j, leader: -1, x: L.mats[j].x, z: L.mats[j].z, late: RULES.poof });
-        S.mats[j] = g.id;
-      }
-      return wait('dried', 'Watch what happens…');
+      return wait('dried', 'Dry! Fetch them whenever you like.');
+    },
+    poof() {
+      if (seen.brushed) return null;
+      if (!guest())
+        seat(S.mats, 0, {
+          x: L.mats[0].x,
+          z: L.mats[0].z,
+          state: 'mat',
+          spot: 0,
+          soaked: true,
+          fluff: 1,
+          late: RULES.poof,
+        });
+      const g = guest();
+      if (g.poof)
+        return (
+          hands(() => false) ||
+          st('brush', 'brush', 'a', g, 'Poof! Left on the dryer too long. Hold {a} to brush them smooth again.')
+        );
+      if (g.poofed) return null;
+      if (g.state !== 'mat') Object.assign(g, { state: 'leave' });
+      return wait('dried', 'Watch what happens to somebody left on a dryer…');
     },
     ice() {
       const x = L.streams[0].x,
@@ -407,6 +418,9 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
       return st('herb', 'takeHerb', 'a', any, 'Belts carry things over the water for you. Pick any herb {a}.');
     },
   };
+  // what a plan's own lesson (plans/<name>/lesson.js) gets to work with. It returns the next step, or null once it is learnt.
+  // m: this lesson's own notes. seen: counts events by type since it began. seat() makes Mochi and remembers them as guest().
+  const kit = () => ({ S, C, m, seen, st, wait, holder, hands, guest, seat, lead, near, humans, admit });
   const clear = () => {
     S.guests.length = 0;
     S.pools.forEach(P => {
@@ -454,7 +468,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
         return;
       }
       const k = tricks[C.stage],
-        q = run[k]();
+        q = (run[k] || PLAN_LESSONS[k])(kit());
       if (q) {
         q.title = TRICKS[k].name;
         q.marks = q.target ? [{ x: q.target.x, z: q.target.z, p: -1, act: q.act, btn: q.btn }] : [];

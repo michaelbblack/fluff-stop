@@ -1,12 +1,13 @@
 // The numbers and the people: guests, aprons, gifts, pacing and who visits when.
 import { LEVEL as L } from '../level.js';
+import { planHere } from '../plans/index.js';
 export const DT = 1 / 60;
 export const SPECIES = {
   bunny: { walk: 4.7, soak: 9, dry: 5, quirk: 'Quick on their paws. Short soak.' },
   duck: { walk: 3.6, soak: 14, dry: 9, selfDry: true, quirk: 'Shakes dry on a mat. No towel needed!' },
   sheep: { walk: 3.6, soak: 14, dry: 10, quirk: 'So much wool! Dry together, twice as fast.' },
-  capybara: { walk: 3.0, soak: 20, dry: 6, zen: true, quirk: 'Slow and zen. Pool-mates stay perfectly glowy.' },
-  panda: { walk: 4.0, soak: 14, dry: 6, wander: true, quirk: 'Wanders off to sniff flowers if left waiting.' },
+  capybara: { walk: 3.0, soak: 20, dry: 6, zen: true, quirk: 'Slow and zen. The longest soak of all.' },
+  panda: { walk: 4.0, soak: 14, dry: 6, quirk: 'Such a neat coat. Quick to dry.' },
 };
 export const RULES = {
   glow: 6,
@@ -18,12 +19,7 @@ export const RULES = {
   petTime: 1.6,
   cap: 2,
   reach: 1.25,
-  base: 100,
-  heart: 20,
-  perfect: 40,
-  crown: 40,
-  group: [0, 0, 30, 60],
-  staff: 25,
+  both: 50, // the first picture of the day with both of you in it. What a guest pays is up to each garden (plans/)
   pawEvery: 3, // guests sent home happy for one full high paw
   power: 10, // seconds a full high paw lasts
   golden: 15, // and a golden one: nobody who filled the paw left short of a heart
@@ -47,6 +43,7 @@ export const RULES = {
   dryer: 1.9,
   poof: 7.5,
   brush: 4,
+  ask: 1, // an early press is a question, and holding the button is the answer
   cool: 85,
   wilt: 24,
   belt: 1.5,
@@ -59,8 +56,11 @@ export const ROLES = {
 };
 // Arrivals follow the players, not the clock. The garden starts nearly empty and makes room for more as guests go home happy,
 // so a slow pair is never swamped and a quick pair soon has a full house.
-export const PACE = { room: 3, perServed: 0.5, most: 8, gap0: 15, gap1: 9, ramp: 120, quick: 2.5 };
-export const roomFor = S => Math.min(PACE.most, PACE.room + Math.floor(S.served.length * PACE.perServed));
+export const PACE = { room: 4, perServed: 0.5, most: 6, gap0: 15, gap1: 9, ramp: 120, quick: 2.5 };
+export const roomFor = S => {
+  const { room, most } = { ...PACE, ...planHere().pace };
+  return Math.min(most, room + Math.floor(S.served.length * PACE.perServed));
+};
 export const gapNow = S => PACE.gap0 + (PACE.gap1 - PACE.gap0) * Math.min(1, S.time / PACE.ramp);
 // Every third guest is shy, always the same ones, so a day can be learned
 export const shyAt = i => i % 3 === 2;
@@ -105,15 +105,15 @@ export const TRAITS = {
     name: 'Patches',
     tag: 'calico cat, a bit artistic',
     pace: { weave: 1.7, press: 0.7, brew: 0.7 },
-    text: 'Weaves crowns fast. Putting one on wins back a heart and scores 20 extra.',
+    text: 'Weaves very fast, and every crown Patches puts on scores 20 extra. In a garden without flowers, drying goes fast instead.',
     but: 'Daydreams over the herbs, so fizz takes longer.',
-    play: 'Make every crown.',
+    play: 'Take the flowers. No flowers? Take the towels.',
   },
   juniper: {
     name: 'Juniper',
     tag: 'Siamese cat, great listener',
     pace: { towel: 0.7, brush: 0.7, dryer: 0.8 },
-    text: 'Guests nearby stay patient four times as long and never nod off.',
+    text: 'Guests nearby soak and dry a quarter faster, and stay perfectly calm.',
     but: 'Very gentle paws, so drying takes longer.',
     play: 'Stand where it is busiest.',
   },
@@ -137,7 +137,7 @@ export const TRAITS = {
     name: 'Ranger',
     tag: 'German shepherd, keeps everyone together',
     pace: { pet: 0.5, wake: 0.5 },
-    text: 'Photos Ranger takes score 20 extra for every guest.',
+    text: 'Photos Ranger takes score 10 extra for every guest.',
     but: 'Takes the job seriously. Cuddles need twice as long.',
     play: 'Always be the one at the camera.',
   },
@@ -153,7 +153,7 @@ export const TRAITS = {
     name: 'Cocoa',
     tag: 'chocolate lab, water dog',
     pace: { towel: 0.7, dryer: 0.8 },
-    text: 'Swims straight across streams. Guests Cocoa leads to a pool glow twice as long.',
+    text: 'Swims straight across streams. Guests Cocoa leads to a pool hop in quickly and soak faster.',
     but: 'Always dripping, so drying takes longer.',
     play: 'Look after the pools and forget the bridges.',
   },
@@ -167,13 +167,16 @@ export const GIFT = {
   zoomRun: 1.35,
   peg: 3,
   sun: 0.45,
-  photo: 20,
+  photo: 10,
   crown: 20,
   calm: 0.25,
   calmReach: 3.4,
   fetch: 1.7,
   herd: 1.5,
-  glow: 2,
+  soothe: 1.25, // Juniper: baths and drying nearby
+  water: 1.15, // Cocoa: the bath he led somebody to
+  hop: 0.6, // and how long the hop in or out takes them
+  dry: 1.4, // Patches, where nothing grows
 };
 // [species, variant, name, scent, crown]
 export const REGULARS = [

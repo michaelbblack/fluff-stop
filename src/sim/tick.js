@@ -6,6 +6,7 @@ import { ev, gave, guestById } from './events.js';
 import { spawn, stepGuest } from './guests.js';
 import { markCrowd, still } from './paths.js';
 import { stepPlayer } from './players.js';
+import { payFor, planHere } from '../plans/index.js';
 import { DT, GIFT, PACE, RULES, gapNow, roomFor } from './rules.js';
 import { keepOff, stepStations, stepTram } from './stations.js';
 /* ---------- one tick ---------- */
@@ -67,12 +68,13 @@ export function neglect(S) {
   return Math.min(1, Math.max(0, (n - 0.9) / 3));
 }
 // A golden butterfly drifts through now and then. It keeps just out of a walker's reach: only a dash or a leap gets there.
-const HAUNTS = () => [L.pools[0].door, L.mats[1], L.photo.camera, L.pools[1].door, L.tables[0]];
+const HAUNTS = () => [L.pools[0].door, L.mats[1], L.photo.camera, L.pools[1].door, L.tables[0]].filter(Boolean);
 function stepFlit(S) {
   const f = S.flit;
   if (!f) {
     if ((S.flitIn -= DT) > 0) return;
-    const at = HAUNTS()[S.flits++ % 5];
+    const spots = HAUNTS(),
+      at = spots[S.flits++ % spots.length];
     S.flit = { t: 0, x0: at.x, z0: at.z + 0.7, x: at.x, z: at.z };
     ev(S, 'flitIn', S.flit);
     return;
@@ -209,19 +211,9 @@ export function step(S, inputs) {
       land(S, t);
     }
   }
-  S.arriveIn -= DT;
-  const waiting = S.guests.filter(g => g.state === 'wait' || g.state === 'arrive').length;
-  const here = S.guests.filter(g => !['wave', 'leave', 'gone'].includes(g.state)).length;
-  S.sinceArrival = (S.sinceArrival ?? 0) + DT;
-  if (
-    (S.arriveIn <= 0 || (waiting === 0 && S.arriveIn < 1e6 && S.sinceArrival > (S.next < 2 ? 5 : PACE.quick))) &&
-    here < roomFor(S) &&
-    S.time < S.dayLength - 6
-  )
-    if (spawn(S)) {
-      S.arriveIn = gapNow(S);
-      S.sinceArrival = 0;
-    }
+  planHere().tick?.(S);
+  if (planHere().arrive) planHere().arrive(S);
+  else arrivals(S);
   if (has('flit')) stepFlit(S);
   if (S.hipawCd > 0) S.hipawCd -= DT;
   if (S.photo.t !== null) {
@@ -240,6 +232,22 @@ export function step(S, inputs) {
     ev(S, 'closing');
   }
 }
+// somebody new at the gate: when there is room, and sooner when nobody is waiting. A plan with an arrive() of its own does this instead
+function arrivals(S) {
+  S.arriveIn -= DT;
+  const waiting = S.guests.filter(g => g.state === 'wait' || g.state === 'arrive').length;
+  const here = S.guests.filter(g => !['wave', 'leave', 'gone'].includes(g.state)).length;
+  S.sinceArrival = (S.sinceArrival ?? 0) + DT;
+  if (
+    (S.arriveIn <= 0 || (waiting === 0 && S.arriveIn < 1e6 && S.sinceArrival > (S.next < 2 ? 5 : PACE.quick))) &&
+    here < roomFor(S) &&
+    S.time < S.dayLength - 6
+  )
+    if (spawn(S)) {
+      S.arriveIn = gapNow(S);
+      S.sinceArrival = 0;
+    }
+}
 function snap(S, last = false) {
   const gs = S.photo.spots.map(id => guestById(S, id)).filter(g => g && g.state === 'spot');
   S.photo.t = null;
@@ -250,12 +258,7 @@ function snap(S, last = false) {
   let total = 0;
   for (const g of gs) {
     const parts = {
-      base: RULES.base,
-      fly: g.fly ? RULES.firefly : 0,
-      hearts: g.hearts * RULES.heart,
-      perfect: g.perfect ? RULES.perfect : 0,
-      crown: g.crown ? RULES.crown : 0,
-      group: RULES.group[n],
+      ...payFor(S, g, n),
       gift: (g.extra || 0) + (S.players[S.photo.by]?.trait === 'ranger' ? GIFT.photo : 0),
     };
     const pts = Object.values(parts).reduce((a, b) => a + b, 0);
@@ -284,8 +287,11 @@ function snap(S, last = false) {
     const by = S.players[S.photo.by];
     if (by?.trait === 'ranger') gave(S, by, L.photo.camera, { pts: GIFT.photo * n });
   }
-  const bonus = staff.length * RULES.staff;
-  total += bonus;
+  // both of you in the picture: worth something once a day, and a cheer every time
+  const bonus = staff.length > 1 && !S.duo ? RULES.both : 0;
+  if (bonus) S.duo = true;
+  const more = planHere().after?.(S, gs, last) || {}; // what the picture itself pays: { key: points }
+  total += bonus + Object.values(more).reduce((a, b) => a + b, 0);
   S.score += total;
   // only the guests it still takes to fill the paw count, and the happiest count first
   const room = Math.round((1 - S.spirit) * RULES.pawEvery);
@@ -299,7 +305,14 @@ function snap(S, last = false) {
     n,
     total,
     bonus,
+    more,
+    full: n === S.photo.spots.length,
   };
   S.photos.push(ph);
-  ev(S, 'photo', { x: A.x, z: A.z + 1 }, { n, total, staff, last, index: S.photos.length - 1 });
+  ev(
+    S,
+    'photo',
+    { x: A.x, z: A.z + 1 },
+    { n, total, staff, last, bonus, more, full: ph.full, index: S.photos.length - 1 },
+  );
 }

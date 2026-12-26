@@ -1,6 +1,9 @@
-import { LEVEL as LV } from '../src/level.js';
+import { createBot, HELPER } from '../src/bot.js';
+import { createHints } from '../src/hint.js';
+import { LEVEL as LV, SPAS, hooks, setLevel } from '../src/level.js';
 // focused checks for rules that were once wrong
-import { cap, createSim, step, canPour } from '../src/sim.js';
+import './test-level.mjs';
+import { admit, cap, createSim, step, canPour, pose, RULES, SPECIES } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -298,16 +301,16 @@ const photo = (t, crowner) => {
     run(S);
   }
   S.mats[0] = null;
-  Object.assign(g, { state: 'spot', spot: 0, x: 5.8, z: 2.1 });
+  Object.assign(g, { state: 'spot', spot: 0, x: LV.photo.spots[0].x, z: LV.photo.spots[0].z });
   S.photo.spots[0] = g.id;
   put(p, 6.9, 3.7);
   p.item = null;
   run(S);
-  run(S, { a: 1 });
+  run(S, { a: 1 }, N, 65); // one guest alone: an early picture, so it takes a second
   run(S, N, N, 200);
   return [S.served[0]?.parts.gift, S.served[0]?.hearts];
 };
-ok(`Ranger's photos score 20 extra (${photo()} -> ${photo('ranger')})`, photo()[0] === 0 && photo('ranger')[0] === 20);
+ok(`Ranger's photos score 10 extra (${photo()} -> ${photo('ranger')})`, photo()[0] === 0 && photo('ranger')[0] === 10);
 ok(
   `Patches's crowns mend a heart and score 20 (${photo(null, 1)} -> ${photo('patches', 1)})`,
   photo(null, 1).join() === '0,2' && photo('patches', 1).join() === '20,3',
@@ -402,6 +405,7 @@ const dashes = t => {
     return g.state === 'mat' && g.wet === 0;
   };
   ok('Marmalade’s guests dry by themselves, others wait for a towel', sun('marmalade') && !sun());
+  setLevel('lab');
   const nap = t => {
     const S = createSim({ traits: [t] }),
       s = LV.pools[0].seats[0];
@@ -422,37 +426,179 @@ const dashes = t => {
     return !!g.asleep;
   };
   ok('nobody nods off beside Juniper', nap() && !nap('juniper'));
+  setLevel('springs');
   const S = createSim({ roles: ['runner', 'runner'], traits: ['crumpet'] });
   ok('Crumpet leads three without the Host apron', cap(S.players[0]) === 3 && cap(S.players[1]) === 2);
 }
 ok(`Koda dashes more often (${dashes()} -> ${dashes('koda')} in 5 s)`, dashes('koda') > 1.7 * dashes());
-const glow = t => {
+// a bath from the walk to the pool until it is ready, and a guest on a mat with a towel at work
+const bath = (t, near = 0) => {
   const S = createSim({ traits: [t] });
   const g = guest(S, { species: 'bunny', scent: null, state: 'follow', leader: 0, cushion: -1, x: -2.6, z: -1.2 });
   put(S.players[0], -2.6, -1.8, Math.PI);
   run(S);
   run(S, { a: 1 });
+  put(S.players[0], -2.6 + near, -1.8, Math.PI);
   let n = 0;
   while (g.state !== 'ready' && n < 9999) {
     run(S);
     n++;
   }
-  n = 0;
-  while (g.glow > 0 && n < 9999) {
-    run(S);
-    n++;
-  }
   return n;
 };
-ok(`Cocoa's guests glow twice as long (${glow()} -> ${glow('cocoa')})`, Math.abs(glow('cocoa') / glow() - 2) < 0.05);
+ok(`Cocoa's guests are in and warm sooner (${bath()} -> ${bath('cocoa')})`, bath('cocoa') < bath() / 1.15);
+ok(
+  `baths near Juniper are a quarter faster, and no faster far away (${bath()} -> ${bath('juniper')}, ${bath('juniper', 9)})`,
+  bath('juniper') < bath() / 1.17 && bath('juniper', 9) > bath() - 20,
+);
+{
+  // resting guests stay happy however long it takes. Only being left standing about, or in the wrong water, costs a heart
+  const rest = state => {
+    const S = createSim({ dayLength: 1e5 }),
+      long = 60 * (RULES.heartEvery + 5);
+    const g = guest(S, {
+      cushion: -1,
+      soaked: state === 'mat' || state === 'spot',
+      scent: 'mint',
+      ...(state === 'spot' && { state }),
+    });
+    const at = {
+      wait: LV.cushions[0],
+      idle: { x: 0, z: 3 },
+      mat: LV.mats[0],
+      spot: LV.photo.spots[0],
+      soak: LV.pools[0].seats[0],
+    };
+    Object.assign(g, { state, x: at[state].x, z: at[state].z, pool: 0, spot: 0, wet: 0, soakP: 0, soakNeed: 9 });
+    if (state === 'soak') S.pools[0].seats[0] = g.id;
+    run(S, N, N, long);
+    return g.hearts;
+  };
+  ok(
+    'waiting on a cushion, a mat or under the arch is a rest',
+    ['wait', 'mat', 'spot'].every(s => rest(s) === 3),
+  );
+  ok(
+    'being left standing about, or in the wrong water, is not',
+    ['idle', 'soak'].every(s => rest(s) === 2),
+  );
+}
+{
+  // an early press: a second of holding, a tap does nothing, and letting go changes your mind. The same with one press per job
+  for (const tap of [false, true]) {
+    const day = () => {
+      const S = createSim({ dayLength: 1e5 });
+      S.tapWork = tap;
+      S.arriveIn = 1e9;
+      run(S, N, N, 2);
+      S.guests.length = 0;
+      [0, 1, 2].forEach(i => pose(S, i, ['sheep', 0, 'N' + i, null, null]));
+      put(S.players[0], LV.photo.camera.x, LV.photo.camera.z - 0.8, 0);
+      put(S.players[1], -5, 3);
+      run(S);
+      return S;
+    };
+    const how = tap ? ' (one press per job)' : '';
+    let S = day();
+    ok('three of four: the camera asks first' + how, /Three of four/.test(S.players[0].target?.ask));
+    run(S, { a: 1 });
+    run(S, N, N, 90);
+    ok('a tap takes no picture' + how, S.photo.t === null && !S.photos.length && !S.players[0].work);
+    run(S, { a: 1 }, N, 62);
+    ok('holding for a second does' + how, S.photo.t !== null);
+    S = day();
+    pose(S, 3, ['bunny', 0, 'Mochi', null, null]);
+    run(S);
+    run(S, { a: 1 });
+    ok('all four: a tap is enough' + how, S.photo.t !== null);
+    S = day();
+    S.dayLength = S.time + 7;
+    run(S);
+    run(S, { a: 1 });
+    ok('and in the last seconds any picture is a tap' + how, S.photo.t !== null);
+  }
+}
+{
+  // both of you in the picture pays once a day
+  const S = createSim({ dayLength: 1e5 });
+  S.arriveIn = 1e9;
+  run(S, N, N, 2);
+  const shoot = () => {
+    S.guests.length = 0;
+    LV.photo.spots.forEach((_, i) => pose(S, i, ['bunny', 0, 'N' + i, null, null]));
+    put(S.players[0], LV.photo.arch.x - 1, LV.photo.arch.z + 2);
+    put(S.players[1], LV.photo.arch.x + 1, LV.photo.arch.z + 2);
+    S.photo.t = 0.05;
+    run(S, N, N, 10);
+    S.photo.spots.fill(null);
+    return S.photos.at(-1).bonus;
+  };
+  ok('both of you in the picture: 50, once a day', shoot() === RULES.both && shoot() === 0);
+}
+for (const id of SPAS)
+  for (const species of Object.keys(SPECIES)) {
+    // somebody left standing anywhere at all, in every state of undress, with whatever the garden has or has not
+    setLevel(id);
+    let bad = '';
+    const all = { ...LV },
+      strip = [
+        [],
+        ['herbs', 'mortars'],
+        ['flowers', 'benches'],
+        ['pegs'],
+        ['herbs', 'mortars', 'flowers', 'benches', 'pegs'],
+      ];
+    for (const gone of strip) {
+      for (const k of gone) LV[k] = [];
+      for (const f of hooks) f();
+      try {
+        for (const o of [
+          {},
+          { soaked: true, wet: 1 },
+          { soaked: true, wet: 0 },
+          { scent: 'mint', wantCrown: 'peony' },
+        ]) {
+          const S = createSim({ dayLength: 25 }),
+            bots = [createBot(0), createBot(1, HELPER.easy)],
+            hints = createHints();
+          run(S);
+          S.guests.length = 0;
+          S.guests.push(
+            Object.assign(
+              admit(S, [species, 0, 'Red', o.scent || null, o.wantCrown || null], {
+                state: 'idle',
+                x: 0,
+                z: 2.6,
+                ...o,
+              }),
+            ),
+          );
+          S.guests.length = 1;
+          while (!S.over) {
+            step(S, [bots[0](S), bots[1](S)]);
+            hints.ask(0);
+            hints.update(S, 1 / 60, [true, false], true);
+            S.events.length = 0;
+          }
+        }
+      } catch (e) {
+        bad = `${gone.join()}: ${e.stack.split('\n').slice(0, 2).join(' ')}`;
+      }
+      Object.assign(LV, all);
+      for (const f of hooks) f();
+    }
+    ok(`${id}: a ${species} left standing breaks nothing, whatever the garden lacks ${bad}`, !bad);
+  }
+setLevel('springs');
 {
   const S = createSim();
   run(S, N, N, 60 * 90);
   const n = S.guests.length;
-  ok(`nobody is swamped: ${n} guests after 90 s of doing nothing`, n === 3);
+  ok(`nobody is swamped: ${n} guests after 90 s of doing nothing`, n === 4);
   S.served.length = 20;
+  S.guests.slice(0, 2).forEach(g => Object.assign(g, { state: 'idle', cushion: -1 }));
   run(S, N, N, 60 * 90);
-  ok(`and a quick pair fills up (${S.guests.length})`, S.guests.length > 3);
+  ok(`and a quick pair fills up (${S.guests.length})`, S.guests.length > 4);
 }
 {
   // which button does what: A for every job, X never throws away what you meant to use
@@ -507,9 +653,7 @@ ok(`Cocoa's guests glow twice as long (${glow()} -> ${glow('cocoa')})`, Math.abs
   }
 }
 // ---- kettles are carried, poured and brought back; hung towels; high paws; shy guests; butterflies; leftovers
-const { setLevel } = await import('../src/level.js'),
-  { createBot, HELPER } = await import('../src/bot.js'),
-  { neglect } = await import('../src/sim.js');
+const { neglect } = await import('../src/sim.js');
 const seat = (S, i, x, z, heading, item = null) => Object.assign(S.players[i], { x, z, heading, item, speed: 0 }),
   tapOn = (S, b, n = 1) => {
     run(S);
@@ -611,7 +755,7 @@ for (const [name, set] of Object.entries(HELPER))
     ok(`a ${name} helper comes for a raised paw in ${id} (${slow.toFixed(1)}s)`, !miss);
   }
 {
-  const S = calmDay('rooftop'),
+  const S = calmDay('lab'),
     p = S.players[0];
   S.next = 2;
   S.arriveIn = 0;
@@ -649,7 +793,6 @@ for (const [name, set] of Object.entries(HELPER))
 }
 // ---- handing guests over: under the arch, and to two different baths
 {
-  const { admit } = await import('../src/sim.js');
   const lead = (S, o) => admit(S, ['bunny', 0, 'Mochi', null, null], { state: 'follow', leader: 0, ...o });
   const arch = (item, o) => {
     const S = calmDay('springs'),
@@ -715,7 +858,6 @@ for (const [name, set] of Object.entries(HELPER))
 }
 // the golden paw: every guest who filled it left with three hearts
 {
-  const { setLevel } = await import('../src/level.js');
   setLevel('springs');
   const fresh = () => {
     const S = createSim();

@@ -96,41 +96,44 @@ if (part === 'unlock') {
   await open('nodemo');
   await join();
   ok('nobody has stars: straight to the plan', (await mode()) === 'plan');
-  await day(1500);
+  await day(1000);
   ok('one star opens nothing', !(await text('.opened')));
   await tap(0, 0, 0.2);
   await adv(3);
   await ev(() => {
     __game.adv(4);
-    __game.S.score = 2100;
+    __game.S.score = 1500;
     __game.adv(14);
   });
   await adv(4);
-  ok('two stars open Maple Hollow: ' + (await text('.opened')), /Maple Hollow is open/.test(await text('.opened')));
+  ok(
+    'two stars open Moonlight Lagoon: ' + (await text('.opened')),
+    /Moonlight Lagoon is open/.test(await text('.opened')),
+  );
   await tap(1, 3, 0.6);
   ok('Y goes to the gardens', (await mode()) === 'garden');
   ok(
     'the new one is picked and marked',
-    /Maple/.test(await text('.gcard.sel h2')) && /New/.test(await text('.gcard.sel')),
+    /Lagoon/.test(await text('.gcard.sel h2')) && /New/.test(await text('.gcard.sel')),
   );
   await tap(0, 15);
   ok('Snow Day is shut', /1 more star/.test(await text('.gcard.sel')));
   await tap(0, 13);
-  ok('down goes to the row below', /Moonlight Lagoon/.test(await text('.gcard.sel h2')));
+  ok('down goes to the row below', /Ribbon Night/.test(await text('.gcard.sel h2')));
   await tap(0, 12);
   ok('and up comes back', /Snow Day/.test(await text('.gcard.sel h2')));
   await tap(0, 0);
   ok('and stays shut', (await mode()) === 'garden' && (await at()) === 'springs');
   await tap(0, 14);
   await tap(0, 0);
-  await trip('maple');
+  await trip('lagoon');
   ok(
-    'off to Maple Hollow ' +
+    'off to Moonlight Lagoon ' +
       (await ev(() => [...document.querySelectorAll('.twist')].map(e => e.textContent.slice(0, 20)).join())) +
       (await text('.pages h2')),
     (await mode()) === 'plan' &&
-      /Maple Hollow/.test(await text('.pages h2')) &&
-      /Leaf piles/.test(
+      /Moonlight Lagoon/.test(await text('.pages h2')) &&
+      /Fireflies/.test(
         (await text('.quirk.twist:nth-of-type(3)')) +
           (await ev(() => [...document.querySelectorAll('.twist')].map(e => e.textContent).join())),
       ),
@@ -147,13 +150,13 @@ if (part === 'unlock') {
   await tap(0, 2, 0.3);
   ok('and locks them again', await ev(() => !!document.querySelector('.gcard.shut')));
   await open('nodemo');
-  ok('it remembers the garden', (await at()) === 'maple');
+  ok('it remembers the garden', (await at()) === 'lagoon');
   ok(
     'and the scores',
     await ev(
       () =>
-        JSON.parse(localStorage['fluff.best3.maple.regulars']).score === 3500 &&
-        JSON.parse(localStorage['fluff.best3.regulars']).score === 2100,
+        JSON.parse(localStorage['fluff.best4.lagoon.regulars']).score === 3500 &&
+        JSON.parse(localStorage['fluff.best4.regulars']).score === 1500,
     ),
   );
   await join();

@@ -1,7 +1,9 @@
 // The gardens. Units ~ metres. +x right, +z towards the camera, y up. Ground is y=0.
-// Every garden has the same number of everything (4 cushions, 3 herbs, 2 bowls, 2 rock pools then 1 tub, 3 flowers, 2 benches,
-// 3 tables, 4 pegs, 3 mats, 3 photo spots) and the same terrace; what differs is where it all stands, the season, and its tricks.
-// tricks: the rules that differ here, by name (see tricks.js). fresh: the ones this garden introduces.
+// Every garden starts from the same set of things (4 cushions, 3 herbs, 2 bowls, 2 rock pools then 1 tub, 3 flowers, 2 benches,
+// 3 tables, 4 pegs, 3 mats, 3 photo places) and the same terrace; what differs is where it all stands, the season, its tricks and
+// its plan. A garden may leave out herbs, mortars, flowers, benches or pegs: give it an empty list.
+// plan: what pays here and why (see plans/README.md). tricks: the rules that differ here, by name (see tricks.js); a plan's own name
+// goes first. fresh: the ones this garden introduces. page: the plan page of a day off.
 // water: 'stream' (dash to hop, walk in and you get wet), 'ice' (cross anywhere, slippery) or 'tram' (a track: gates shut when the tram comes).
 const rock = (x, z = -3.3) => ({
   x,
@@ -77,11 +79,12 @@ export const LEVELS = {
   springs: {
     name: 'Willow Springs',
     line: 'Spring. The best place to start.',
+    plan: 'fullhouse',
     need: 0,
     hints: 'auto',
     book: null,
-    stars: [650, 1600, 2400, 4000],
-    lantern: 5300,
+    stars: [600, 1400, 2300, 3200],
+    lantern: 4000,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
       [[-7.2, 2.4], [-6.1, 2.2], [-5.0, 1.5], 0.46],
@@ -105,8 +108,8 @@ export const LEVELS = {
     deck: { x: 6.72, z: -2.95, hx: 2.86, hz: 2.32 },
     walls: [[-1.03, -4.95, 3.68, 0.5]],
     water: 'stream',
-    tricks: ['doze'],
-    fresh: ['doze'],
+    tricks: ['fullhouse'],
+    fresh: ['fullhouse'],
     dayLength: 240,
     bounds: { x0: -9.2, x1: 9.2, z0: -5.0, z1: 5.3 },
     gate: { x: -9.6, z: 2.5 }, // guests stroll in here
@@ -194,9 +197,10 @@ export const LEVELS = {
     photo: {
       arch: { x: 6.9, z: 1.1 },
       spots: [
-        { x: 5.8, z: 2.1 },
-        { x: 6.9, z: 2.1 },
-        { x: 8.0, z: 2.1 },
+        { x: 5.55, z: 2.1 },
+        { x: 6.45, z: 2.1 },
+        { x: 7.35, z: 2.1 },
+        { x: 8.25, z: 2.1 },
       ],
       camera: { x: 6.9, z: 4.5 },
     },
@@ -210,7 +214,8 @@ export const LEVELS = {
     ...same,
     name: 'Maple Hollow',
     line: 'Autumn. Kettles brew alone.',
-    need: 2,
+    plan: 'garland',
+    need: 4,
     hints: 'button',
     book: 11,
     stars: [650, 1500, 2300, 3700],
@@ -236,7 +241,7 @@ export const LEVELS = {
     deck: { x: -6.62, z: -2.95, hx: 2.5, hz: 2.32 },
     walls: [[1.15, -4.95, 3.55, 0.5]],
     water: 'stream',
-    tricks: ['doze', 'kettle', 'leaves', 'flit'],
+    tricks: ['kettle', 'leaves', 'flit'],
     fresh: ['kettle', 'leaves', 'flit'],
     piles: [
       { x: -5.5, z: 4.4 },
@@ -276,7 +281,8 @@ export const LEVELS = {
     ...same,
     name: 'Snowdrop Ridge',
     line: 'Winter. Ice, and fires to feed.',
-    need: 5,
+    plan: 'rings',
+    need: 10,
     hints: 'none',
     book: 23,
     stars: [600, 1450, 2200, 3400],
@@ -306,7 +312,7 @@ export const LEVELS = {
       [3.4, -4.95, 1.2, 0.5],
     ],
     water: 'ice',
-    tricks: ['doze', 'ice', 'stove'],
+    tricks: ['ice', 'stove'],
     fresh: ['ice', 'stove'],
     wood: { x: -1.95, z: 4.7 },
     pools: [rock(-3.55), rock(3.4), tub(4.1, 1.3)],
@@ -333,7 +339,8 @@ export const LEVELS = {
     ...same,
     name: 'Moonlight Lagoon',
     line: 'Night. Two streams, fireflies.',
-    need: 8,
+    plan: 'trail',
+    need: 2,
     hints: 'none',
     book: 42,
     stars: [650, 1600, 2500, 4000],
@@ -360,7 +367,7 @@ export const LEVELS = {
     deck: { x: 7.15, z: -2.95, hx: 2.1, hz: 2.32 },
     walls: [[0, -4.95, 3.45, 0.5]],
     water: 'stream',
-    tricks: ['doze', 'wilt', 'fireflies'],
+    tricks: ['wilt', 'fireflies'],
     fresh: ['wilt', 'fireflies'],
     every: 30,
     order: [2, 0, 1],
@@ -393,7 +400,8 @@ export const LEVELS = {
     city: true,
     name: 'Sunset Rooftop',
     line: 'City. Warm-air dryers up high.',
-    need: 3,
+    plan: 'sunlight',
+    need: 8,
     hints: 'button',
     book: 61,
     stars: [700, 1800, 2800, 4500],
@@ -412,8 +420,8 @@ export const LEVELS = {
       [3.0, -4.95, 1.6, 0.5],
     ],
     water: 'stream',
-    tricks: ['doze', 'dryer', 'shy'],
-    fresh: ['dryer', 'shy'],
+    tricks: ['dryer', 'poof'],
+    fresh: ['dryer', 'poof'],
     pools: [rock(-2.9), rock(3.0), tub(2.7, 1.2)],
     streams: [
       {
@@ -448,7 +456,8 @@ export const LEVELS = {
     city: true,
     name: 'Tramline Square',
     line: 'City. Mind the little tram.',
-    need: 7,
+    plan: 'postcards',
+    need: 6,
     hints: 'none',
     book: 77,
     stars: [600, 1450, 2050, 3400],
@@ -467,7 +476,7 @@ export const LEVELS = {
       [3.7, -4.95, 1.4, 0.5],
     ],
     water: 'tram',
-    tricks: ['doze', 'kettle', 'tram', 'flit'],
+    tricks: ['kettle', 'tram'],
     fresh: ['tram'],
     tram: { first: 22, every: 34, bell: 4, pass: 4.6 },
     pools: [rock(-3.0), rock(3.7), tub(4.3, 1.4)],
@@ -504,7 +513,8 @@ export const LEVELS = {
     city: true,
     name: 'Neon Lane',
     line: 'City. One bridge, two belts.',
-    need: 10,
+    plan: 'glowbelt',
+    need: 12,
     hints: 'none',
     book: 95,
     stars: [550, 1300, 2000, 3200],
@@ -520,7 +530,7 @@ export const LEVELS = {
     deck: { x: 3.1, z: 4.25, hx: 2.35, hz: 0.95 },
     walls: [[4.6, -4.95, 3.4, 0.5]],
     water: 'stream',
-    tricks: ['doze', 'kettle', 'wilt', 'belt', 'shy'],
+    tricks: ['kettle', 'wilt', 'belt'],
     fresh: ['belt'],
     belts: [
       { x0: -3.5, x1: 1.3, z: -1.0 },
@@ -581,7 +591,7 @@ export const LEVELS = {
     ],
     tricks: ['roll'],
     fresh: ['roll'],
-    plan: {
+    page: {
       steps: [
         ['snow', 'Roll', 'Hold {a} on snow and walk. The ball grows and leaves a green trail.'],
         ['roll', 'Stack', 'Push it to a glowing spot and let go. It hops on.'],
@@ -615,7 +625,7 @@ export const LEVELS = {
     ],
     tricks: ['nap'],
     fresh: ['nap'],
-    plan: {
+    page: {
       steps: [
         ['napfetch', 'Fetch', 'Press {a} beside a sleepy guest. The tile shows how many squares they need.'],
         ['naphearts', 'Three hearts', 'Hold {a} to tuck in beside a friend, beside a sheep and near a capybara.'],
@@ -649,7 +659,7 @@ export const LEVELS = {
     theme: 'night',
     tricks: ['ribbon'],
     fresh: ['ribbon'],
-    plan: {
+    page: {
       steps: [
         ['ribbon', 'Take an end each', 'Press {a} at the glowing spool. The ribbon stretches between you.'],
         ['lantern', 'Wrap and tie', 'Walk round a post to bend it. Hold {a} at a post to tie your end.'],
@@ -673,7 +683,7 @@ export const LEVELS = {
     finale: { p: [0, 19, 8], l: [0, 0, 0], f: 34 },
   },
 };
-export const ORDER = ['springs', 'maple', 'snowday', 'rooftop', 'snow', 'nap', 'square', 'lagoon', 'ribbon', 'neon'];
+export const ORDER = ['springs', 'lagoon', 'snowday', 'maple', 'square', 'nap', 'rooftop', 'ribbon', 'snow', 'neon'];
 /** The gardens with a spa in them; the others are days off. */
 export const SPAS = ORDER.filter(id => !LEVELS[id].game);
 export const has = t => LEVEL.tricks.includes(t);

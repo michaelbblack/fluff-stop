@@ -1,10 +1,14 @@
 // How fast each person does each job. Everybody is good at something and not so good at something else.
+import { LEVEL as L } from '../level.js';
 import { APRON_EXTRA, GIFT, HANDS, RULES, SPECIES, TRAITS } from './rules.js';
+
+const DRYING = new Set(['towel', 'dryer', 'brush']);
 
 /** The person's own speed at a job, apart from aprons and zoomies. 1 is ordinary. */
 export function knack(p, job) {
   const own = TRAITS[p?.trait]?.pace;
   if (!own) return 1;
+  if (p.trait === 'patches' && !L.flowers.length && DRYING.has(job)) return GIFT.dry;
   return own[job] ?? (HANDS.has(job) ? (own.hands ?? 1) : 1);
 }
 

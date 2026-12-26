@@ -1,5 +1,6 @@
 // Making work feel like work: every stroke is seen, heard and felt through the controller.
 import { SCENT, FLOWER } from '../level.js';
+import { planHere } from '../plans/index.js';
 import { knack, rate } from '../sim.js';
 import { audio, game, inp, ui } from './context.js';
 import { TINT, hap, pan } from './effects.js';
@@ -13,6 +14,7 @@ const STROKE = {
   mop: { gap: 0.42, rumble: [0.14, 0.24, 90], bits: 'bubbles' },
   pet: { gap: 0.5, rumble: [0.03, 0.16, 140], bits: 'hearts' },
   wake: { gap: 0.6, rumble: [0.02, 0.14, 120], bits: 'notes' },
+  ask: { gap: 0.5, rumble: [0, 0.12, 60], bits: '', sound: 'pet' }, // a question: next to nothing to feel
   // days off
   pat: { gap: 0.2, rumble: [0.2, 0.2, 50], bits: 'floof', sound: 'towel' },
   tuck: { gap: 0.3, rumble: [0.04, 0.2, 90], bits: 'hearts', sound: 'pet' },
@@ -47,7 +49,7 @@ export function strokes(dt) {
       h.kind = null;
       return;
     }
-    const T = STROKE[w.kind],
+    const T = STROKE[w.kind] || planHere().strokes?.[w.kind] || STROKE.pet,
       mine = game.slots[i] !== 'helper' || game.mode === 'demo',
       strong = p.trait === 'bee' && knack(p, w.kind) > 1;
     if (h.kind !== w.kind) {
@@ -91,7 +93,7 @@ function stroke(p, i, w, T, mine, strong) {
   const m = (w.kind === 'press' ? game.day.mortars : game.day.benches)[w.i],
     color = w.kind === 'press' ? SCENT[m?.item]?.color : w.kind === 'weave' ? FLOWER[m?.item]?.color : undefined;
   if (T.bits === 'fizz') game.fx.burst('sparkle', w.x, y, w.z, { count: 3, color });
-  else game.fx.burst(T.bits, w.x, y, w.z, { count: T.bits === 'floof' ? 3 : 1, color: w.color || color });
+  else if (T.bits) game.fx.burst(T.bits, w.x, y, w.z, { count: T.bits === 'floof' ? 3 : 1, color: w.color || color });
   ui.beat(i, strong);
   if (mine) {
     const k = strong ? 1.6 : 1,

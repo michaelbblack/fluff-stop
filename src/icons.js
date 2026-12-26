@@ -149,6 +149,28 @@ export const ICON = {
   ribbon: S(
     `<path d="M4 34C12 8 20 44 28 20S42 12 45 16" fill="none" stroke="#4a2c22" stroke-width="10" stroke-linecap="round"/><path d="M4 34C12 8 20 44 28 20S42 12 45 16" fill="none" stroke="#ff7a8a" stroke-width="5.400" stroke-linecap="round"/><path d="M4 13C16 12 32 30 44 36" fill="none" stroke="#4a2c22" stroke-width="10" stroke-linecap="round"/><path d="M4 13C16 12 32 30 44 36" fill="none" stroke="#ffcf4a" stroke-width="5.400" stroke-linecap="round"/>`,
   ),
+  // one for each garden's own plan (plans/)
+  fullhouse: S(
+    `<g transform="translate(-0.5 0) scale(0.5)" fill="#ff9d5c" stroke="#4a2c22" stroke-width="3.4" stroke-linejoin="round"><ellipse cx="9" cy="23" rx="4.5" ry="5.5"/><ellipse cx="18.5" cy="13" rx="5" ry="6"/><ellipse cx="29.5" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.5" ry="5.5"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g><g transform="translate(24.5 0) scale(0.5)" fill="#ff9d5c" stroke="#4a2c22" stroke-width="3.4" stroke-linejoin="round"><ellipse cx="9" cy="23" rx="4.5" ry="5.5"/><ellipse cx="18.5" cy="13" rx="5" ry="6"/><ellipse cx="29.5" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.5" ry="5.5"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g><g transform="translate(-0.5 24) scale(0.5)" fill="#ff9d5c" stroke="#4a2c22" stroke-width="3.4" stroke-linejoin="round"><ellipse cx="9" cy="23" rx="4.5" ry="5.5"/><ellipse cx="18.5" cy="13" rx="5" ry="6"/><ellipse cx="29.5" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.5" ry="5.5"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g><g transform="translate(24.5 24) scale(0.5)" fill="#ff9d5c" stroke="#4a2c22" stroke-width="3.4" stroke-linejoin="round"><ellipse cx="9" cy="23" rx="4.5" ry="5.5"/><ellipse cx="18.5" cy="13" rx="5" ry="6"/><ellipse cx="29.5" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.5" ry="5.5"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g>`,
+  ),
+  garland: S(
+    `<path d="M5 11q19 22 38 0M5 26q19 22 38 0" fill="none" stroke="#5c9a4a" stroke-width="4" stroke-linecap="round"/><g ${O}><circle cx="8" cy="14" r="5" fill="#ff7fb0"/><circle cx="24" cy="21.500" r="5" fill="#fff"/><circle cx="40" cy="14" r="5" fill="#ff6a3d"/><circle cx="8" cy="29" r="5" fill="#ff6a3d"/><circle cx="24" cy="36.500" r="5" fill="#ff7fb0"/><circle cx="40" cy="29" r="5" fill="#fff"/></g>`,
+  ),
+  sunlight: S(
+    `<g ${O}><path d="M24 4v6M7 11l5 5M41 11l-5 5" stroke-width="3.400"/><path d="M11 28a13 13 0 0 1 26 0Z" fill="#ffc62e"/><path d="M3 28h42" stroke-width="3.400"/><path d="M10 35h28M16 42h16" stroke="#ff9a4d" stroke-width="4"/></g>`,
+  ),
+  rings: S(
+    `<g fill="none"><ellipse cx="24" cy="27" rx="20" ry="13" stroke="#4a2c22" stroke-width="7"/><ellipse cx="24" cy="27" rx="20" ry="13" stroke="#7fe0ea" stroke-width="3.400"/><ellipse cx="24" cy="27" rx="10.500" ry="6.500" stroke="#4a2c22" stroke-width="6.500"/><ellipse cx="24" cy="27" rx="10.500" ry="6.500" stroke="#ffd23f" stroke-width="3"/></g><path d="M17 12c-3-4 3-5 0-9M31 12c-3-4 3-5 0-9" fill="none" stroke="#4a2c22" stroke-width="3" stroke-linecap="round"/>`,
+  ),
+  postcards: S(
+    `<g ${O}><rect x="11" y="6" width="32" height="23" rx="3" fill="#ffd9c2" transform="rotate(7 27 17)"/><rect x="4" y="15" width="35" height="26" rx="3" fill="#fffdf4"/><rect x="28" y="19" width="7.500" height="9" rx="1" fill="#ff7a6b"/><path d="M9 34h14M9 29h9"/></g><circle cx="14" cy="22" r="3.500" fill="#4fc9c4" stroke="#4a2c22" stroke-width="2"/>`,
+  ),
+  trail: S(
+    `<path d="M7 41C2 22 24 34 24 22S40 18 41 8" fill="none" stroke="#4a2c22" stroke-width="2.800" stroke-dasharray="1 5.500" stroke-linecap="round"/><g ${O} fill="#ffe27a"><circle cx="8" cy="39" r="5.500"/><circle cx="23.500" cy="25" r="5.500"/><circle cx="40" cy="9" r="5.500"/></g>`,
+  ),
+  glowbelt: S(
+    `<path d="M24 1.500l3 7.500 8-1.500-4.500 6.500 5 6-8-.500L24 27l-3.500-7.500-8 .500 5-6L13 7.500 21 9Z" fill="#ffe27a" ${O}/><rect x="4" y="30" width="40" height="13" rx="6.500" fill="#6b7a8f" ${O}/><circle cx="11.500" cy="36.500" r="2.600" fill="#7ff3ff"/><circle cx="24" cy="36.500" r="2.600" fill="#7ff3ff"/><circle cx="36.500" cy="36.500" r="2.600" fill="#7ff3ff"/>`,
+  ),
   mark: S(
     `<path d="M15 17c-5-4 3-7-1-12M24 15c-5-4 3-7-1-12M33 17c-5-4 3-7-1-12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="10" cy="26" rx="4" ry="5" fill="currentColor"/><ellipse cx="19" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="29" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="38" cy="26" rx="4" ry="5" fill="currentColor"/><path d="M24 29c7 0 13 6 13 11s-6 5-13 4c-7 1-13 1-13-4s6-11 13-11Z" fill="currentColor"/>`,
   ),

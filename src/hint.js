@@ -2,6 +2,7 @@
 import { gameHere } from './games/index.js';
 import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
 import { createBot } from './bot.js';
+import { planHere } from './plans/index.js';
 import { followersOf, guestById, needOf, poolAccepts, SPECIES } from './sim.js';
 const HOLD = 7,
   IDLE = 5; // seconds a hint stays after the button; seconds without progress before one is offered
@@ -25,6 +26,8 @@ const list = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and
               : (SCENT[it.type] || FLOWER[it.type]).name.toLowerCase();
 export function say(S, i, j) {
   if (!j) return 'Nothing urgent. Have a breather!';
+  const own = planHere().say?.(S, i, j);
+  if (own) return own;
   const p = S.players[i],
     fl = followersOf(S, i),
     a = j.acts?.[0],
@@ -181,12 +184,14 @@ export function createHints() {
         if ((s.wait -= dt) <= 0) {
           s.wait = 0.35;
           const o = st[1 - i],
-            all = bots[i].jobs(S).filter(([, j]) => !(o.tip && same(o.job, j) && j.acts?.[0] !== 'towel'));
+            jobs = bots[i].jobs(S),
+            all = jobs.filter(([, j]) => !(o.tip && same(o.job, j) && j.acts?.[0] !== 'towel'));
           const keep = all.find(([, j]) => same(j, s.job) && j.acts?.[0] === s.job.acts?.[0]);
           s.job = keep && keep[0] > all[0][0] - 18 ? keep[1] : all[0]?.[1] || null; // stay with one idea rather than flicker between two
-          const j = s.job;
+          const j = s.job,
+            later = jobs.held; // the plan says to leave this one for now: say what everybody is waiting for
           s.tip = {
-            text: say(S, i, j),
+            text: (!j && later && planHere().why?.(S, p, later[1])) || say(S, i, j),
             mark:
               j?.acts && j.acts[0] !== 'DROP'
                 ? {

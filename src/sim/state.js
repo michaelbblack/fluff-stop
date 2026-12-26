@@ -1,5 +1,6 @@
 // A new day.
 import { LEVEL as L } from '../level.js';
+import { guestBook, planHere } from '../plans/index.js';
 import { RULES, regulars } from './rules.js';
 /* ---------- state ---------- */
 // pot: which kettle stands on this stove. gone: somebody has carried it off
@@ -11,14 +12,14 @@ export function createSim({
   book = regulars(),
   dayLength = L.dayLength,
 } = {}) {
-  return {
+  const S = {
     time: 0,
     t01: 0,
     tick: 0,
     dayLength,
     over: false,
     score: 0,
-    book,
+    book: guestBook(book),
     next: 0,
     arriveIn: 0,
     roles,
@@ -79,7 +80,7 @@ export function createSim({
     pegs: L.pegs.map(() => ({ state: 'dry', p: 1 })),
     mats: L.mats.map(() => null),
     tables: L.tables.map(() => null),
-    photo: { spots: [null, null, null], t: null, by: -1 },
+    photo: { spots: L.photo.spots.map(() => null), t: null, by: -1 },
     tosses: [],
     floor: [],
     events: [],
@@ -103,5 +104,8 @@ export function createSim({
     tram: L.tram ? { phase: 'open', t: L.tram.first, n: 0 } : null,
     late: { doze: 0, kettle: 0, dryer: 0, stove: 0, wilt: 0 },
     bumpCd: 0,
+    duo: false, // both of you have been in a picture today
   };
+  planHere().begin?.(S);
+  return S;
 }

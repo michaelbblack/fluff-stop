@@ -15,20 +15,24 @@ Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers,
 | What next? (hint) | LB | T | O |
 | Pause | Menu | Esc | Enter |
 
-In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (80 seconds).
+In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (90 seconds).
 
 ## The gardens
 Stars open gardens. Your best day in each garden counts, with the regulars or with drop-ins. "Open all gardens" on the garden screen (X) opens them early.
 
-| Garden | Opens at | What changes | Hints |
-|---|---|---|---|
-| Willow Springs | start | guests left in a ready pool doze off: hold A to wake them | offered after 5 seconds without progress, and on the button |
-| Maple Hollow | 2 stars | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
-| Sunset Rooftop | 3 stars | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
-| Snowdrop Ridge | 5 stars | frozen river; pools cool down and need logs | none |
-| Tramline Square | 7 stars | kettles; a tram closes the crossings now and then | none |
-| Moonlight Lagoon | 8 stars | two streams, fireflies; crowns droop until dipped in a pool | none |
-| Neon Lane | 10 stars | one bridge, two belts that carry things over; kettles and drooping crowns | none |
+| Garden | Opens at | The plan that pays | What else is different | Hints |
+|---|---|---|---|---|
+| Willow Springs | start | four friends under the arch: a full picture pays far more | | offered after 5 seconds without progress, and on the button |
+| Moonlight Lagoon | 2 stars | | two streams, fireflies; crowns droop until dipped in a pool | none |
+| Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
+| Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
+| Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
+| Snowdrop Ridge | 10 stars | | frozen river; pools cool down and need logs | none |
+| Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
+
+Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. Gardens with an empty plan above still pay by the old rules. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.
+
+Waiting is calm everywhere: nobody loses a heart or dozes off for being left alone. Some presses are early rather than wrong (a picture with a place still empty): those ask first, and take a second of holding.
 
 Every rule lives in `src/tricks.js` (name, icon, how it works, how to put it right) and is listed per garden in `src/level.js`. The first time a garden has a rule nobody has tried, the game offers a short hands-on lesson (`src/lessons.js`) in that garden. It is always under "How to play" too. The first two days something goes wrong in, a note says how to fix it.
 
@@ -70,21 +74,21 @@ Everyone is good at something and not so good at something else, on top of which
 | **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
 | **Kiko** | dashing across the middle gives 7 seconds of wild zoomies | slow paws without them |
 | **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
-| **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20 | slower fizz |
-| **Juniper** (Siamese) | guests nearby stay patient four times as long and never doze off | slower drying |
+| **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
+| **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |
 | **Sunny** (golden pup) | long tosses, and a catch gives both players zoomies | hands-on jobs take longer |
 | **Crumpet** (corgi) | leads one more guest, and they trot half as fast again | walks slower |
-| **Ranger** (German shepherd) | photos score 20 extra per guest | petting and waking take twice as long |
+| **Ranger** (German shepherd) | photos score 10 extra per guest | petting and waking take twice as long |
 | **Koda** (husky) | dashes come back twice as fast | slower crowns |
-| **Cocoa** (chocolate lab) | swims across streams, and guests led to a pool glow twice as long | slower drying |
+| **Cocoa** (chocolate lab) | swims across streams, and guests led to a pool hop in quickly and soak 15% faster | slower drying |
 
 ## Working
 ### Reasons to toss, dash, pet and high paw
 
 - **High paw:** every guest photographed fills a third of the paw beside the score. When it is full, Y raises a paw for 8 seconds and the partner meets it: ten seconds of faster work and feet for both, sleepers wake and every guest wins a heart. An early one is only for fun. If every guest who filled the paw left with all three hearts it is **golden** and lasts 15 seconds (`RULES.golden`); a heart petted back before the photo counts. An ordinary paw is never remarked on, and star goals do not depend on it. Gardens only, not days off.
 - **Toss:** X aims at where the item belongs (line, stove, pool, mortar, workbench) or at the partner, and the prompt names it.
-- **Dash:** golden butterflies (Maple Hollow, Tramline Square) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
-- **Pet:** every third guest in Sunset Rooftop and Neon Lane is shy and comes along only after a hello.
+- **Dash:** golden butterflies (Maple Hollow) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
+- **Both of you in one picture:** 50 extra, the first time each day.
 
 ### One message per place
 
@@ -101,7 +105,7 @@ Grinding, weaving, drying, brushing, mopping, waking and petting are held, not t
 Tests: `tools/practice.mjs [n] [seed]` (rules only, hundreds of lessons with random presses and partners leaving), `tools/lesson.mjs duo|solo|edge [shots]` (the built game on emulated pads).
 
 ## Pace
-Guests arrive as fast as you can look after them: about three at first, with room for more as guests go home happy. The numbers are `PACE` in `src/sim/rules.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
+Guests arrive as fast as you can look after them: four at first and six at most, with room for more as guests go home happy. The numbers are `PACE` in `src/sim/rules.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
 
 The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`; their gifts are `TRAITS` and `GIFT` in `src/sim/rules.js`.
 
@@ -120,7 +124,7 @@ The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in
 ## Web version
 The build also writes `dist/site`, the same game as an installable web app that works offline. GitHub publishes it from `main` once the tests pass. An update downloads in the background and is used the next time the game opens. `tools/web.mjs` tests this in a browser, and `tools/icons.mjs` redraws the icons.
 
-Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score.
+Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden.
 
 ## Check it
 `tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.

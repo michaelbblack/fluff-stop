@@ -6,7 +6,8 @@ import { createFx } from '../fx.js';
 import { createStage } from '../games/stages.js';
 import { LEVEL as L, LEVELS, ORDER, setLevel } from '../level.js';
 import { createProps } from '../props.js';
-import { bestKey as keyOfBest, load, save } from '../saves.js';
+import { createPlanStage } from '../plans/stages.js';
+import { bestKey as keyOfBest, keptStars, load, save } from '../saves.js';
 import { TRAITS, createSim, dropIns, regulars } from '../sim.js';
 import { cam, frameShots } from './camera.js';
 import { Q, R, audio, game, hints, quality, scene, ui } from './context.js';
@@ -22,7 +23,7 @@ import { clearViews, remember, setStaff } from './views.js';
 /* ---------- flow ---------- */
 export const bestKey = (id = L.id, m = game.dayMode) => keyOfBest(id, m);
 export const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(bestKey(id, m), null)?.score || 0)),
-  starsOf = id => LEVELS[id].stars.filter(s => bestOf(id) >= s).length,
+  starsOf = id => Math.max(keptStars()[id] || 0, LEVELS[id].stars.filter(s => bestOf(id) >= s).length),
   total = () => ORDER.reduce((a, id) => a + starsOf(id), 0),
   isOpen = (id, n = total()) =>
     Q.has('all') || load('openall', false) || n >= LEVELS[id].need || load('doors', []).includes(id),
@@ -48,12 +49,13 @@ function build() {
   game.extras = createExtras(scene, { quality });
   setStage();
 }
-/** Puts up the set for a day off, if this is one. */
+/** Puts up the set for a day off, or whatever this garden's plan adds to the world. */
 export function setStage() {
-  game.stage = createStage(scene, {
+  const o = {
     quality,
     ctx: { audio, ui, fx: game.fx, hap, pan, human: i => game.slots[i] !== 'helper' && !game.bots[i] },
-  });
+  };
+  game.stage = createStage(scene, o) || createPlanStage(scene, o);
 }
 export function travel(id, then) {
   if (id === L.id) return then();

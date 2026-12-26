@@ -249,8 +249,8 @@ for (let i = 0; i < 160; i++) {
   }
 }
 ok(
-  'sleepyheads come right after the practice',
-  seen.includes('wake') || (await p.evaluate(() => JSON.parse(localStorage['fluff.learnt'] || '[]').includes('doze'))),
+  'the full picture comes right after the practice',
+  await p.evaluate(() => JSON.parse(localStorage['fluff.learnt'] || '[]').includes('fullhouse')),
 );
 ok(
   `the whole lesson, on pads (${seen.length} steps)${key.startsWith('STUCK') ? key.slice(0, 300) + (await p.evaluate(() => JSON.stringify([__game.S.players.map(q => [q.x, q.z, q.heading, q.item?.kind, q.target?.act, q.xtarget?.act, q.role, q.trait]), __game.S.guests.map(q => [q.species, q.state, q.x, q.z])]))) : ''}`,

@@ -245,7 +245,7 @@ await tap(0, 2);
 await tap(0, 0);
 ok('play again', (await mode()) === 'intro');
 ok('rumble used', await p.evaluate(() => window.__rumbles > 0));
-ok('best saved', await p.evaluate(() => !!localStorage.getItem('fluff.best3.regulars')));
+ok('best saved', await p.evaluate(() => !!localStorage.getItem('fluff.best4.regulars')));
 ok('no page errors', errs === 0);
 const cpu = await p.evaluate(() => {
   __game.adv(3);

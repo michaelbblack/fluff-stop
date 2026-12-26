@@ -2,7 +2,8 @@
 import { groundY } from '../env.js';
 import { FLOWER, LEVEL as L, SCENT } from '../level.js';
 import { load, save } from '../saves.js';
-import { GIFT } from '../sim.js';
+import { planHere } from '../plans/index.js';
+import { GIFT, RULES } from '../sim.js';
 import { TRICKS } from '../tricks.js';
 import { audio, clamp, game, inp, settings, ui } from './context.js';
 import { callOf } from './draw.js';
@@ -13,12 +14,12 @@ export const pan = x => clamp(x / 10, -0.7, 0.7),
     if (game.slots[i] && game.slots[i] !== 'helper')
       game.mode !== 'demo' && settings.rumble && inp.rumble(game.slots[i], a, b, ms);
   };
-const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'dryer', cool: 'stove', wilt: 'wilt' };
+const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'poof', cool: 'stove', wilt: 'wilt' };
 const pawText = () => {
   const d = game.slots.find(s => s && s !== 'helper') || 'k1';
   const what = L.game
     ? 'You both get quick paws for 10 seconds.'
-    : 'You both work faster, sleepers wake and every guest wins a heart.';
+    : 'You both work faster and every guest wins a heart.';
   return `Press ${ui.key(d, 'y', inp)} and meet your partner. ${what}`;
 };
 const goldText = () => {
@@ -51,11 +52,11 @@ const SAYS = {
   sunny: ['Good catch!', () => 'Zoomies for both'],
   marmalade: ['Sunny spot!', e => (e.sec ? saved(e) : 'Drying all by themselves')],
   patches: ['Work of art!', e => (e.pts ? `+${e.pts}${e.hearts ? ' and a heart' : ''}` : saved(e))],
-  juniper: ['So calm…', () => 'Patient while Juniper is near'],
+  juniper: ['So calm…', () => 'Baths and drying go faster near Juniper'],
   crumpet: ['Heel!', () => 'Trotting faster'],
   ranger: ['Everyone in!', e => `+${e.pts} from Ranger`],
   koda: ['', null],
-  cocoa: ['Water dog!', e => (e.swim ? 'Straight across' : 'Glow lasts twice as long')],
+  cocoa: ['Water dog!', e => (e.swim ? 'Straight across' : 'In you hop! A quicker soak')],
 };
 export const TINT = {
   bee: '#ffc845',
@@ -70,6 +71,16 @@ export const TINT = {
   koda: '#9fe3ff',
   cocoa: '#ffcf70',
 };
+/** What to call a picture: the plan's own word for it, and what it pays on top. */
+function photoWords(e) {
+  const own = planHere().cheer?.(e, game.day),
+    extra = Object.values(e.more || {}).reduce((a, b) => a + b, 0);
+  if (own) return own;
+  return [
+    e.n > 1 ? (e.full ? 'Perfect trio!' : 'Together!') : 'Lovely!',
+    extra ? `+${extra}` : e.bonus ? `Both of you in it: +${RULES.both}` : '',
+  ];
+}
 const said = [0, 0];
 function showGift(e, y) {
   const c = TINT[e.trait];
@@ -154,10 +165,8 @@ export function handle(e) {
     if (e.type === 'photo') game.fx.burst('confetti', e.x, 1.6, e.z);
     return;
   }
-  if (game.day.kind) {
-    if (e.type === 'earn') return showEarned(e);
-    if (game.stage?.handle(e, game.day)) return;
-  }
+  if (e.type === 'earn') return showEarned(e);
+  if (game.stage?.handle?.(e, game.day)) return;
   switch (e.type) {
     case 'arrive':
       play('arrive');
@@ -391,9 +400,9 @@ export function handle(e) {
     case 'photo':
       play('shutter');
       setTimeout(() => audio.play('score'), 260);
-      game.flash = 1;
+      game.flash = e.full ? 1.2 : 1;
       game.fx.burst('confetti', e.x, 1.8, e.z);
-      if (e.n > 1) ui.float(e.x, 2.7, e.z - 0.3, e.n === 3 ? 'Perfect trio!' : 'Together!', '', 2.4, '', 3);
+      ui.float(e.x, 2.7, e.z - 0.3, ...photoWords(e), 2.4, '', 3);
       game.pendingPhoto = e;
       game.splits.push([+game.day.time.toFixed(2), game.day.score]);
       if (game.bestRun?.splits && game.mode === 'play') {

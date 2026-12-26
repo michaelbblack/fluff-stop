@@ -1,4 +1,5 @@
 // The advice on the results page: does it name what really held the day back? node tools/review.mjs
+import './test-level.mjs';
 import { createBot } from '../src/bot.js';
 import { LEVEL, SPAS, setLevel } from '../src/level.js';
 import { reviewDay, slowest } from '../src/review.js';
@@ -17,6 +18,7 @@ const guest = (o = {}, parts = { hearts: 60, perfect: 40, group: 60 }) => {
   return g;
 };
 const day = (score, n, o, parts) => reviewDay({ score, served: Array.from({ length: n }, () => guest(o, parts)) }, L);
+setLevel('lab');
 ok('an empty day still says something kind', /first star/.test(day(0, 0).next));
 ok(
   'counts the guests to the next star',
@@ -43,6 +45,15 @@ for (const [late, key] of [
 ])
   ok(`finds the slow step: ${key}`, slowest(Array.from({ length: 5 }, () => guest({ [late]: 25 })))?.key === key);
 ok('two guests are too few to judge', slowest([guest({ out: 60 }), guest({ out: 60 })]) === null);
+{
+  // Willow Springs has its own idea of what was missed, and a longer wait before the photo is part of the plan
+  setLevel('springs');
+  const full = { hearts: 60, group: 150 },
+    three = { hearts: 60, group: 50 };
+  ok('a day of full pictures missed nothing', day(1900, 8, {}, full).missed === '');
+  ok('and a day of threes hears about the empty place', /800 for .*empty place/.test(day(1900, 8, {}, three).missed));
+  ok('waiting for friends is no complaint', /No step/.test(day(1900, 8, { photo: 18 }, full).slow));
+}
 // real days: a pair that hesitates a little is told nothing false, and the sums agree with the score
 for (const id of SPAS) {
   setLevel(id);
