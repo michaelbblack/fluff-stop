@@ -5,7 +5,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Garden | Plan | Folder | State |
 |---|---|---|---|
 | Willow Springs | `fullhouse` | `fullhouse/` | done, the worked example |
-| Moonlight Lagoon | `trail` | `trail/` | old rules |
+| Moonlight Lagoon | `trail` | `trail/` | done |
 | Maple Hollow | `garland` | `garland/` | old rules |
 | Tramline Square | `postcards` | `postcards/` | old rules |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
@@ -58,6 +58,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `guests(book)` | The guest list the way this garden wants it, for example without scents. Must give the same list when asked twice. |
 | `pace` | `{ room, most }`: guests at the start and at most. 4 and 6 if you say nothing. |
 | `stays(S, g)` | A ready guest who stays in the pool on a tap. A held press brings everybody. With a full parade behind them "Swap" is offered only when `early` asks something there, since a tap would do nothing. |
+| `waits(S, p, i)` | The guests behind you wait at the edge of this pool on a tap, which then only brings out whoever is ready. A held press lets them in. If a tap would do nothing at all, `early` has to ask (`t.held` is set), or nothing is offered. |
 | `fireflies: true` | Fireflies are drawn over the pool in `S.fly`, which you set yourself (-1: the tub). The trick `fireflies` is the old 30-second clock and would set it too, so take that name out of the garden's `tricks`. |
 
 A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helper, no order card and no rain check at closing. It may be set in `on('invite')`: one press of Y asks everybody near, and each is looked at again.

@@ -1,4 +1,4 @@
-import { guestById } from '../../src/sim.js';
+import { guestById, poolAccepts } from '../../src/sim.js';
 import { leading, poolOf } from './common.mjs';
 const ROUND = [1, 2, 0], // right pool, tub, left pool
   days = new WeakMap();
@@ -33,5 +33,16 @@ export default {
       return k === n || n < 0 || friend ? v + 20 : null;
     },
   }),
-  half: () => ({ trio: 1, job: (S, p, i, v, j) => (poolOf(j) >= 0 && poolOf(j) === next(S) ? v + 15 : v) }),
+  // at home, following loosely: the fireflies' pool if somebody can get in there now, or else any other rather than wait
+  half: () => ({
+    trio: 1,
+    job(S, p, i, v, j) {
+      const k = poolOf(j);
+      if (k < 0) return v;
+      const mine = S.guests.filter(g => g.state === 'follow' && g.leader === i && !g.soaked);
+      if (!mine.length) return v + (k === S.fly ? 15 : 0);
+      if (k === S.fly || S.pools[k].seats.some(id => guestById(S, id)?.soaked === false)) return v + 20;
+      return mine.some(g => poolAccepts(S, S.fly, g)) ? null : v;
+    },
+  }),
 };
