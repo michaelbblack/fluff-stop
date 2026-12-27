@@ -68,6 +68,8 @@ export function createSim({
       dip: null,
       knock: null,
       boop: 0,
+      hip: 0, // mid hip bump
+      rest: 0, // Kiko: until his hips are ready for the next one
       stats: { fizz: 0, crowns: 0, dried: 0, invites: 0, pets: 0, tosses: 0, catches: 0, flits: 0, photos: 0, dist: 0 },
     })),
     guests: [],

@@ -120,7 +120,14 @@ const secs = (G, what) => (G.sec >= 1 ? `${Math.round(G.sec)}s ${what}` : ''),
 const GAVE = {
   bee: ['big paws', G => secs(G, 'of work saved')],
   pj: ['cuddles', G => [pts(G), many(G.hearts, 'extra heart')]],
-  kiko: ['zoomies', G => many(G.n, 'time')],
+  kiko: [
+    'rump',
+    G => [
+      many(G.hips, 'hip bump'),
+      many(G.n - (G.hips || 0) - (G.sits || 0), 'solo zoom'),
+      secs(G, 'of pressing saved'),
+    ],
+  ],
   marmalade: ['sunshine', G => secs(G, 'of drying saved')],
   patches: ['deft paws', G => [pts(G), many(G.hearts, 'heart'), secs(G, 'saved')]],
   juniper: ['calm', G => secs(G, 'of waiting saved')],
@@ -569,7 +576,8 @@ export function createUI() {
           d.inn.innerHTML = ICON[icon] || '';
           d.inn.style.background = TINT[icon] || '#ffd3dc';
         }
-        const word = BUSY[kind] || planHere().busy?.[kind] || '';
+        const sits = kind === 'press' && p.trait === 'kiko'; // up on the bowl, so the ring goes above his ears
+        const word = (sits && 'Squashing') || BUSY[kind] || planHere().busy?.[kind] || '';
         if (d.word !== word) d.b.textContent = d.word = word;
         // a question's ring stands low, in front of what you are deciding about
         d.at = [
@@ -578,11 +586,13 @@ export function createUI() {
             ? w.y
             : d.low
               ? 0.35
-              : kind === 'press' || kind === 'weave' || kind === 'mop'
-                ? 2.55
-                : kind === 'wake'
-                  ? 2
-                  : 2.6,
+              : sits
+                ? 3.35
+                : kind === 'press' || kind === 'weave' || kind === 'mop'
+                  ? 2.55
+                  : kind === 'wake'
+                    ? 2
+                    : 2.6,
           w.low ? p.z + 1.3 : d.asked ? Math.max(w.z, p.z) : w.z,
         ];
         d.off = 0.6;
@@ -722,6 +732,7 @@ export function createUI() {
   };
   /** Takes a callout away early, if it is still this one. */
   api.calledOff = icon => api._called === icon && call.classList.remove('on');
+  api.calling = () => call.classList.contains('on');
   api.callout = (icon, title, text, secs = 5) => {
     api._called = icon;
     call.innerHTML = `${ic(icon)}<div><b>${title}</b><p>${text}</p></div>`;

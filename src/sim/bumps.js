@@ -1,9 +1,9 @@
 // Nobody walks through anybody.
 import { LEVEL as L } from '../level.js';
-import { ev } from './events.js';
+import { ev, gave } from './events.js';
 import { cell, inStream, solid } from './paths.js';
 import { collide } from './players.js';
-import { DT } from './rules.js';
+import { DT, GIFT } from './rules.js';
 /* ---------- nobody walks through anybody ---------- */
 export const WIDE = { bunny: 0.27, duck: 0.28, sheep: 0.37, capybara: 0.37, panda: 0.33 },
   PR = 0.32,
@@ -124,6 +124,7 @@ function meet(S, a, b, nx, nz) {
     const v = (p.vx - o.vx) * ux + (p.vz - o.vz) * uz,
       dash = p.dash > 0 || o.dash > 0;
     if (v < 2 || S.bumpCd > 0) return;
+    if (dash && (p.trait === 'kiko' || o.trait === 'kiko')) return hipBump(S, p, o);
     S.bumpCd = dash ? 0.5 : 0.8;
     ev(S, 'bump', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { dash, by: p.dash > 0 ? p.i : o.i });
     if (!dash) {
@@ -147,4 +148,22 @@ function meet(S, a, b, nx, nz) {
     ev(S, 'excuse', o, { p: p.i, g: o.id, species: o.species });
     if (WALK[o.state]) o.scoot = { x: ux * 3, z: uz * 3, t: 0.25 };
   }
+}
+/** Kiko's way: nobody is knocked anywhere, both of you get the zoomies, and then his hips want a rest. Work goes on. */
+function hipBump(S, p, o) {
+  const his = [p, o].filter(q => q.trait === 'kiko'),
+    zoom = !his.some(q => q.rest > 0),
+    by = p.dash > 0 ? p.i : o.i;
+  S.bumpCd = 0.5;
+  for (const q of [p, o]) {
+    q.dash = 0;
+    q.vx = q.vz = 0;
+    q.hip = zoom ? 0.5 : 0.3;
+    if (zoom) q.buff = Math.max(q.buff, GIFT.zoom);
+  }
+  ev(S, 'bump', { x: (p.x + o.x) / 2, z: (p.z + o.z) / 2 }, { dash: false, hip: true, zoom, by });
+  if (!zoom) return;
+  for (const q of his) q.rest = GIFT.hipRest;
+  const k = his.find(q => q.i === by) || his[0];
+  gave(S, k, k, { hips: 1 });
 }

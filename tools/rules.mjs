@@ -3,7 +3,7 @@ import { createHints } from '../src/hint.js';
 import { LEVEL as LV, SPAS, hooks, setLevel } from '../src/level.js';
 // focused checks for rules that were once wrong
 import './test-level.mjs';
-import { admit, cap, createSim, step, canPour, pose, RULES, SPECIES } from '../src/sim.js';
+import { admit, cap, createSim, step, canPour, pose, rate, RULES, SPECIES } from '../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -203,6 +203,98 @@ ok(
   'Kiko gets zoomies from a leap, others do not',
   hop('kiko').join() === 'true,true' && hop('bee').join() === 'true,false' && hop().join() === 'true,false',
 );
+// Kiko's rump: a dash into each other sends both of them off, nobody is knocked anywhere, and then his hips rest
+{
+  const meet = (traits, by = 0, set = () => {}) => {
+    const S = createSim({ traits });
+    S.arriveIn = 1e9;
+    run(S, N, N, 2);
+    S.guests.length = 0;
+    const [a, b] = S.players;
+    Object.assign(a, { x: -1.6, z: 3.2, heading: Math.PI / 2 });
+    Object.assign(b, { x: -0.3, z: 3.2, heading: -Math.PI / 2 });
+    set(S, a, b);
+    const at = S.players.map(p => p.x),
+      seen = [];
+    for (let k = 0; k < 40; k++) {
+      const go = { mx: by ? -1 : 1, b: 1 };
+      const on = !seen.includes('bump'); // let go of the stick when it happens
+      run(S, by || !on ? N : go, by && on ? go : N);
+      seen.push(...S.events.map(e => e.type));
+      S.events.length = 0;
+    }
+    return { S, a, b, seen, moved: Math.abs(S.players[1 - by].x - at[1 - by]) };
+  };
+  const zoomed = r => r.a.buff > 6 && r.b.buff > 6,
+    calm = r => r.moved < 0.3 && !r.a.knock && !r.b.knock;
+  for (const [n, t, by] of [
+    ['Kiko dashes', ['kiko', 'bee'], 0],
+    ['his partner dashes', ['kiko', 'bee'], 1],
+    ['he is player two', ['pj', 'kiko'], 0],
+    ['two of him', ['kiko', 'kiko'], 0],
+  ]) {
+    const r = meet(t, by);
+    ok(
+      `hip bump, ${n}: zoomies for both, nobody knocked back (${r.moved.toFixed(2)} m)`,
+      zoomed(r) && calm(r) && r.S.players.every(p => p.trait !== 'kiko' || p.rest > 12),
+    );
+  }
+  const plain = meet(['bee', 'pj']);
+  ok('anybody else still bounces', !(plain.a.buff > 0) && plain.moved > 0.4);
+  const tired = meet(['kiko', 'bee'], 0, (S, a) => (a.rest = 5));
+  ok('hips at rest: a soft bump and no zoomies', !(tired.a.buff > 0) && !(tired.b.buff > 0) && calm(tired));
+  const busy = meet(['kiko', 'bee'], 0, (S, a, b) => {
+    S.mortars[0].item = 'mint';
+    S.tapWork = true;
+    b.work = { kind: 'press', i: 0, x: b.x, z: b.z, from: 0 };
+  });
+  ok('a hip bump does not stop anybody’s work', busy.b.work?.kind === 'press' && busy.b.buff > 6);
+  // at it for two minutes on end
+  const S = createSim({ traits: ['kiko', 'bee'] });
+  S.arriveIn = 1e9;
+  let on = 0,
+    bumps = 0,
+    ready = 0;
+  for (let k = 0; k < 7200; k++) {
+    const [a, b] = S.players,
+      dx = b.x - a.x,
+      dz = b.z - a.z,
+      d = Math.hypot(dx, dz) || 1;
+    run(S, { mx: dx / d, mz: dz / d, b: k % 2 }, { b: 0 });
+    for (const e of S.events) {
+      if (e.type === 'bump' && e.zoom) bumps++;
+      if (e.type === 'rump') ready++;
+    }
+    S.events.length = 0;
+    if (b.buff > 0) on++;
+  }
+  ok(
+    `dashing at each other all the time: ${bumps} real bumps in two minutes, zoomies ${Math.round(on / 72)}% of the time`,
+    bumps >= 7 && bumps <= 9 && on < 7200 * 0.56 && ready >= bumps - 1,
+  );
+  const G = createSim({ traits: ['kiko'] }),
+    g = guest(G, { state: 'idle', x: -0.4, z: 3.2 });
+  Object.assign(G.players[0], { x: -1.6, z: 3.2, heading: Math.PI / 2, rest: 0 });
+  G.players[1].x = -7;
+  const polite = [];
+  for (let k = 0; k < 12; k++) {
+    run(G, { mx: 1, b: 1 });
+    polite.push(...G.events.map(e => e.type));
+    G.events.length = 0;
+  }
+  ok(
+    'a guest in his way only hops aside, and his hips stay rested',
+    polite.includes('excuse') && !polite.includes('bump') && !(G.players[0].rest > 0) && Math.abs(g.x + 0.4) < 1.2,
+  );
+  const speed = (job, t, o = {}) => rate({ trait: t, buff: 0, power: 0, ...o }, job);
+  ok(
+    'sitting makes light work of herbs; other jobs wait for the zoomies',
+    speed('press', 'kiko') > 1.3 &&
+      speed('weave', 'kiko') < 1 &&
+      speed('towel', 'kiko') < 1 &&
+      speed('towel', 'kiko', { buff: 1 }) > 1.5,
+  );
+}
 // falling in: only by walking straight at the water for a moment, and only ever a short pause
 {
   const at = (z, I, n, o = {}) => {

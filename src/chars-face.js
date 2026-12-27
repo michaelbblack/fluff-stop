@@ -386,7 +386,8 @@ bool hide=(pt>.5&&pt<1.5&&uFace.x<.14)||(pt>1.5&&pt<2.5&&uFace.x>=.14)||(pt>3.5&
 // ------------------------------------------------------------------ apron
 export function buildApron(bk) {
   // species with waistApron leave out the bib and straps
-  const f = bk.partial(q => q.tag === 'torso'),
+  const wide = bk.sp.o?.rump, // round hips: the skirt goes over the thighs as well, and the bow ties above the tail
+    f = bk.partial(q => q.tag === 'torso' || (wide && q.tag === 'leg')),
     fa = bk.partial(q => q.tag === 'torso' || q.tag === 'arm');
   const rad = (th, y, g = f) => {
     const dx = sin(th),
@@ -409,7 +410,7 @@ export function buildApron(bk) {
     P.push(x, y, z);
     K.push(u, v, e, part);
     const c = ss(0.36, 0.54, y),
-      l = leg * 0.45;
+      l = leg * (wide ? 0.55 : 0.45);
     BI.push(B.body, B.chest, B.legL, B.legR);
     const s = ss(-0.09, 0.09, x);
     const w = [(1 - c) * (1 - l), c * (1 - l), l * s, l * (1 - s)].map(v => Math.round(v * 255));
@@ -425,7 +426,7 @@ export function buildApron(bk) {
         I.push(a, a + c + 1, a + 1, a + 1, a + c + 1, a + c + 2);
       }
   };
-  const Wy = 0.475,
+  const Wy = wide ? 0.505 : 0.475,
     off = 0.023 + (bk.sp.real ? 0.004 + max(0, (bk.sp.o.coat || 1) - 1) * 0.016 : 0),
     hq = bk.sp.real ? 3 : 1,
     fold = (th, v) =>
@@ -436,7 +437,7 @@ export function buildApron(bk) {
   grid(10 * hq, 40 * hq, (v, u) => {
     const th = (u * 2 - 1) * 1.85,
       round = max(0, abs(u * 2 - 1) - 0.72) / 0.28,
-      y = Wy - v * (0.255 - 0.1 * round * round);
+      y = Wy - v * (Wy - 0.22 - 0.1 * round * round);
     const r =
       max(rad(th, max(y, 0.33)), rad(th, Wy - 0.02) * 0.9) +
       off +
@@ -451,7 +452,7 @@ export function buildApron(bk) {
       y,
       min((1 - v) * 0.24, (1 - abs(u * 2 - 1)) * 0.36),
       0,
-      v * ss(1.6, 0.9, abs(th)),
+      (wide ? ss(0.3, 0.95, v) : v) * ss(1.6, 0.9, abs(th)),
     );
   });
   // bib
@@ -501,7 +502,7 @@ export function buildApron(bk) {
           [s * 0.95, 0.668],
           [s * 1.7, 0.69],
           [s * 2.5, 0.62],
-          [s * 3.0, 0.49],
+          [s * 3.0, Wy + 0.015],
         ],
         0.032,
         2,

@@ -621,6 +621,29 @@ const SFX = {
       }
     },
   ],
+  // a hip bump: rounder than a boing, with a second little bounce
+  hip_bump: [
+    0.9,
+    0.3,
+    0.03,
+    0.15,
+    (o, sr) => {
+      for (const [t0, f0, amp] of [
+        [0, 120, 1],
+        [0.24, 165, 0.45],
+      ]) {
+        const i0 = Math.floor(t0 * sr),
+          n = Math.floor(0.55 * sr);
+        let ph = 0;
+        for (let i = 0; i < n; i++) {
+          const t = i / sr,
+            f = f0 + 110 * t + 75 * Math.exp(-t * 6) * Math.cos(TAU * 9 * t);
+          ph += (TAU * f) / sr;
+          o[i0 + i] += amp * (Math.sin(ph) + 0.3 * Math.sin(ph * 2)) * Math.exp(-t * 7) * Math.min(1, t / 0.01);
+        }
+      }
+    },
+  ],
   squeak: [0.25, 0.14, 0.06, 0.12, (o, sr) => voiced(o, sr, 0.01, 0.16, x => 760 + 330 * Math.sin(x * 2.6), 1, 1200)],
   yawn: [
     1.1,
@@ -839,6 +862,17 @@ const SFX = {
     (o, sr, r) => {
       tone(o, sr, 0, 0.2, glide(200, 105, 0.1), 1, 0.004, 0.06);
       noise(o, sr, 0.03, 0.28, 0.8, 900, 0.8, 'bp', bell, r);
+    },
+  ],
+  // the soft way to squash a herb
+  do_sit: [
+    0.4,
+    0.28,
+    0.05,
+    0.08,
+    (o, sr, r) => {
+      tone(o, sr, 0, 0.26, t => 105 + 60 * t + 30 * Math.exp(-t * 9) * Math.cos(TAU * 10 * t), 1, 0.012, 0.08);
+      noise(o, sr, 0.01, 0.22, 0.5, 620, 0.8, 'bp', bell, r);
     },
   ],
   do_weave: [
