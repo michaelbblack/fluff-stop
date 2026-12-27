@@ -1,12 +1,26 @@
 // Maple Hollow, one small go at it: two garlands are up already. Weave the third, hang it, and open the fair together.
 import { FLOWER, LEVEL as L } from '../../level.js';
-import { RULES, pose } from '../../sim.js';
+import { RULES, findPath, pose } from '../../sim.js';
 import { ROW, WORTH, legs } from './plan.js';
 
 const FRIENDS = [
   ['duck', 0, 'Waffles', null, null],
   ['panda', 0, 'Maple', null, null],
 ];
+/** Someone who has no player walks to the arch and puts a paw up there. */
+function waitAt(p, x, z, m) {
+  const d = Math.hypot(x - p.x, z - p.z);
+  if (d < 0.5 || (m.walk = (m.walk || 0) + 1) > 60 * 20) {
+    if (d > 1.2) Object.assign(p, { x, z }); // no way through at all: rather there than never
+    return true;
+  }
+  const to = findPath(p.x, p.z, x, z, true, 9).find(q => Math.hypot(q.x - p.x, q.z - p.z) > 0.35) || { x, z },
+    l = Math.hypot(to.x - p.x, to.z - p.z) || 1;
+  p.vx = ((to.x - p.x) / l) * 4;
+  p.vz = ((to.z - p.z) / l) * 4;
+  p.heading = Math.atan2(p.vx, p.vz);
+  return false;
+}
 export default {
   garland({ S, C, m, seen, st, wait, holder, hands, near }) {
     const G = S.garland,
@@ -19,7 +33,8 @@ export default {
       G.hung[2] = 'poppy';
       G.n = 2;
     }
-    const helper = !C.duo && S.players[1 - C.people[0]];
+    const helper = !C.duo && S.players[1 - C.people[0]],
+      there = helper && !G.open && waitAt(helper, here.x + 0.7, here.z, m);
     if (seen.photo) return null;
     if (S.photo.t !== null) return wait('smile', `Smile! The camera counts to ${RULES.photo}.`);
     if (G.open) {
@@ -33,12 +48,9 @@ export default {
       );
     }
     if (G.n >= ROW) {
-      if (helper) {
-        // the helper is there already, with a paw up
-        if (Math.hypot(helper.x - here.x, helper.z - here.z) > 1.2)
-          Object.assign(helper, { x: here.x + 0.7, z: here.z });
-        helper.raise = 1;
-      }
+      if (helper && !there)
+        return wait('coming', 'A full row, and its lantern lights up! Your helper is on the way to the arch.');
+      if (helper) helper.raise = 1;
       return st(
         'open',
         'paw',

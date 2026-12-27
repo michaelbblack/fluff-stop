@@ -485,7 +485,7 @@ const SFX = {
       N(o, sr, 0.015, 84, 0.12, 0.12);
     },
   ],
-  // a whole row: the chord it has been climbing to, and a lantern catching light
+  // a whole row: the chord it has been climbing to, and a lantern catching light. No third in it: two of the rows are minor
   row: [
     2,
     0.3,
@@ -493,7 +493,7 @@ const SFX = {
     0.4,
     (o, sr, r) => {
       noise(o, sr, 0, 0.45, 0.35, x => 500 + 1500 * x, 0.8, 'bp', bell, r);
-      [53, 65, 69, 72, 77].forEach((m, i) => N(o, sr, 0.04 + i * 0.045, m, i ? 0.6 : 0.8, 0.45));
+      [53, 60, 65, 72, 77].forEach((m, i) => N(o, sr, 0.04 + i * 0.045, m, i ? 0.6 : 0.8, 0.45));
       sparkle(o, sr, r, 0.36, 5, 0.22);
     },
   ],

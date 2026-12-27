@@ -214,11 +214,12 @@ export const LEVELS = {
     ...same,
     name: 'Maple Hollow',
     line: 'Autumn. An arch to dress, and a fair.',
+    opening: 'Dress the arch first, then open the fair together.',
     plan: 'garland',
     need: 4,
     hints: 'button',
     book: 11,
-    stars: [700, 1800, 3600, 4700],
+    stars: [700, 1800, 3650, 4700],
     lantern: 6200,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],

@@ -12,6 +12,7 @@ export const HOOKS = 12,
   OPENS = 140; // seconds: if nobody has opened the fair by now, it opens by itself
 const LEG = 1.95,
   SHARE = { pair: 140, spare: 34 }, // what weaving is worth to whoever has taken it on, and to the other one
+  FOR_GUESTS = { invite: 1, enter: 1, out: 1, place: 1, pet: 1 },
   COUNT = ['no', 'one', 'two', 'three', 'four'];
 export const count = n => COUNT[n];
 export const rowsWord = n => (n === 1 ? 'one row' : `${COUNT[n]} rows`);
@@ -22,10 +23,14 @@ export const opensIn = S => (S.arriveIn > 1e6 ? 1e9 : Math.min(OPENS, (S.dayLeng
 export const rowsUp = S => Math.floor(S.garland.n / ROW);
 const loose = t => t?.kind === 'flower' || t?.kind === 'crown';
 /** Around the arch and its camera: where a high paw means "open the fair". */
-const atArch = p => {
+const atArch = (p, more = 0) => {
   const A = L.photo.arch;
-  return Math.abs(p.x - A.x) < 2.7 && p.z > A.z - 1.2 && p.z < L.photo.camera.z + 1;
+  return Math.abs(p.x - A.x) < 2.7 + more && p.z > A.z - 1.2 - more && p.z < L.photo.camera.z + 1 + more;
 };
+/** Whoever is at the arch with a finished garland in their paws hangs it up before the ribbon falls. */
+const lastMinute = S => S.players.filter(p => p.item?.kind === 'crown' && atArch(p, 1.8));
+/** How many rows the fair would open with right now. */
+export const wouldOpen = S => Math.floor(Math.min(HOOKS, S.garland.n + lastMinute(S).length) / ROW);
 /** Which hook of the row in hand this leg reaches first: its own side, then the top, then the far side. */
 const hookFor = (G, leg) => {
   const first = Math.floor(G.n / ROW) * ROW;
@@ -38,7 +43,7 @@ const underWay = S =>
   [...S.players.map(p => p.item), ...S.tables, ...S.floor.map(f => f.item), ...S.tosses.map(t => t.item)].filter(loose)
     .length;
 
-function hang(S, p, t) {
+function hang(S, p, t, last = false) {
   const G = S.garland,
     slot = hookFor(G, t.i),
     flower = p.item.type;
@@ -49,11 +54,15 @@ function hang(S, p, t) {
   p.item = null;
   const rows = rowsUp(S),
     full = G.n % ROW === 0;
-  ev(S, 'hang', t, { p: p.i, slot, flower, n: G.n, row: Math.floor(slot / ROW), full, rows, worth: WORTH[rows] });
+  ev(S, 'hang', t, { p: p.i, slot, flower, n: G.n, row: Math.floor(slot / ROW), full, rows, worth: WORTH[rows], last });
 }
 /** Ribbon off, lanterns on. Every flower still lying about goes up in the air, so nobody is left holding one. */
 function openFair(S, by) {
   const G = S.garland;
+  for (const p of lastMinute(S)) {
+    const i = p.x < L.photo.arch.x ? 0 : 1;
+    if (G.n < HOOKS) hang(S, p, { i, ...legs()[i] }, true);
+  }
   G.open = true;
   G.at = S.time;
   G.rows = rowsUp(S);
@@ -88,6 +97,8 @@ function weaver(S, i, as) {
   const idle = S.time - G.last[o]; // seconds since the other one last had to do with flowers
   return agreed ? !(G.last[o] > 0 && idle < 14) : idle > 22 && S.time > 22;
 }
+/** Nobody is seeing to the guests: the other one has done nothing for them in a good while. */
+const forgotten = (S, i) => S.time - S.garland.kind[1 - i] > 24;
 /** Seconds one more garland would take a pair like this, judged by how it has gone so far. */
 const pace = S => (S.garland.n ? S.time / (S.garland.n + 0.5) : 14);
 /** Enough rows are up for a good fair, or there is no time left to finish another. */
@@ -170,6 +181,11 @@ export default {
     );
   },
   praise: S => (S.garland.rows < 3 ? null : ''),
+  /** The arch is what there is to see until the opening: whoever waits beside a full one keeps quiet about it. */
+  bubble: (S, g) =>
+    !S.garland.open && !S.photo.spots.includes(null) && g.state === 'idle' && g.soaked && g.wet === 0 && atArch(g)
+      ? false
+      : null,
   /** Everybody under the arch turns to look when a garland goes up. */
   look(S, g) {
     const q = S.garland.look;
@@ -177,25 +193,40 @@ export default {
   },
 
   begin(S) {
-    // hung: the flower on each hook, row by row (left, top, right). last: when each of you last had to do with flowers
-    S.garland = { hung: Array(HOOKS).fill(null), n: 0, open: false, at: 0, rows: 0, by: [0, 0], last: [0, 0] };
+    // hung: the flower on each hook, row by row (left, top, right). last: when each of you last had to do with flowers.
+    // kind: and when with a guest
+    S.garland = {
+      hung: Array(HOOKS).fill(null),
+      n: 0,
+      open: false,
+      at: 0,
+      rows: 0,
+      by: [0, 0],
+      last: [0, 0],
+      kind: [0, 0],
+    };
   },
   tick(S) {
     const G = S.garland;
     if (G.open) return;
-    for (const p of S.players) if (loose(p.item) || p.work?.kind === 'weave') G.last[p.i] = S.time;
+    for (const p of S.players) {
+      if (loose(p.item) || p.work?.kind === 'weave') G.last[p.i] = S.time;
+      if (p.raise > 0 && S.spirit < 1 && !atArch(p)) p.raise = 0; // walked away: it was not meant after all
+    }
     if (opensIn(S) <= 0) openFair(S, 'itself');
   },
   on(S, e) {
+    if (FOR_GUESTS[e.type]) S.garland.kind[e.p] = S.time;
     if (e.type === 'hipaw' && e.plan && !S.garland.open) openFair(S, 'paw');
   },
   /** The camera has its cover on until the fair opens. */
   shut: S => !S.garland.open,
   paw(S, p) {
     if (S.garland.open || !atArch(p)) return null;
-    const r = rowsUp(S);
-    return `Open the fair${r ? ` with ${rowsWord(r)}` : ''}`;
+    return `Open the fair with ${rowsWord(wouldOpen(S))}`;
   },
+  /** Opening is for good. With fewer rows than it could be, a helper waits a little, in case that paw was only a hello. */
+  doubt: S => wouldOpen(S) < 3 && opensIn(S) > 20 && opensIn(S) < 1e6,
   sorry(S, p) {
     if (S.garland.open || !atArch(p)) return null;
     if (p.item?.kind === 'flower') return 'Weave it at a bench first';
@@ -226,7 +257,11 @@ export default {
   trio: 1, // after the opening nothing is gained by waiting for a full picture
   job(S, p, i, v, j) {
     const act = j.acts?.[0];
-    if (j.weave) return v + (weaver(S, i, j.as) ? SHARE.pair : SHARE.spare);
+    if (j.weave) {
+      // a helper with nobody beside it stops at two rows: there are guests waiting
+      const enough = j.as === 'helper' && (S.garland.n >= 9 || (S.garland.n >= 6 && S.time > 80)) && forgotten(S, i);
+      return enough ? v : v + (weaver(S, i, j.as) ? SHARE.pair : SHARE.spare);
+    }
     if (act !== 'shutter') return v;
     if (S.garland.open) return v + 6;
     return dressed(S) ? v + 70 : null;

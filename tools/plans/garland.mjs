@@ -167,6 +167,47 @@ for (const [name, set] of Object.entries(HELPER)) {
   ok(`but comes to a raised paw`, S.garland.open && S.garland.byPaw === 'paw');
 }
 {
+  // the last garland, still in somebody's paws at the opening
+  const S = day();
+  dress(S, 8);
+  put(S, 0, { x: FRONT.x - 0.4, z: FRONT.z });
+  put(S, 1, { x: FRONT.x + 0.4, z: FRONT.z });
+  S.players[1].item = { kind: 'crown', type: 'daisy', age: 0 };
+  const says = P.paw(S, S.players[0]),
+    e = open(S);
+  ok(
+    `a garland in hand at the opening is hung first, as the button said: ${says}`,
+    /three rows/.test(says) && S.garland.rows === 3 && !e.find(q => q.type === 'fair').spare.length,
+  );
+}
+{
+  // a paw up too early: a helper comes, but leaves time to think better of it
+  const after = away => {
+    const S = day(),
+      b = createBot(1, HELPER.keen);
+    dress(S, 3);
+    put(S, 0, FRONT);
+    put(S, 1, { x: FRONT.x - 3, z: FRONT.z });
+    step(S, [{ y: 1 }, {}]);
+    const t = S.time;
+    while (!S.garland.open && S.time < t + 9) step(S, [away && S.time > t + 2.5 ? { mx: -1 } : {}, b(S)]);
+    return S.garland.open ? S.time - t : 0;
+  };
+  ok(`a helper answers an early paw after ${after(false).toFixed(1)}s`, after(false) > 3.5);
+  ok('walking away from the arch lowers it again', !after(true));
+}
+{
+  // nobody beside it at all: guests must not sit there until the fair opens
+  const S = createSim({ roles: ['host', 'host'] }),
+    b = createBot(1, HELPER.easy);
+  while (S.time < 135) step(S, [{}, b(S)]);
+  const washed = S.guests.filter(g => g.soaked || g.state === 'soak').length;
+  ok(
+    `left alone, it looks after guests too: ${washed} by 135s, ${S.garland.n} garlands`,
+    washed >= 2 && S.garland.n >= 6,
+  );
+}
+{
   // the other way about: somebody who weaves all the time gets the guests seen to
   const S = createSim({ roles: ['host', 'host'] }),
     b = createBot(1, HELPER.easy);

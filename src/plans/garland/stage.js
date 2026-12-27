@@ -4,19 +4,27 @@ import * as THREE from 'three';
 import { groundY } from '../../env.js';
 import { FLOWER, LEVEL as L } from '../../level.js';
 import { getKit, rng } from '../../props-kit.js';
-import { HOOKS, ROW, ROWS, opensIn } from './plan.js';
+import { ICON } from '../../icons.js';
+import plan, { HOOKS, ROW, ROWS, WORTH, opensIn, wouldOpen } from './plan.js';
 import * as shape from './shapes.js';
 
 const RX = 1.92,
   RY = 1.5,
   Y0 = 0.42, // the arch as photoArch() in env-build.js draws it
   HEADS = 15, // flower heads in a garland
-  LEAVES = 11,
+  LEAVES = 9,
   UNROLL = 1.15, // seconds a garland takes to unroll
   TYPES = Object.keys(FLOWER),
-  LEAF = ['#e8542b', '#f58a32', '#ffc04a', '#c93d2a', '#8f9a3a', '#6f9440'].map(c => new THREE.Color(c)),
+  LEAF = Object.fromEntries(
+    // whatever sets the flowers off: green and gold round the red ones, autumn round the pale ones
+    Object.entries({
+      poppy: ['#7f9a3c', '#a8b04a', '#ffc04a', '#6f8f40'],
+      peony: ['#e8703a', '#ffc04a', '#8f9a3a', '#d9542f'],
+      daisy: ['#e8542b', '#f58a32', '#ffb63f', '#8f9a3a'],
+    }).map(([k, list]) => [k, list.map(c => new THREE.Color(c))]),
+  ),
   GLOW = ['#ff8f6b', '#ffd36b', '#ff9fc4', '#ffb347'].map(c => new THREE.Color(c)),
-  PAPER = new THREE.Color('#a08f7e'),
+  PAPER = new THREE.Color('#d8c3a2'),
   DARK = new THREE.Color('#6d6258'),
   WARM = new THREE.Color('#ffd98a'),
   FLAGS = ['#ff8f7e', '#ffd36b', '#8fd6cd', '#ffb7cf', '#fff6e6', '#f2703d'].map(c => new THREE.Color(c)),
@@ -91,7 +99,7 @@ export function createStage(scene, { quality = 2, ctx }) {
   };
 
   /* ---------- the arch ---------- */
-  mesh(shape.twigs(at));
+  const twigs = mesh(shape.twigs(at));
   // where each garland goes. A row runs all the way round: up the left leg, over the top, down the right leg
   const SPAN = [
       [3.4, 2.24],
@@ -117,11 +125,11 @@ export function createStage(scene, { quality = 2, ctx }) {
       [a0, a1] = SPAN[i % ROW],
       heads = [],
       leaves = [];
-    const spot = (t, wide, list, size) => {
+    const spot = (t, wide, list, size, back = 0) => {
       const a = a0 + (a1 - a0) * t,
         loop = (row.loops || 0) * Math.cos(t * Math.PI * 6), // the last row hangs in loops
         out = row.out + loop + (r() - 0.5) * wide,
-        front = row.front + (r() - 0.5) * wide,
+        front = row.front - back + (r() - 0.5) * wide * (back ? 0.3 : 1),
         p = at(a, out, front);
       if (p.y < 0.1) p.y = 0.1;
       const q = new THREE.Quaternion().setFromUnitVectors(up, facing(a, out, front));
@@ -130,8 +138,8 @@ export function createStage(scene, { quality = 2, ctx }) {
     };
     for (let k = 0; k < HEADS; k++) spot((k + 0.5) / HEADS, 0.06, heads, row.size * (k % 3 === 1 ? 0.76 : 1) * (0.92 + r() * 0.2)); // prettier-ignore
     for (let k = 0; k < LEAVES; k++) {
-      spot((k + 0.5) / LEAVES, 0.3, leaves, 0.26 + r() * 0.12);
-      leaves[k].color = LEAF[Math.floor(r() * (Math.floor(i / ROW) % 2 ? 6 : 4))];
+      spot((k + 0.5) / LEAVES, 0.34, leaves, 0.25 + r() * 0.1, 0.09); // tucked in behind, so that the flowers show
+      leaves[k].tone = Math.floor(r() * 4);
     }
     return { heads, leaves, mid: at((a0 + a1) / 2, 0, 0.16) };
   });
@@ -151,7 +159,7 @@ export function createStage(scene, { quality = 2, ctx }) {
     const g = { i, m, t: from < 0 ? 99 : 0, h0: used[type], l0: used.leaves, order: q => (side === 2 || back ? 1 - q.t : q.t) }; // prettier-ignore
     used[type] += HEADS;
     used.leaves += LEAVES;
-    slots[i].leaves.forEach((q, k) => leaves.setColorAt(g.l0 + k, q.color));
+    slots[i].leaves.forEach((q, k) => leaves.setColorAt(g.l0 + k, LEAF[type][q.tone]));
     leaves.instanceColor.needsUpdate = true;
     count();
     growing.push(g);
@@ -280,6 +288,9 @@ export function createStage(scene, { quality = 2, ctx }) {
   // and the cloth over the camera
   const cloth = mesh(shape.cover());
   cloth.position.set(L.photo.camera.x, shape.COVER, L.photo.camera.z);
+  // Last in line, and there all day. With the cloth gone the last shadow would be that of many small things at once, and the
+  // scenery, first in line, would then need a shadow shader nobody has prepared.
+  root.add(twigs);
 
   /* ---------- the day ---------- */
   let day = null,
@@ -324,6 +335,7 @@ export function createStage(scene, { quality = 2, ctx }) {
     ctx.fx.burst('petals', s.mid.x, s.mid.y + 0.2, s.mid.z, { color: FLOWER[e.flower].color, count: 12 });
     ctx.fx.burst('sparkle', s.mid.x, s.mid.y, s.mid.z, { count: 6 });
     ctx.hap(e.p, 0.2, 0.45, 110);
+    if (e.last) return true; // hung in the very moment of opening: the fair has the word
     if (!e.full) {
       const left = ROW - (e.n % ROW);
       ctx.ui.float(e.x, 2.1, e.z, 'Lovely!', left === 1 ? 'One more for this row' : 'Two more for this row', 1.6);
@@ -345,6 +357,7 @@ export function createStage(scene, { quality = 2, ctx }) {
   function onFair(e, S) {
     open = 1e-3;
     ctx.audio.play('fair');
+    ctx.ui.calledOff('garland'); // "opens in 20 seconds" is old news now
     ctx.hap(0, 0.4, 0.7, 260);
     ctx.hap(1, 0.4, 0.7, 260);
     ctx.fx.burst('wave', A.x, 0.2, A.z + 1, { r: 5.5, color: '#ffcf8a', life: 1.4 });
@@ -398,7 +411,9 @@ export function createStage(scene, { quality = 2, ctx }) {
           beat = k * (0.93 + 0.07 * Math.sin(t * 2.3 + i * 1.7));
         o.rotation.set(0, i, 0.05 * Math.sin(t * 1.4 + i) + swing[i] * 0.5 * Math.sin(t * 9));
         o.position.copy(p);
-        o.scale.setScalar(0.4 + 0.06 * k + 0.12 * swing[i]);
+        // folded flat until its row is full, and then it drops open
+        const w = 0.42 + 0.12 * k + 0.12 * swing[i];
+        o.scale.set(w, 0.13 + 0.41 * k + 0.12 * swing[i], w);
         o.updateMatrix();
         paper.setMatrixAt(i, o.matrix);
         paper.setColorAt(i, c.lerpColors(PAPER, GLOW[i], k).multiplyScalar(1 + 0.25 * k));
@@ -453,6 +468,20 @@ export function createStage(scene, { quality = 2, ctx }) {
         rain = 2.6 / rows;
         const worn = G.hung.filter(Boolean);
         petalsFrom(1, worn[Math.floor(r() * worn.length)]);
+      }
+      // a paw up at the arch: what it would mean, over the head of whoever holds it, to be seen from across the garden (a lesson has words of its own)
+      const asks = !G.open && S.arriveIn < 1e6 && S.players.find(p => p.raise > 0 && plan.paw(S, p)),
+        n = wouldOpen(S),
+        mate = asks && S.players[1 - asks.i];
+      // side by side with all three rows up there is nothing left to say
+      if (asks && (n < 3 || Math.hypot(mate.x - asks.x, mate.z - asks.z) > 2.2)) {
+        ctx.ui.pin(
+          'openfair',
+          asks.x,
+          2.25,
+          asks.z,
+          `<div class="paper" style="display:flex;align-items:center;gap:.5em;padding:.4em 1.1em .4em .7em;border-radius:1.4em;line-height:1.25"><span class="i" style="font-size:1.9em">${ICON.paw}</span><div><b style="font-size:1.2em">Open the fair?</b><br>${['No rows', 'One row', 'Two rows', 'Three rows', 'Four rows'][n]}: +${WORTH[n]} a guest${n < 3 ? `. With three: +${WORTH[3]}` : ''}</div></div>`,
+        );
       }
       // the last bit before it opens by itself
       const left = opensIn(S);
