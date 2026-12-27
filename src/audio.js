@@ -591,6 +591,38 @@ const SFX = {
       }
     },
   ],
+  // a ticket punched and torn off: click, clack, a small bright bell
+  ticket: [
+    0.9,
+    0.26,
+    0.03,
+    0.16,
+    (o, sr, r) => {
+      for (const [t, f] of [
+        [0, 1500],
+        [0.07, 980],
+      ]) {
+        noise(o, sr, t, 0.03, 0.8, f * 2, 1, 'bp', perc(0.08, 3), r);
+        tone(o, sr, t, 0.08, f, 0.6, 0.001, 0.014);
+      }
+      noise(o, sr, 0.12, 0.13, 0.45, x => 2200 + 2600 * x, 0.9, 'bp', bell, r);
+      N(o, sr, 0.16, 84, 0.5, 0.2);
+      N(o, sr, 0.24, 89, 0.45, 0.24);
+    },
+  ],
+  // the fifth picture on a postcard: a rising tune and the thump of a postmark
+  postcard: [
+    2.4,
+    0.27,
+    0.003,
+    0.35,
+    (o, sr, r) => {
+      [65, 69, 72, 77, 81].forEach((n, i) => N(o, sr, 0.12 + i * 0.13, n, 0.55, 0.3));
+      for (const n of [77, 81, 84, 89]) N(o, sr, 0.92, n, 0.34, 0.5);
+      tone(o, sr, 0.9, 0.22, glide(190, 80, 0.08), 1, 0.003, 0.07);
+      noise(o, sr, 0.9, 0.05, 0.5, 900, 0.8, 'lp', perc(0.08, 3), r);
+    },
+  ],
   // enamel on iron, settling
   clonk: [
     0.7,

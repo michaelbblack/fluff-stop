@@ -258,6 +258,9 @@ export function createUI() {
     root,
     scr,
     hud,
+    get portraits() {
+      return portraits;
+    },
     set portraits(v) {
       portraits = v;
     },

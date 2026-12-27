@@ -513,7 +513,7 @@ function shop(k, o) {
 }
 
 function square(k) {
-  const X = LEVEL.streams[0].x,
+  const X = LEVEL.rails.x,
     ZF = -6.45,
     RED = ['#e8604f', '#fff4e2'],
     TEAL = ['#2f9a9a', '#fff4e2'],
@@ -523,11 +523,11 @@ function square(k) {
     GRN = ['#5fa866', '#fff6e2'];
   // ---- back row, open where the tram comes through
   const back = [
-    [-12.6, 3.5, { c: '#f7c46c', awn: BLU, pic: 'fish', fl: 2, shut: '#4f86b0', top: 'roof' }],
-    [-9.15, 3.3, { c: '#f3a08a', awn: YEL, pic: 'leaf', fl: 1, shut: '#4e8f86', top: 'step', door: -1 }],
-    [-5.75, 3.4, { c: '#9fd0dc', awn: RED, pic: 'cup', fl: 2, shut: '#3f7390', top: 'roof', rc: '#c9604e', chim: 1 }],
+    [-11.55, 3.5, { c: '#f7c46c', awn: BLU, pic: 'fish', fl: 2, shut: '#4f86b0', top: 'roof' }],
+    [2.05, 3.3, { c: '#f3a08a', awn: YEL, pic: 'leaf', fl: 1, shut: '#4e8f86', top: 'step', door: -1 }],
+    [-4.6, 3.4, { c: '#9fd0dc', awn: RED, pic: 'cup', fl: 2, shut: '#3f7390', top: 'roof', rc: '#c9604e', chim: 1 }],
     [
-      -2.35,
+      -1.25,
       3.3,
       {
         c: '#f8e3b6',
@@ -541,10 +541,9 @@ function square(k) {
         pc: '#2f7f86',
       },
     ],
-    [3.75, 3.4, { c: '#f4b3c0', awn: GRN, pic: 'bow', fl: 1, shut: '#7a68a8', top: 'step', door: -1, dc: '#6a5aa0' }],
-    [7.2, 3.4, { c: '#b5d9a6', awn: PNK, pic: 'moon', fl: 2, shut: '#4e8f76', top: 'roof', rc: '#7a6aa8' }],
-    [10.65, 3.4, { c: '#f7c98a', awn: BLU, pic: 'paw', fl: 1, shut: '#c4573f', top: 'gable', rc: '#d9694f', chim: 1 }],
-    [13.6, 2.6, { c: '#c3bfe8', awn: YEL, fl: 2, top: 'roof' }],
+    [5.4, 3.4, { c: '#f4b3c0', awn: GRN, pic: 'bow', fl: 1, shut: '#7a68a8', top: 'step', door: -1, dc: '#6a5aa0' }],
+    [8.8, 3.4, { c: '#b5d9a6', awn: PNK, pic: 'moon', fl: 2, shut: '#4e8f76', top: 'roof', rc: '#7a6aa8' }],
+    [12.2, 3.4, { c: '#f7c98a', awn: BLU, pic: 'paw', fl: 1, shut: '#c4573f', top: 'gable', rc: '#d9694f', chim: 1 }],
   ];
   back.forEach(([x, w, o], i) => k.in(mat(x, 0, ZF), () => shop(k, { w, f: i, ...o })));
   // ---- the sides: station (in) and pension (home), and a house either side of each
@@ -591,7 +590,7 @@ function square(k) {
     k.hip(0, 2.32, -1.2, 1.65, 1.45, 0.7, 0.95, '#4a9aa2', 5);
   });
   // ---- clock tower and the street the tram comes from
-  k.in(mat(-4.6, 0, -15), () => {
+  k.in(mat(X + 5.15, 0, -15), () => {
     k.slab(0, 0, 0, 3, 9.4, 3, { c: '#fbe3bd', c2: '#f0b78e', r: 0.08, noShadow: true });
     for (const y of [6.4, 9.3]) k.slab(0, y, 0, 3.4, 0.22, 3.4, { c: '#fff6e8', noShadow: true });
     clock(k, 0, 7.9, 1.55, 1.05);
@@ -608,7 +607,7 @@ function square(k) {
         const w = 3.4,
           z = -12.5 - i * w,
           h = 4.6 + r() * 3.4;
-        if (s < 0 && i === 0) continue;
+        if (s > 0 && i === 0) continue;
         const x = X + s * (1.75 + 2.1),
           c = C[(i * 2 + (s > 0 ? 3 : 0)) % 7];
         k.tower(x, 0, z, 4.2, h, w - 0.06, c, { cs: 0.95, ch: 1.3, r: 0.06, seed: 0.61 + r() * 0.1 });
@@ -655,38 +654,20 @@ function square(k) {
     [-40, -46, 12],
   ])
     k.ball(x, -1, z, s, { c: '#8fc08a', c2: '#6fa57c', sy: 0.55, noShadow: true });
-  // ---- track: rails right through, a low hedge and rail on both sides, open at the crossings
+  // ---- track: rails from the back street, along the left edge and out at the front
   for (const s of [-1, 1]) {
-    k.box(X + s * 0.46, -0.03, -26, 0.075, 0.07, 70, { c: '#c9ced8', c2: '#8d93a3', r: 0.01, jitter: 0 });
-    k.box(X + s * 0.39, -0.042, -26, 0.05, 0.05, 70, { c: '#3a3640', r: 0.01, jitter: 0, noShadow: true });
-  }
-  {
-    const br = LEVEL.streams[0].bridges,
-      cuts = [-5.2, ...br.flatMap(b => [b.z - b.half - 0.12, b.z + b.half + 0.12]), 7.2];
-    for (let i = 0; i < cuts.length; i += 2) {
-      const a = cuts[i],
-        b = cuts[i + 1];
-      for (const s of [-1, 1]) {
-        const x = X + s * 1.0;
-        k.slab(x, 0, (a + b) / 2, 0.26, 0.16, b - a, { c: '#efe2cc', r: 0.03 });
-        k.hedge(x - 0.1, x + 0.1, a + 0.06, b - 0.06, 0.36);
-        for (const z of [a, b]) {
-          k.cyl(x, 0, z, 0.055, 0.065, 0.5, { c: '#e8604f', seg: 10 });
-          k.cyl(x, 0.28, z, 0.062, 0.062, 0.1, { c: '#fff4e2', seg: 10 });
-          k.ball(x, 0.54, z, 0.075, { c: '#ffe2ac', emis: 1.1, jitter: 0, lo: true });
-        }
-      }
-    }
+    k.box(X + s * 0.46, -0.03, -21, 0.075, 0.07, 80, { c: '#c9ced8', c2: '#8d93a3', r: 0.01, jitter: 0 });
+    k.box(X + s * 0.39, -0.042, -21, 0.05, 0.05, 80, { c: '#3a3640', r: 0.01, jitter: 0, noShadow: true });
   }
   // ---- street furniture
   for (const [x, z] of [
-    [-1.45, -5.95],
-    [2.55, -5.95],
+    [-6.2, -5.95],
+    [3.75, -5.95],
   ])
     lampPost(k, x, 0, z, 2.5, '#2f5d6b', { arm: 0.42 });
   for (const s of [-1, 1]) lampPost(k, s * 9.95, 0, s < 0 ? 4.55 : 5.0, 1.75, '#2f5d6b');
   for (const [x, z, s, o] of [
-    [-9.95, -5.75, 1.15, { c: '#c0e078', c2: '#5c9c4c' }],
+    [-5.0, -5.95, 1.0, { c: '#c0e078', c2: '#5c9c4c' }],
     [9.95, -5.75, 1.15, { c: '#ffdbe6', c2: '#f290b2', cell: CELL.blossom }],
   ]) {
     k.tree(x, 0.25, z, s, o);
@@ -694,12 +675,11 @@ function square(k) {
     k.shade(x, z, 0.7, 0.5);
   }
   for (const [x, w, c, f] of [
-    [-7.3, 2, '#5b9cc6', 1],
+    [-2.9, 2, '#5b9cc6', 1],
     [7.0, 2, '#e8b45c', 0],
   ])
     k.planter(x, -5.8, w, 0.4, 0.32, c, { s: 0.23, fl: [HY[f], HY[2], null] });
   for (const [x, w, c, f] of [
-    [-8.2, 2.2, '#e8b45c', 1],
     [-4.6, 2.2, '#5b9cc6', 3],
     [4.6, 2.4, '#e8705c', 0],
     [8.2, 2.2, '#e8b45c', 5],
@@ -742,8 +722,9 @@ function square(k) {
     lampPost(k, x, 0, z, 0.72 * s, '#2f5d6b');
   }
   const cs = ['#ff8f7e', '#ffd36b', '#8fd6cd', '#ffb7cf', '#fff6e6', '#b79bf0'];
-  k.bun([-10.2, 3.3, -6.3], [-1.45, 2.9, -5.9], 0.55, 26, cs);
-  k.bun([2.55, 2.9, -5.9], [10.3, 3.3, -6.3], 0.5, 24, cs);
+  k.bun([-10.2, 3.5, -6.3], [-6.2, 3.2, -5.95], 0.3, 12, cs);
+  k.bun([-6.2, 2.9, -5.95], [3.75, 2.9, -5.95], 0.6, 28, cs);
+  k.bun([3.75, 2.9, -5.95], [10.3, 3.3, -6.3], 0.45, 18, cs);
   k.bulbs([-10.4, 2.7, 1.0], [-10.2, 2.9, -5.6], 0.3, 9);
   k.bulbs([10.6, 2.7, 1.5], [10.3, 2.9, -5.6], 0.3, 9);
 }

@@ -597,9 +597,12 @@ export function doA(S, p, t) {
     case 'crown':
       crown(S, p, guestById(S, t.i));
       return;
-    case 'invite':
-      follow(S, p, guestById(S, t.i));
+    case 'invite': {
+      const g = guestById(S, t.i);
+      if (g?.aboard) planHere().act?.(S, p, t);
+      else follow(S, p, g);
       return;
+    }
     case 'towel':
       startWork(p, { kind: 'towel', g: t.i, x: t.x, z: t.z, main: !!it }, S.tick);
       return;

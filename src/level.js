@@ -4,7 +4,7 @@
 // its plan. A garden may leave out herbs, mortars, flowers, benches or pegs: give it an empty list.
 // plan: what pays here and why (see plans/README.md). tricks: the rules that differ here, by name (see tricks.js); a plan's own name
 // goes first. fresh: the ones this garden introduces. page: the plan page of a day off.
-// water: 'stream' (dash to hop, walk in and you get wet), 'ice' (cross anywhere, slippery) or 'tram' (a track: gates shut when the tram comes).
+// water: 'stream' (dash to hop, walk in and you get wet), 'ice' (cross anywhere, slippery) or 'none'.
 const rock = (x, z = -3.3) => ({
   x,
   z,
@@ -450,61 +450,69 @@ export const LEVELS = {
       { x: -5.1, z: 2.9 },
     ],
   },
-  // A tram line runs straight through the square. It always waits for everyone to be off the track.
+  // A sightseeing tram stops along the left edge. The square itself is all yours.
   square: {
     ...same,
     city: true,
     name: 'Tramline Square',
-    line: 'City. Mind the little tram.',
+    line: 'City. A tram full of sightseers.',
     plan: 'postcards',
     need: 6,
     hints: 'none',
     book: 77,
-    stars: [600, 1450, 2050, 3400],
-    lantern: 4400,
+    stars: [700, 1700, 3200, 4000],
+    lantern: 4650,
     paths: [],
     lamps: [
-      [-1.0, 1.0, 0.8],
-      [2.3, -4.75, 0.95],
+      [4.55, 0.4, 0.8],
+      [1.15, -4.75, 0.95],
     ],
     theme: 'square',
-    house: -3.0,
+    house: 1.15,
     stone: 99,
     deck: { x: 7.6, z: -2.95, hx: 1.95, hz: 2.32 },
+    rails: { x: -8.05, half: 0.8 }, // the track, along the whole left edge
+    // nobody ever sets foot on the track; then the rack with the postcards, and the wall behind the pools
     walls: [
-      [-3.0, -4.95, 1.6, 0.5],
-      [3.7, -4.95, 1.4, 0.5],
+      [-8.4, 0.3, 1.15, 6.4],
+      [-2.2, 3.8, 2.2, 0.72],
+      [1.15, -4.95, 3.55, 0.5],
     ],
-    water: 'tram',
-    tricks: ['kettle', 'tram'],
-    fresh: ['tram'],
-    tram: { first: 22, every: 34, bell: 4, pass: 4.6 },
-    pools: [rock(-3.0), rock(3.7), tub(4.3, 1.4)],
-    streams: [
-      {
-        x: 0.6,
-        half: 0.85,
-        bridges: [
-          { z: -1.0, half: 0.85 },
-          { z: 2.9, half: 0.85 },
-        ],
-      },
-    ],
-    herbs: typed(-4.5, { mint: -8.4, lavender: -7.1, yuzu: -5.8 }),
-    mortars: row(-1.9, -7.8, -6.2),
-    flowers: typed(4.75, { poppy: 3.2, daisy: 4.5, peony: 5.8 }),
-    benches: row(4.6, 7.2, 8.4),
+    water: 'none',
+    streams: [],
+    tricks: ['postcards'],
+    fresh: ['postcards'],
+    cushions: [],
+    pools: [rock(-0.6), rock(2.9), tub(2.4, 1.3)],
+    herbs: typed(-4.5, { mint: -6.1, lavender: -4.8, yuzu: -3.5 }),
+    mortars: row(-1.9, -5.6, -4.1),
+    flowers: [],
+    benches: [],
     tables: [
-      { x: -6.5, z: 0.2 },
-      { x: 2.5, z: 0.9 },
-      { x: 7.0, z: 1.2 },
+      { x: -4.6, z: 0.6 },
+      { x: -0.4, z: 0.6 },
+      { x: 4.5, z: 1.7 },
     ],
     pegs: row(-4.4, 6.1, 7.05, 8.0, 8.95),
     mats: row(-1.7, 6.0, 7.45, 8.9),
-    photo: arch(-3.5, 0.7),
+    photo: arch(6.95, 1.1),
+    stop: {
+      x: -8.05,
+      z: 2.1, // the middle of the tram while it stands
+      // five seats, two on the left and three on the right, so that everybody can look out
+      seats: [
+        { x: 0.32, z: -1.9 },
+        { x: -0.32, z: -1.0 },
+        { x: 0.32, z: -0.1 },
+        { x: -0.32, z: 0.8 },
+        { x: 0.32, z: 1.7 },
+      ],
+      floor: 0.42,
+    },
+    rack: { x: -2.2, z: 3.8 },
     starts: [
-      { x: -6.2, z: 2.0 },
-      { x: -5.9, z: 3.1 },
+      { x: -5.6, z: 1.8 },
+      { x: -5.4, z: 2.8 },
     ],
   },
   // Everything is made on one side of the canal and used on the other. Two belts run between them.

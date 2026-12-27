@@ -7,7 +7,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Willow Springs | `fullhouse` | `fullhouse/` | done, the worked example |
 | Moonlight Lagoon | `trail` | `trail/` | old rules |
 | Maple Hollow | `garland` | `garland/` | old rules |
-| Tramline Square | `postcards` | `postcards/` | old rules |
+| Tramline Square | `postcards` | `postcards/` | done |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
 | Snowdrop Ridge | `rings` | `rings/` | old rules |
 | Neon Lane | `glowbelt` | `glowbelt/` | old rules |
@@ -60,7 +60,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `stays(S, g)` | A ready guest who stays in the pool on a tap. A held press brings everybody. With a full parade behind them "Swap" is offered only when `early` asks something there, since a tap would do nothing. |
 | `fireflies: true` | Fireflies are drawn over the pool in `S.fly`, which you set yourself (-1: the tub). The trick `fireflies` is the old 30-second clock and would set it too, so take that name out of the garden's `tricks`. |
 
-A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helper, no order card and no rain check at closing. It may be set in `on('invite')`: one press of Y asks everybody near, and each is looked at again.
+A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helper, no order card and no rain check at closing. A plan that offers the press itself (`act: 'invite'` in `actions`, a job of its own in `jobs`) gets it in `act`, and hands them over with `follow`. Somebody who hops down from something starts with `state: 'out'` and `fy`, the height. It may be set in `on('invite')`: one press of Y asks everybody near, and each is looked at again.
 
 ### A press
 
@@ -106,13 +106,15 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 | `wears(S, g)` | What a guest has on their head for free: `'wear:leaf'`, `'wear:cap'`, `'wear:stamp'`, `'wear:flower'` (a glowing lily), or `null`. It follows the head everywhere, in photos too. A woven crown goes in its place. More shapes go into `BUILD` in `props-items.js`. |
 | `look(S, g)` | Where a guest looks: `{ x, y, z }` or `null`. |
 
+The words beside a player go to the right, or to the left when the partner stands there. Set `p.side` to 1 (right) or -1 (left) in `tick` where one side must stay clear, 0 for the usual.
+
 ### Events for `on`
 
 `arrive g`, `invite p g`, `enter p g i nth forced`, `splash g`, `ready g`, `out p g i forced`, `clear i` (the water ran clear), `pour i scent p item`, `crown p g flower item`, `belt p i`, `offBelt p by i` (`by`: who put or threw it), `settle`, `floof g`, `place p`, `shutter p forced`, `score g pts parts`, `photo n total full bonus more`, `hipaw p full gold plan`, `ask p act`, `towelDry`, `boilOver i`, `bell`. You can send your own with `ev(S, 'type', at, {...})` from `sim/events.js` and catch them in the stage.
 
 ## stage.js
 
-`createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
+`createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.portraits` are the faces on the order cards, as image addresses by animal and coat (`'duck1'`), once they are painted. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
 
 The stage also stands there on the title, plan and results screens, during practice, lessons and the demo, so `S` may be any day at all. Make everything in `createStage` and only move or recolour it later: something new to draw in the middle of a day costs a hitch (`tools/late-shaders.mjs`). Clear up everything in `dispose`.
 
