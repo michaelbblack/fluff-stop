@@ -72,7 +72,7 @@ Everyone is good at something and not so good at something else, on top of which
 |---|---|---|
 | **Bee** | hands-on jobs 60% faster, kettles and dryers 50% | walks slower |
 | **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
-| **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; presses herbs 60% faster by sitting on them | slow paws at other jobs without zoomies |
+| **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; presses herbs 60% faster by sitting on them | slow paws at other hands-on jobs without zoomies |
 | **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
 | **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
 | **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |

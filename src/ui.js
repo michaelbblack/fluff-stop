@@ -121,10 +121,10 @@ const GAVE = {
   bee: ['big paws', G => secs(G, 'of work saved')],
   pj: ['cuddles', G => [pts(G), many(G.hearts, 'extra heart')]],
   kiko: [
-    'rump',
+    G => (G.hips || G.sits ? 'rump' : 'zoomies'),
     G => [
       many(G.hips, 'hip bump'),
-      many(G.n - (G.hips || 0) - (G.sits || 0), 'solo zoom'),
+      many(G.n - (G.hips || 0) - (G.sits || 0), 'dash across', 'dashes across'),
       secs(G, 'of pressing saved'),
     ],
   ],
@@ -175,7 +175,8 @@ const rainLines = list => {
     return a[n[g.stage] % a.length];
   });
 };
-const gave = p => [GAVE[p.trait][1](p.gift)].flat().filter(Boolean).join(', ');
+const gave = p => [GAVE[p.trait][1](p.gift)].flat().filter(Boolean).join(', '),
+  forWhat = ({ trait, gift }) => GAVE[trait][0].call?.(null, gift) || GAVE[trait][0];
 export function createUI() {
   const st = document.createElement('style');
   const face = (n, w, u) => `@font-face{font-family:'${n}';font-weight:${w};src:url(${u}) format('woff2')}`;
@@ -454,7 +455,7 @@ export function createUI() {
           .map(([k, t]) => L(t, '+' + fmt(sum(k))))
           .join(
             '',
-          )}${stf ? L('Both of you in a picture', '+' + fmt(stf)) : ''}${(planHere().results?.(S) || []).map(q => L(...q)).join('')}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${GAVE[p.trait][0]}`, gave(p), 'gv') : '')).join('')}<hr>
+          )}${stf ? L('Both of you in a picture', '+' + fmt(stf)) : ''}${(planHere().results?.(S) || []).map(q => L(...q)).join('')}${S.players.map((p, i) => (p.gift?.n && gave(p) ? L(`<span class="dot" style="background:${PC[i]}"></span>${TRAITS[p.trait].name}’s ${forWhat(p)}`, gave(p), 'gv') : '')).join('')}<hr>
         ${V.next ? `<div class="nx"><b>${V.next}</b>${V.slow ? `<p>${V.slow}</p>` : ''}</div>` : ''}${V.missed ? `<p class="ex">${V.missed}</p>` : ''}</div></div>`
           : `<div class="tl paper fade"><h2>The day, guest by guest</h2><div class="lg"><span><i style="background:#dcc7a4"></i>Waiting</span><span><i style="background:#4fc9c4"></i>Soaking (scent colour)</span><span><i style="background:repeating-linear-gradient(115deg,#fff 0 .3em,#ff7a6b .3em .6em)"></i>Ready, still in the pool</span><span><i style="background:#8fb8e8"></i>Wet, until dry</span><span><i style="background:#ff9fc0"></i>Dry, until photo</span></div>
         ${S.served

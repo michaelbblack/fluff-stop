@@ -86,7 +86,7 @@ function photoWords(e) {
 const said = [0, 0];
 function showGift(e, y) {
   const c = TINT[e.trait];
-  game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c });
+  if (!e.hips) game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c }); // a hip bump has sparkles enough
   if (e.trait === 'pj') game.fx.burst('wave', e.x, y, e.z, { r: GIFT.petReach, color: c, life: 1.1 });
   if (e.trait === 'cocoa') game.fx.burst('wave', e.x, 0.2, e.z, { r: 1.7, color: c, life: 1.2 });
   if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });

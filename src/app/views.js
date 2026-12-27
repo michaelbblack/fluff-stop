@@ -128,9 +128,10 @@ export function syncViews(dt, al) {
       : Math.min(1, p.lean / 0.34) * 0.8;
     // a hip bump: round to the side, hips first, and a small hop for both
     const his = v.k === 'kiko',
+      m = his && p.work?.kind === 'press' ? p.work : null, // sitting on a mortar he stays put and only hops
       hipT = p.hip > 0 ? Math.sin(Math.min(1, (0.5 - p.hip) / 0.5 + 0.12) * Math.PI) : 0;
     v.ch.group.position.y += hipT * 0.13;
-    v.turn = (v.turn || 0) + ((p.hip > 0.12 && his ? 1 : 0) - (v.turn || 0)) * Math.min(1, dt * 22);
+    v.turn = (v.turn || 0) + ((p.hip > 0.12 && his && !m ? 1 : 0) - (v.turn || 0)) * Math.min(1, dt * 22);
     if (his && v.turn > 0.01) {
       const q = game.day.players[1 - i],
         to = Math.atan2(q.x - p.x, q.z - p.z);
@@ -139,7 +140,6 @@ export function syncViews(dt, al) {
       v.ch.group.rotation.y = lerpA(h, to - v.hipSide * 1.75, v.turn);
     } else v.hipSide = 0;
     // Kiko presses herbs from on top: up he hops, back to the bowl
-    const m = his && p.work?.kind === 'press' ? p.work : null;
     if (m) v.seat = m;
     v.up = Math.max(0, Math.min(1, (v.up || 0) + (m ? dt : -dt) * 5));
     if (v.up > 0 && v.seat) {

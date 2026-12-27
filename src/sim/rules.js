@@ -46,8 +46,8 @@ export const TRAITS = {
     name: 'Kiko',
     tag: 'baby cousin, proud of his rump',
     pace: { hands: 0.8, press: 1.6 },
-    text: 'Dash into each other for a hip bump: zoomies for both. He squashes herbs by sitting on them, and leaping a stream sets him off too.',
-    but: 'Baby paws are slow at other hands-on jobs until he has the zoomies.',
+    text: 'Dash into each other for a hip bump: zoomies for both. Squashes herbs fast by sitting on them. Dashing over a stream gives him zoomies too.',
+    but: 'Baby paws are slow at other hands-on jobs without the zoomies.',
     play: 'Bump first, then share a big job.',
   },
   marmalade: {
