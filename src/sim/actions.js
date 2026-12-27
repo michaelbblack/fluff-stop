@@ -4,6 +4,7 @@ import { planHere } from '../plans/index.js';
 import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
+import { askFriends, stepUp } from './friends.js';
 import { brewRate, dryerRate, dryerTime, knack, spared } from './gifts.js';
 import { GIFT, RULES, SPECIES, timeOf } from './rules.js';
 import { empty, filled } from './state.js';
@@ -147,12 +148,22 @@ const poolDist = (p, P) => {
   return Math.max(0, (r - 1) * Math.min(P.rx, P.rz));
 };
 
+/** Who of these is done, but has no place under the arch for now because it is full or kept for friends: they may sit down again. */
+export function noPlace(S, fl, it = null) {
+  const done = fl.filter(g => canPose(g, it)),
+    up = stepUp(S, done);
+  return done.filter(g => !up.includes(g));
+}
+/** Would the garden question this press? Its own plan first, then friends who came together: never two questions at once. */
+export const asks = (S, p, t) =>
+  planHere().early?.(S, p, t) ||
+  askFriends(S, t, t.act === 'spot' ? followersOf(S, p.i).filter(g => canPose(g, p.item)) : null);
 // The garden's plan has the last word on what a press would do: offer() may change or hide it, and early() may turn it
 // into a question, which makes the press a one-second hold.
 function lastWord(S, p, t) {
   const P = planHere();
   if (t && P.offer) t = P.offer(S, p, t);
-  const ask = t && P.early?.(S, p, t);
+  const ask = t && asks(S, p, t);
   if (t?.held && !ask) return null; // a tap would do nothing here
   return ask ? { ...t, ask } : t;
 }
@@ -326,6 +337,10 @@ export function resolveA(S, p) {
   if (fl.some(g => needOf(g) === 'dry') && S.mats.includes(null))
     L.mats.forEach(
       (m, i) => S.mats[i] === null && c(near(p, m) - 0.15, R('mat', i, m, 'mat', 'Sit here'), it ? 0.1 : -0.1),
+    );
+  if (S.friends && !fl.some(g => needOf(g) === 'dry') && noPlace(S, fl, it).length)
+    L.mats.forEach(
+      (m, i) => S.mats[i] === null && c(near(p, m) - 0.15, R('mat', i, m, 'mat', 'Rest here'), it ? 0.3 : 0.1),
     );
   if (fl.some(g => needOf(g) === 'dry') && !S.mats.includes(null))
     L.mats.forEach((m, i) => {
@@ -616,8 +631,10 @@ export function doA(S, p, t) {
       return;
     case 'mat': {
       let any = 0;
-      for (const g of followersOf(S, p.i))
-        if (needOf(g) === 'dry') {
+      const fl = followersOf(S, p.i),
+        rest = S.friends && !fl.some(g => needOf(g) === 'dry') ? noPlace(S, fl, p.item) : [];
+      for (const g of fl)
+        if (needOf(g) === 'dry' || rest.includes(g)) {
           let i = any ? -1 : t.i;
           if (i < 0 || S.mats[i] !== null) i = nearestFree(S.mats, L.mats, g);
           if (i < 0) break;
@@ -647,7 +664,11 @@ export function doA(S, p, t) {
       return;
     }
     case 'spot': {
-      for (const g of followersOf(S, p.i))
+      for (const g of stepUp(
+        S,
+        followersOf(S, p.i).filter(g => canPose(g, p.item)),
+        t.forced,
+      ))
         if (canPose(g, p.item)) {
           const i = nearestFree(S.photo.spots, L.photo.spots, g);
           if (i < 0) break;

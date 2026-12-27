@@ -1,6 +1,7 @@
 // What makes each spa garden its own game: one module per garden, and nothing about any of them anywhere else.
 // Pure rules, no three.js. A level names its plan (level.js); README.md here says what a plan can hold.
 import { LEVEL, LEVELS } from '../level.js';
+import { friendly } from '../sim/friends.js';
 import fullhouse from './fullhouse/plan.js';
 import garland from './garland/plan.js';
 import glowbelt from './glowbelt/plan.js';
@@ -36,7 +37,8 @@ export const partLabels = (P = planHere()) => ({
   hearts: 'Hearts kept',
   crown: 'Flower crowns',
   group: 'Sharing a picture',
+  friends: 'Friends together',
   ...P.labels,
 });
-/** A guest list the way this garden wants it: some gardens have no use for scents or crowns. */
-export const guestBook = book => planHere().guests?.(book) ?? book;
+/** A guest list the way this garden wants it: some gardens have no use for scents or crowns, and in some a few friends come together. */
+export const guestBook = book => friendly(planHere().guests?.(book) ?? book);

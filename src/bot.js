@@ -3,12 +3,15 @@ import { gameHere } from './games/index.js';
 import { LEVEL as L, has as rule } from './level.js';
 import { KEEPUP } from './keepup.js';
 import { planHere } from './plans/index.js';
+import { mindful } from './sim/friends.js';
 import {
   around,
+  asks,
   cap,
   findPath,
   clearLine,
   followersOf,
+  noPlace,
   guestById,
   needOf,
   poolAccepts,
@@ -54,7 +57,17 @@ export function createBot(i, o = {}) {
 // for somebody with a plan of their own (the comparison in tools/plans.mjs).
 function spaBot(
   i,
-  { slack = 6, w = null, think: think0 = 0, grace = 0, walk: walk0 = 1, keepup = false, plan = null, as = null },
+  {
+    slack = 6,
+    w = null,
+    think: think0 = 0,
+    grace = 0,
+    walk: walk0 = 1,
+    keepup = false,
+    plan = null,
+    as = null,
+    mates = plan !== false,
+  },
 ) {
   const own = plan === false ? {} : plan || planHere();
   const mix = ([a, b], S) => a + (b - a) * (S.pace || 0);
@@ -145,13 +158,20 @@ function spaBot(
       J = (x, z, btn, acts, r = 0.55, face) => ({ x, z, btn, acts, r, fx: face?.x ?? x, fz: face?.z ?? z });
     const jobs = [];
     jobs.held = null; // the best job the plan says to leave for now
+    const trio = w?.trio ?? own.trio ?? 3,
+      // could the camera be used as things are, as far as the garden's plan goes?
+      may = () =>
+        S.photo.t === null &&
+        !planHere().shut?.(S) &&
+        (own !== planHere() || own.job?.(S, p, i, 88, { acts: ['shutter'], as }) !== null);
     const add = (v, j) => {
       const d = Math.hypot(j.x - p.x, j.z - p.z);
       const k = (j.acts && j.acts[0]) || 'none';
       j.as = as;
       let u = own.job ? own.job(S, p, i, v, j) : v;
       if (as === 'helper' && (k === 'paw' || j.btn === 'y')) return; // answering a raised paw, yes; raising one first is for people
-      if (as && u !== null && !j.sure && planHere().early?.(S, p, targetOf(S, j))) u = null; // that would be too early
+      if (u !== null && mates && S.friends) u = mindful(S, p, u, j, { trio, may: may() });
+      if (as && u !== null && !j.sure && asks(S, p, targetOf(S, j))) u = null; // that would be too early
       if (u === null) {
         if (!(jobs.held?.[0] > v)) jobs.held = [v, j];
         return;
@@ -334,6 +354,11 @@ function spaBot(
             (m === null || (!S.mats.includes(null) && guestById(S, m)?.wet === 0 && !guestById(S, m)?.poof)) &&
             add(92, J(L.mats[k].x, L.mats[k].z + 0.5, 'a', ['mat', 'matSwap'], 0.4, L.mats[k])),
         );
+      // no place for them, because it is being kept for somebody: they sit down again, and the paws are free
+      if (S.friends && mates && noPlace(S, fl, it).length && !fl.some(g => needOf(g) === 'dry'))
+        S.mats.forEach(
+          (m, k) => m === null && add(40, J(L.mats[k].x, L.mats[k].z + 0.5, 'a', ['mat'], 0.4, L.mats[k])),
+        );
       if (fl.some(g => needOf(g) === 'photo'))
         L.photo.spots.forEach((m, k) => S.photo.spots[k] === null && add(90, J(m.x, m.z + 0.5, 'a', ['spot'], 0.4, m)));
     }
@@ -377,7 +402,7 @@ function spaBot(
       coming = S.guests.some(
         g => g.soaked && ((g.state === 'follow' && g.wet === 0) || g.state === 'toSpot' || g.state === 'mat'),
       );
-    if (posed && S.photo.t === null && (posed >= (w?.trio ?? own.trio ?? 3) || !coming || S.dayLength - S.time < 5))
+    if (posed && S.photo.t === null && (posed >= trio || !coming || S.dayLength - S.time < 5))
       // while the garden keeps the camera covered, whoever would press it now raises a paw there instead (plans/: shut)
       add(
         88,

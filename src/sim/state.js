@@ -2,6 +2,7 @@
 import { LEVEL as L } from '../level.js';
 import { choiceOf, guestBook, planHere } from '../plans/index.js';
 import { markCrowd, still } from './paths.js';
+import { friendsHere } from './friends.js';
 import { RULES, regulars } from './rules.js';
 /* ---------- state ---------- */
 // pot: which kettle stands on this stove. gone: somebody has carried it off
@@ -25,6 +26,8 @@ export function createSim({
     score: 0,
     book: guestBook(book),
     next: 0,
+    friends: friendsHere() ? {} : null, // the groups that have come so far: { n, split, done }
+    shifted: 0, // guests who went ahead of a group on the list
     arriveIn: 0,
     roles,
     ids: 0,

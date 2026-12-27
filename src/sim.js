@@ -18,7 +18,7 @@ export { streamAt, onIce, inStream, clearLine, findPath, around, steer } from '.
 export { knack, rate } from './sim/gifts.js';
 export { guestById } from './sim/events.js';
 export { REST, cap, followersOf, needOf, admit, pose } from './sim/guests.js';
-export { canPour, poolAccepts, resolveA, resolveX } from './sim/actions.js';
+export { asks, canPour, noPlace, poolAccepts, resolveA, resolveX } from './sim/actions.js';
 // A day off has rules of its own (see games/); everything else asks for a day in the same way.
 import { GAMES, gameHere } from './games/index.js';
 import { createSim as spaDay } from './sim/state.js';

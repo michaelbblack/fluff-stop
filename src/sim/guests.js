@@ -3,6 +3,7 @@ import { LEVEL as L, has } from '../level.js';
 import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
 import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
+import { SIZE } from './friends.js';
 import { DT, GIFT, RULES, SPECIES, shyAt, timeOf } from './rules.js';
 import { finishDry } from './work.js';
 export const parade = (S, i) => {
@@ -67,6 +68,17 @@ export function pose(S, i, who) {
     g = admit(S, who, { x, z, state: 'spot', spot: i, soaked: true, fluff: 1, dryP: 1 });
   S.photo.spots[i] = g.id;
   return g;
+}
+/** Three friends stroll in side by side, and each finds a cushion. id: their group. */
+export function spawnFriends(S, id) {
+  S.friends[id] = { n: SIZE, t: S.time };
+  for (let k = 0; k < SIZE; k++) {
+    if (!spawn(S)) continue;
+    const g = S.guests.at(-1);
+    g.friends = g.log.friends = id;
+    g.z += (k - 1) * 0.55;
+  }
+  return true;
 }
 export function spawn(S) {
   const slot = L.cushions.findIndex((_, i) => !S.guests.some(g => g.cushion === i));

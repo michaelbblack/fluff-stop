@@ -1,6 +1,7 @@
 // Sunset Rooftop: three times a day the low sun finds its way between the towers to the arch. Pictures taken then are gold.
 import { LEVEL as L } from '../../level.js';
 import { ev } from '../../sim/events.js';
+import { isFriend, kept } from '../../sim/friends.js';
 import { RULES } from '../../sim/numbers.js';
 
 /** When the light is on the arch, in seconds from opening. The same every day, and the last one stays until closing. */
@@ -132,6 +133,8 @@ export default {
     if (t.act !== 'shutter' || goldNow(S) || closing(S)) return null;
     return from(S) - S.time > COMING ? 'No sun here yet. Take it now?' : 'The light is coming. Take it now?';
   },
+  /** Seconds one may still wait for the third of three friends: in the light every moment is a picture. */
+  until: S => (lit(S) && !closing(S) ? Math.min(8, nextLight(S)[1] - S.time - 5) : Infinity),
   trio: 1, // when to press is all in job() here
   /** Finished guests are parked under the arch and on the dryers. Nobody presses before the light, and then it goes quickly. */
   job(S, p, i, v, j) {
@@ -145,7 +148,8 @@ export default {
     if (act === 'invite') {
       const g = S.guests.find(g => g.x === j.fx && g.z === j.fz);
       if (!g || !dry(g) || (g.wantCrown && !g.crown)) return v;
-      if (!roomFor(S)) return null;
+      // a friend whose place is being kept needs no other room (sim/friends.js)
+      if (!roomFor(S) && !(kept(S) && isFriend(S, g))) return null;
       return goldNow(S) ? v + 20 : v;
     }
     return v;

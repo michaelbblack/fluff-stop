@@ -3,7 +3,8 @@ import { LEVEL as L, has } from '../level.js';
 import { land } from './actions.js';
 import { PR, SEAT, WIDE, bump } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
-import { spawn, stepGuest } from './guests.js';
+import { due, friendsHere, picture, roomForAll } from './friends.js';
+import { spawn, spawnFriends, stepGuest } from './guests.js';
 import { markCrowd, still } from './paths.js';
 import { stepPlayer } from './players.js';
 import { payFor, planHere } from '../plans/index.js';
@@ -243,11 +244,24 @@ function arrivals(S) {
     (S.arriveIn <= 0 || (waiting === 0 && S.arriveIn < 1e6 && S.sinceArrival > (S.next < 2 ? 5 : PACE.quick))) &&
     here < roomFor(S) &&
     S.time < S.dayLength - 6
-  )
-    if (spawn(S)) {
+  ) {
+    const k = due(S);
+    let came = false;
+    if (k >= 0 && S.time <= friendsHere().until) {
+      if (roomForAll(S, here, roomFor(S))) {
+        came = spawnFriends(S, k + 1);
+        S.shifted = 0;
+      } else if (S.shifted < friendsHere().skip) {
+        // no room for three: whoever is next after them goes first
+        S.book.splice(S.next, 0, ...S.book.splice(S.next + 3, 1));
+        S.shifted++;
+      } else return;
+    }
+    if (came || spawn(S)) {
       S.arriveIn = gapNow(S);
       S.sinceArrival = 0;
     }
+  }
 }
 function snap(S, last = false) {
   const gs = S.photo.spots.map(id => guestById(S, id)).filter(g => g && g.state === 'spot');
@@ -290,7 +304,9 @@ function snap(S, last = false) {
   // both of you in the picture: worth something once a day, and a cheer every time
   const bonus = staff.length > 1 && !S.duo ? RULES.both : 0;
   if (bonus) S.duo = true;
-  const more = planHere().after?.(S, gs, last) || {}; // what the picture itself pays: { key: points }
+  const more = { ...planHere().after?.(S, gs, last) }, // what the picture itself pays: { key: points }
+    pals = picture(S, gs);
+  if (pals) more.friends = pals;
   total += bonus + Object.values(more).reduce((a, b) => a + b, 0);
   S.score += total;
   // only the guests it still takes to fill the paw count, and the happiest count first
