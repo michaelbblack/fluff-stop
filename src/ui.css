@@ -731,6 +731,20 @@ body {
   width: 3.3em;
   height: 3.3em;
 }
+.bub.left .pill {
+  left: auto;
+  right: 0.6em;
+  bottom: auto;
+  top: -2em;
+  transform: none;
+}
+.bub.left .pill::after {
+  left: auto;
+  right: -0.2em;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
 .bub.glow .pill {
   background: #fff3b8;
   box-shadow:
@@ -2371,6 +2385,19 @@ kbd {
 .rows b {
   min-width: 4em;
   font-size: 1.1em;
+}
+/* with six rows or fewer there is room for larger faces */
+.rows:not(:has(> :nth-child(7))) div {
+  gap: 0.9em;
+  padding: 0.35em 1em;
+}
+.rows:not(:has(> :nth-child(7))) b {
+  min-width: 3em;
+  font-size: 1.5em;
+}
+.rows:not(:has(> :nth-child(7))) .por {
+  width: 4.1em;
+  height: 4.1em;
 }
 /* something to decide before the gate opens */
 .pick {

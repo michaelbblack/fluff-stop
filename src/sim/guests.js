@@ -301,13 +301,13 @@ export function stepGuest(S, g) {
       const u = Math.min(1, g.t / (0.5 * (g.swift ? GIFT.hop : 1)));
       g.x = g.fx + (g.tx - g.fx) * u;
       g.z = g.fz + (g.tz - g.fz) * u;
-      g.y = Math.sin(u * Math.PI) * 0.8;
-      g.sink = 1 - u;
+      g.y = Math.sin(u * Math.PI) * 0.8 + (g.fy || 0) * (1 - u);
+      g.sink = g.wet > 0 ? 1 - u : 0; // somebody dry hops down from something and not out of a bath
       if (u >= 1) {
         g.y = 0;
         g.state = 'follow';
-        g.t = 0;
-        ev(S, 'shake', g, { g: g.id });
+        g.t = g.fy = 0;
+        if (g.wet > 0) ev(S, 'shake', g, { g: g.id });
       }
       break;
     }

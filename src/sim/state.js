@@ -1,6 +1,7 @@
 // A new day.
 import { LEVEL as L } from '../level.js';
 import { choiceOf, guestBook, planHere } from '../plans/index.js';
+import { markCrowd, still } from './paths.js';
 import { RULES, regulars } from './rules.js';
 /* ---------- state ---------- */
 // pot: which kettle stands on this stove. gone: somebody has carried it off
@@ -13,6 +14,8 @@ export function createSim({
   dayLength = L.dayLength,
   choice = null,
 } = {}) {
+  still.length = 0;
+  markCrowd(); // whoever sat about at the end of the last day is not in anybody's way on this one
   const S = {
     time: 0,
     t01: 0,

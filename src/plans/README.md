@@ -7,7 +7,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Willow Springs | `fullhouse` | `fullhouse/` | done, the worked example |
 | Moonlight Lagoon | `trail` | `trail/` | done |
 | Maple Hollow | `garland` | `garland/` | old rules |
-| Tramline Square | `postcards` | `postcards/` | old rules |
+| Tramline Square | `postcards` | `postcards/` | done |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
 | Snowdrop Ridge | `rings` | `rings/` | done |
 | Neon Lane | `glowbelt` | `glowbelt/` | old rules |
@@ -61,7 +61,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `waits(S, p, i)` | The guests behind you wait at the edge of this pool on a tap, which then only brings out whoever is ready. A held press lets them in. If a tap would do nothing at all, `early` has to ask (`t.held` is set), or nothing is offered. |
 | `fireflies: true` | Fireflies are drawn over the pool in `S.fly`, which you set yourself (-1: the tub). The trick `fireflies` is the old 30-second clock and would set it too, so take that name out of the garden's `tricks`. |
 
-A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helper, no order card and no rain check at closing. It may be set in `on('invite')`: one press of Y asks everybody near, and each is looked at again.
+A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helper, no order card and no rain check at closing. A plan that offers the press itself (`act: 'invite'` in `actions`, a job of its own in `jobs`) gets it in `act`, and hands them over with `follow`. Somebody who hops down from something starts with `state: 'out'` and `fy`, the height. It may be set in `on('invite')`: one press of Y asks everybody near, and each is looked at again.
 
 ### A press
 
@@ -103,10 +103,12 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 
 | | |
 |---|---|
-| `bubble(S, g)` | What stands over a guest instead of the usual want: `{ icon, text, p, cls, color, y }`. `p` fills the ring. `null`: the usual one. `false`: nothing at all. |
+| `bubble(S, g)` | What stands over a guest instead of the usual want: `{ icon, text, p, cls, color, x, y }`. `p` fills the ring. `cls: 'left'` points to the right, for a bubble that stands to the left of somebody. `null`: the usual one. `false`: nothing at all. |
 | `wears(S, g)` | What a guest has on their head for free: `'wear:leaf'`, `'wear:cap'`, `'wear:stamp'`, `'wear:flower'` (a glowing lily), or `null`. It follows the head everywhere, in photos too. A woven crown goes in its place. More shapes go into `BUILD` in `props-items.js`. |
 | `want(S, g)` | `[icon, 'words']` for a guest's card at the top (`['rings', '3 of 5 rings']`), or `null` for the usual want. The icon needs a colour in `TINT` (`ui.js`). |
 | `look(S, g)` | Where a guest looks: `{ x, y, z }` or `null`. |
+
+The words beside a player go to the right, or to the left when the partner stands there. Set `p.side` to 1 (right) or -1 (left) in `tick` where one side must stay clear, 0 for the usual.
 
 ### Events for `on`
 
@@ -114,7 +116,7 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 
 ## stage.js
 
-`update` gets `o.heights`, a map from guest id to how high the top of their head is, for signs of your own. `createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
+`update` gets `o.heights`, a map from guest id to how high the top of their head is, for signs of your own. `createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.portraits` are the faces on the order cards, as image addresses by animal and coat (`'duck1'`), once they are painted. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
 
 The stage also stands there on the title, plan and results screens, during practice, lessons and the demo, so `S` may be any day at all. Make everything in `createStage` and only move or recolour it later: something new to draw in the middle of a day costs a hitch (`tools/late-shaders.mjs`). Clear up everything in `dispose`.
 
@@ -197,3 +199,17 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Lesson:** Mochi has two rings and stays in. Pet for the third, let the others come, tap. Whoever brings Mochi out early gets another go.
 - **Measured** (33 days each, two sets of guests): the plan at slow 2,800 to 2,810, normal 3,660 to 3,710, quick 4,100 to 4,110; the better ordinary habit 1,620 to 1,640, 2,010 to 2,030 and 2,230 to 2,240. The nearest borrowed plan is `trail`, 54 to 57%. One person with the helper 2,880 to 2,950.
 - **All five are the right answer at every speed:** leaving after three rings gives a normal pair 2,700 to 2,850 and a quick one 3,100 to 3,200, after four 3,050 to 3,250 and 3,500. Never petting costs a tenth, never bringing a log everything.
+
+## Tramline Square, start to finish
+
+- **Rule:** a tram every 40 seconds by the clock, five passengers, three tickets (`S.tour`). Each photographed guest takes their animal's place on the first card that needs one; a card with three, four or five different animals pays 50, 150 or 1,000. Three cards are fifteen places and a day has eighteen tickets, so everything on the rack can be filled. The tram leaves a moment after the third ticket, or just before the next one is due.
+- **Timetable** (`timetable.js`): the regulars have a fixed one. Drop-ins get theirs from the guest list, so the same seed gives the same day: one animal is everywhere, one common, three rare, and a day is only used if asking for whoever is missing fills all three cards.
+- **Nobody is turned away:** passengers are out sightseeing. They ask for nothing, nibble pastries, read maps, look at you and wave. What they would like to bathe in shows only when you come over. A call beside the tram makes them wave and spends no ticket.
+- **Presses:** a tap invites. Only the last ticket asks, and only if it is for an animal the card has while a missing one still sits there. `p.side` keeps the words off the faces.
+- **Everybody who helps:** `inviting` in `plan.js` adds the passengers to the list of jobs for anyone at all, `job` puts whoever is missing first, slow ones before quick ones. The helper lets you choose first: it leaves the first ticket alone for 4 seconds, the second for 9 and the last for 14.
+- **World:** the rack shows a grey shape for an empty place, a pencil sketch once somebody is invited, and their own face from the real photograph (or their portrait, if somebody stood in front of them). A frame stands round every place that is missing on the card in hand, and pulses while that animal is on the tram. The sign over the track shows the next tram and who is on it. The rack lies almost flat and nobody can walk right behind it, so it hides no ducks. Bubbles and the ring of the question stand on the far side of the tram (`BESIDE`), clear of the faces. `cards.js` paints, `shapes.js` has the shapes, `stage.js` moves them.
+- **The track** runs along the left edge (`rails` in `level.js`) and nothing crosses the square. The old crossing tram (`tram` in `gadgets.js`, `stations.js`, `tricks.js` and `lessons.js`) is no longer used by any garden.
+- **Page:** the timetable in `rows`, counted down like the clock in the corner. `missed` and `next` talk about the card that was nearly full.
+- **Lesson:** a card with two places left, both animals on the tram. Whoever spends the tickets on others gets three more.
+- **Measured** (33 days each, seeds 27100 and 58300): the plan at slow 3,210 to 3,330, normal 3,940 to 4,040, quick 4,070 to 4,220; the better ordinary habit 2,100 to 2,200, 2,680 to 2,720 and 2,920 to 2,990. The nearest borrowed plans are `sunlight` and `fullhouse` at quick speed, 71 to 73%. One person with the helper 3,530 to 3,640. Quick players gain little over normal ones: the tickets are what is scarce.
+- **A full card is steep on purpose.** At 50, 250 and 900 over four cards a quick pair without the plan came level with a slow one who had it, and the fourth card could never be filled.

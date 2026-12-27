@@ -260,6 +260,9 @@ export function createUI() {
     root,
     scr,
     hud,
+    get portraits() {
+      return portraits;
+    },
     set portraits(v) {
       portraits = v;
     },
@@ -727,7 +730,14 @@ export function createUI() {
             : null;
       // clear of the sign over a guest's head. In the water with no sign there, a good deal lower
       const over =
-        g && (g.state === 'wait' ? 1.35 : g.state === 'ready' && planHere().bubble?.(S, g) === false ? 1.9 : 3);
+        g &&
+        (g.state === 'wait'
+          ? 1.35
+          : g.aboard
+            ? 1.6
+            : g.state === 'ready' && planHere().bubble?.(S, g) === false
+              ? 1.9
+              : 3);
       project(m.x, over || (FLAT[m.act || 'floor'] ?? 1.55), m.z, out);
       a.style.display = '';
       a.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
@@ -1030,7 +1040,19 @@ export function createUI() {
       else if ((own = plan.bubble?.(S, g)) || own === false) {
         // false: nothing at all
         if (own)
-          put(g.id, g.x, own.y ?? y, g.z, own.icon, own.p || 0, own.cls || '', h3, own.color || '', own.text || '', l);
+          put(
+            g.id,
+            own.x ?? g.x,
+            own.y ?? y,
+            g.z,
+            own.icon,
+            own.p || 0,
+            own.cls || '',
+            h3,
+            own.color || '',
+            own.text || '',
+            l,
+          );
       } else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
         put(
           g.id,

@@ -173,6 +173,9 @@ export const ICON = {
   postcards: S(
     `<g ${O}><rect x="11" y="6" width="32" height="23" rx="3" fill="#ffd9c2" transform="rotate(7 27 17)"/><rect x="4" y="15" width="35" height="26" rx="3" fill="#fffdf4"/><rect x="28" y="19" width="7.500" height="9" rx="1" fill="#ff7a6b"/><path d="M9 34h14M9 29h9"/></g><circle cx="14" cy="22" r="3.500" fill="#4fc9c4" stroke="#4a2c22" stroke-width="2"/>`,
   ),
+  ticket: S(
+    `<g transform="rotate(-14 24 24)" ${O}><path d="M4 13h40v7.500a4 4 0 0 0 0 8V36H4v-7.500a4 4 0 0 0 0-8Z" fill="#ffe08a"/><path d="M33 14v21" stroke-dasharray="1.500 4.500" stroke-width="2.600"/><g fill="#ff7a6b" stroke="none"><ellipse cx="18.500" cy="28" rx="5" ry="4"/><circle cx="12" cy="23" r="2.200"/><circle cx="16.300" cy="19.500" r="2.300"/><circle cx="21" cy="19.500" r="2.300"/><circle cx="25" cy="23" r="2.200"/></g></g>`,
+  ),
   trail: S(
     `<path d="M7 41C2 22 24 34 24 22S40 18 41 8" fill="none" stroke="#4a2c22" stroke-width="2.800" stroke-dasharray="1 5.500" stroke-linecap="round"/><g ${O} fill="#ffe27a"><circle cx="8" cy="39" r="5.500"/><circle cx="23.500" cy="25" r="5.500"/><circle cx="40" cy="9" r="5.500"/></g>`,
   ),
