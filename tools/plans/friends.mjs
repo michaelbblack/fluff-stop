@@ -2,7 +2,7 @@
 import { HELPER, createBot } from '../../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../../src/level.js';
 import { guestBook, planHere } from '../../src/plans/index.js';
-import { OUTINGS, SIZE, awaited, groupAt, isFriend, together } from '../../src/sim/friends.js';
+import { OUTINGS, SIZE, awaited, friendsHere, groupAt, isFriend, together } from '../../src/sim/friends.js';
 import { admit, asks, createSim, dropIns, followersOf, pose, regulars, resolveA, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
@@ -114,7 +114,7 @@ for (const id of SPAS) {
   const bad = [];
   for (const book of [regulars(), dropIns(5), dropIns(77)]) {
     const list = guestBook(book);
-    [4, 10].forEach((a, k) => {
+    friendsHere().at.forEach((a, k) => {
       const q = list.slice(a, a + SIZE);
       if (groupAt(a) !== k || new Set(q.map(g => g[0])).size < 3 || new Set(q.map(g => g[3])).size > 1) bad.push(a);
       if (planHere().pay.crown && q.filter(g => g[4]).length > 1) bad.push('crown' + a);
@@ -140,8 +140,8 @@ for (const id of Object.keys(OUTINGS)) {
   }
   const t = Object.values(came);
   ok(
-    `${L.name}: groups at ${t.map(Math.round).join(' and ')} s, ${Object.values(S.friends).filter(q => q.done).length} in one picture`,
-    t.length && t.every(q => q >= 36) && most < 2 && !asked,
+    `${L.name}: ${t.length > 1 ? 'groups' : 'one group'} at ${t.map(Math.round).join(' and ')} s, ${Object.values(S.friends).filter(q => q.done).length} in one picture`,
+    t.length && t.every(q => q >= 60) && most < 2 && !asked,
   );
 }
 process.exit(f ? 1 : 0);

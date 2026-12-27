@@ -100,7 +100,7 @@ function day(roles, book) {
           if (process.env.V) console.log(g.state, g.x.toFixed(1), g.z.toFixed(1), S.time.toFixed(0));
           q.t = S.time;
         }
-      }
+      } else still.delete(g.id); // whoever sits down a second time starts afresh
   }
   return { S, slow };
 }

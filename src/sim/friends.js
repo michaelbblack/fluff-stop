@@ -17,7 +17,7 @@ const SETTINGS = {
 };
 /** What each garden has when friends come to it. A level switches them on with friends: OUTINGS.<garden>, or settings of its own. */
 export const OUTINGS = {
-  springs: {},
+  springs: { at: [9] }, // one group: with two, a plan from another garden comes too close at quick speed
   lagoon: {},
   maple: {},
   square: { trams: [2, 4], pay: 300 }, // by tram there: these two carry a club, and the three who get off are the friends
@@ -199,6 +199,8 @@ export function mindful(S, p, v, j, { trio, may }) {
           );
           if (others.length >= free(S)) return null;
         }
+        // but whoever is wet behind you finds a mat first: that is the same press at the same place
+        if (S.guests.some(q => q.state === 'follow' && q.leader === p.i && q.wet > 0)) return v;
         return v + (all.some(at) ? 34 : 14);
       }
       if (act !== 'invite') return v;
