@@ -293,7 +293,7 @@ export function createStage(scene, { quality, ctx }) {
           fx.burst('sparkle', g.x, 1.1, g.z, { count: 9, color: '#ffd23e' });
           fx.burst('petals', g.x, 2.3, g.z, { color: '#ffc62e', count: 9 });
         }
-        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.4, color: '#ffb84a', life: 1.2 });
+        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 2.2, color: '#ffb84a', life: 1.2 });
         audio.play('star', { gain: 0.5, pan: ctx.pan(A.x) });
         return false;
       }
@@ -305,8 +305,8 @@ export function createStage(scene, { quality, ctx }) {
       } else if (e.phase === 'here') {
         pop = 1;
         audio.play('sun_here', { pan });
-        ui.float(A.x, 2.9, A.z, 'Golden light!', '', 2.2);
-        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.8, color: '#ffb84a', life: 1.3 });
+        if (S.photo.t === null) ui.float(A.x, 2.9, A.z, 'Golden light!', '', 2.2); // "Get in the picture!" may stand there while it counts
+        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 2.4, color: '#ffb84a', life: 1.3 });
         for (const g of L.photo.spots) fx.burst('sparkle', g.x, 1, g.z, { count: 6, color: '#ffd23e' });
         for (const i of [0, 1]) if (ctx.human(i)) ctx.hap(i, 0.1, 0.3, 120);
       } else if (e.phase === 'ending') audio.play('sun_ending', { pan });

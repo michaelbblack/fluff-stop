@@ -859,13 +859,13 @@ export function createUI() {
       $('#lan').setAttribute('opacity', S.t01 > 0.85 ? 1 : 0);
     }
     // times of day that this garden's plan is about stand on the clock as thicker pieces
-    const marks = planHere().dial?.(S) || [],
-      ms = marks.join();
+    const spells = planHere().dial?.(S) || [],
+      ms = spells.join();
     if (api._ms !== ms) {
       api._ms = ms;
       const piece = ([a, b], c, w) =>
         `<path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="${c}" stroke-width="${w}" pathLength="100" stroke-dasharray="0 ${a * 100} ${(b - a) * 100} 200"/>`;
-      $('#marks').innerHTML = marks.map(q => piece(q, '#8a5232', 24) + piece(q, '#ffd23e', 18)).join('');
+      $('#marks').innerHTML = spells.map(q => piece(q, '#8a5232', 24) + piece(q, '#ffd23e', 18)).join('');
     }
     const tm = clock(Math.max(0, Math.ceil(S.dayLength - S.time)));
     if (api._tm !== tm) $('#tm').textContent = api._tm = tm;
