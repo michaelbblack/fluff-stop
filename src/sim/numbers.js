@@ -2,8 +2,8 @@
 export const DT = 1 / 60;
 export const SPECIES = {
   bunny: { walk: 4.7, soak: 9, dry: 5, quirk: 'Quick on their paws. Short soak.' },
-  duck: { walk: 3.6, soak: 14, dry: 9, selfDry: true, quirk: 'Shakes dry on a mat. No towel needed!' },
-  sheep: { walk: 3.6, soak: 14, dry: 10, quirk: 'So much wool! Dry together, twice as fast.' },
+  duck: { walk: 3.6, soak: 14, dry: 9, selfDry: true, quirk: 'Dries without a towel, in their own time.' },
+  sheep: { walk: 3.6, soak: 14, dry: 10, quirk: 'So much wool! Any towels about? Dry together.' },
   capybara: { walk: 3.0, soak: 20, dry: 6, zen: true, quirk: 'Slow and zen. The longest soak of all.' },
   panda: { walk: 4.0, soak: 14, dry: 6, quirk: 'Such a neat coat. Quick to dry.' },
 };

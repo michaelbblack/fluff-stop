@@ -6,13 +6,13 @@ import { kettleGeo, lidGeo, POTS } from '../../kettle.js';
 import { FLOWER, LEVEL as L, SCENT } from '../../level.js';
 import { ICON } from '../../icons.js';
 import { getKit } from '../../props-kit.js';
-import { GLOW, cookOf } from './plan.js';
+import { GLOW, cooks, inKitchen } from './plan.js';
 import { RING, SOFT, STAR, createLights, createPoolGlow } from './lights.js';
 import { board, counter, glass, paw, print as pawPrint, teapot } from './shapes.js';
 import { createSlips } from './slips.js';
 
 const BELT_TOP = 0.62, // the middle of something on a belt
-  HELLO = 6, // seconds at the start of a day that say who has which side
+  HELLO = 6, // seconds the signs stay that say who has which side: at the start of a day, and when the helper changes over
   COUNTER = { x: -6.9, z: -3.2 },
   SIGNS = { kitchen: { x: -8.35, z: -1.75, turn: 0.2 }, baths: { x: 8.45, z: -1.35, turn: -0.2 } };
 const colorOf = it => (SCENT[it.type] || FLOWER[it.type])?.color || '#ffd98a',
@@ -96,9 +96,12 @@ export function createStage(scene, { quality, ctx }) {
   const lights = createLights(root, uT),
     pools = createPoolGlow(root, L.pools, WATER_Y, uT),
     slips = createSlips(root, ctx);
+  const empty = [0, 0], // seconds with nobody in the kitchen, and with nobody at the baths
+    on = [1, 1]; // how bright the two signs are
   let t = 0,
     day = null,
-    puff = 0;
+    puff = 0,
+    changed = -99; // when the helper last took the other side
 
   const born = new Map(), // things that have just begun to glow flare up
     flare = it => {
@@ -154,6 +157,7 @@ export function createStage(scene, { quality, ctx }) {
       uT.value = t;
       if (S !== day) {
         day = S;
+        changed = -99;
         born.clear();
       }
       const G = S.glowbelt;
@@ -174,15 +178,20 @@ export function createStage(scene, { quality, ctx }) {
       const busy = S.mortars.some(m => m.item) || S.benches.some(m => m.item) || S.players.some(p => p.work && ['press', 'weave'].includes(p.work.kind)), // prettier-ignore
         there = S.belts.reduce((a, B) => a + B.filter(q => q.there).length, 0),
         hum = 0.94 + 0.06 * Math.sin(t * 9) * Math.sin(t * 2.3);
-      pot.u[0] = ease(pot.u[0], hum, 8, dt);
-      print.u[0] = ease(print.u[0], hum, 8, dt);
+      // a side with nobody on it blinks, half dark: somebody is wanted there
+      [true, false].forEach((kitchen, k) => {
+        empty[k] = S.players.some(p => inKitchen(p.x) === kitchen) ? 0 : empty[k] + dt;
+        on[k] = ease(on[k], empty[k] < 3 ? hum : Math.sin(t * 3.4) > 0.1 ? 0.8 : 0.16, 9, dt);
+      });
+      pot.u[0] = on[0];
+      print.u[0] = on[1];
       for (let k = 1; k < 5; k++) {
         const run = 0.5 + 0.5 * Math.sin(t * 5 - k * 1.25);
         if (k < 4) pot.u[k] = ease(pot.u[k], busy ? 0.12 + 0.95 * run : 0.35, 10, dt);
         print.u[k] = ease(print.u[k], there ? 0.1 + 1.1 * run : 0.7, 10, dt);
       }
-      lights.add(SOFT, SIGNS.kitchen.x, 1.15, SIGNS.kitchen.z, 3.4, '#ff9a3d', 0.3 * hum, 0, 0.05);
-      lights.add(SOFT, SIGNS.baths.x, 1.15, SIGNS.baths.z, 3.4, '#3fd8ea', 0.3 * hum, 0, 0.05);
+      lights.add(SOFT, SIGNS.kitchen.x, 1.15, SIGNS.kitchen.z, 3.4, '#ff9a3d', 0.3 * on[0], 0, 0.05);
+      lights.add(SOFT, SIGNS.baths.x, 1.15, SIGNS.baths.z, 3.4, '#3fd8ea', 0.3 * on[1], 0, 0.05);
       if ((puff -= dt) < 0) {
         puff = 0.55;
         fx.burst('puff', COUNTER.x - 1.14 + (Math.random() - 0.5) * 0.3, 1.45, COUNTER.z, {
@@ -201,13 +210,14 @@ export function createStage(scene, { quality, ctx }) {
       prints.instanceColor.needsUpdate = true;
       slips.update(dt, S, !!G && !S.over);
       lights.done();
-      if (mode === 'play' && S.time < HELLO && S.arriveIn < 1e6)
+      if (mode === 'play' && (S.time < HELLO || S.time - changed < HELLO) && S.arriveIn < 1e6)
         S.players.forEach(p => {
-          const cooks = cookOf(S) === p.i;
-          ui.pin('side' + p.i, p.x, 0.05, p.z + 0.55, `<div class="half"><span class="i">${ICON[cooks ? 'kettle' : 'heart']}</span>${cooks ? 'Kitchen' : 'Guests'}</div>`); // prettier-ignore
+          const kitchen = ctx.human(p.i) ? !cooks(S, 1 - p.i) : cooks(S, p.i);
+          ui.pin('side' + p.i, p.x, 0.05, p.z + 0.55, `<div class="half"><span class="i">${ICON[kitchen ? 'kettle' : 'heart']}</span>${kitchen ? 'Kitchen' : 'Guests'}</div>`); // prettier-ignore
         });
     },
     handle(e, S) {
+      if (e.type === 'sides' && ctx.human(e.by) && !ctx.human(1 - e.by)) changed = S.time;
       if (e.type === 'aglow') {
         const it = e.item,
           c = lightOf(it);

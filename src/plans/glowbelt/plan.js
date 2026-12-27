@@ -13,9 +13,13 @@ const CANAL = -0.5,
   CUDDLE = 4, // seconds one cuddle takes off a bath or the drying
   AWAY = 2, // seconds on the other side before a partner takes over the side you left
   GONE = 25, // seconds without touching anything before a helper looks after both sides
+  MOVED = 12, // seconds at work on the other side before a helper takes the one you left
+  REACH = 1.2, // how far back from its end a belt can be reached on the bath side
   NOTHING = 'Nothing to do on your side';
 /** Who has the kitchen today. */
 export const cookOf = S => S.choice ?? 1;
+/** Whether player i has the kitchen as things stand: as decided, until one of you has clearly moved over (moved, in tick). */
+export const cooks = (S, i) => (i === cookOf(S)) !== !!S.glowbelt?.moved[1 - i];
 export const inKitchen = x => x < CANAL;
 const thing = it =>
     it.kind === 'fizz' ? `${SCENT[it.type].name} fizz` : `A ${FLOWER[it.type].name.toLowerCase()} crown`,
@@ -23,7 +27,7 @@ const thing = it =>
   rightWater = (S, g) => !g.scent || S.pools[g.pool].scent === g.scent;
 
 export default {
-  hook: 'One cooks, one hosts. What your partner sends by belt glows.',
+  hook: 'One cooks, one hosts. What comes over by belt glows.',
   words: 'You cook, I look after the guests, and nobody crosses the bridge. Tell me who’s next!',
   trick: {
     icon: 'glowbelt',
@@ -42,10 +46,10 @@ export default {
     ],
   },
   visit: [
-    ['yuzu', 'Grind a herb, or weave a crown'],
-    ['belt', 'Send it over the canal'],
-    ['glowbelt', 'Pick it up there: it glows'],
-    ['heart', 'Pet them, and they are ready sooner'],
+    ['yuzu', 'One of you makes fizz and crowns'],
+    ['belt', 'and sends them over by belt'],
+    ['glowbelt', 'The other picks them up: they glow'],
+    ['heart', 'Pet guests, and they are ready sooner'],
     ['camera', 'Dry, then the photo'],
   ],
   /** Every second guest wants a crown: enough for the cook to work ahead, few enough that nobody waits long. */
@@ -96,17 +100,30 @@ export default {
   album: q => (q.aglow ? 'glowbelt' : null),
 
   begin(S) {
-    S.glowbelt = { pools: S.pools.map(() => false), away: [0, 0], quiet: [0, 0], sent: 0 };
+    S.glowbelt = {
+      pools: S.pools.map(() => false),
+      away: [0, 0],
+      quiet: [0, 0],
+      over: [0, 0], // how long somebody has been at work on the side that is not theirs any more
+      moved: [false, false],
+      sent: 0,
+    };
     if (cookOf(S) === 1) return;
     const [a, b] = S.players; // everybody begins on their own side
     [a.x, a.z, b.x, b.z] = [b.x, b.z, a.x, a.z];
   },
   tick(S) {
-    const { away, quiet } = S.glowbelt;
+    const { away, quiet, over, moved } = S.glowbelt;
     for (const p of S.players) {
       quiet[p.i] += DT;
       const here = inKitchen(p.x) === (p.i === cookOf(S));
       away[p.i] = here ? Math.max(0, away[p.i] - DT * 2) : Math.min(AWAY * 2, away[p.i] + DT);
+      // The helper takes the other side, so it has to know which one is yours. A quick trip over the bridge changes nothing.
+      over[p.i] = here !== moved[p.i] ? Math.max(0, over[p.i] - DT * 2) : over[p.i] + (quiet[p.i] < 10 ? DT : 0);
+      if (over[p.i] < MOVED) continue;
+      moved[p.i] = !moved[p.i];
+      over[p.i] = 0;
+      ev(S, 'sides', p, { by: p.i });
     }
     for (const g of S.guests) {
       g.mood = 0; // nobody minds waiting here
@@ -126,8 +143,9 @@ export default {
     if (e.type === 'offBelt') {
       const it = S.players[e.p].item;
       if (e.by === e.p || it.lit) return;
+      if (!made(it)) return; // a herb is not a bath yet
       it.lit = true;
-      if (made(it)) B.sent++;
+      B.sent++;
       ev(S, 'aglow', e, { p: e.p, item: it });
     } else if (e.type === 'pour') B.pools[e.i] = !!e.item?.lit;
     else if (e.type === 'clear') B.pools[e.i] = false;
@@ -188,24 +206,27 @@ export default {
   /**
    * Everybody keeps to a side. A person takes over the side the other one left. A helper stays where it belongs, unless the
    * other one has put the controller down: then it sees to both, until they are back and whoever follows it is looked after.
+   * And if you have clearly changed sides, so does the helper.
    */
   job(S, p, i, v, j) {
     if (j.acts?.[0] === 'DROP') return v;
-    const mine = inKitchen(j.fx) === (i === cookOf(S));
     if (j.as === 'helper') {
-      j.mine = mine; // nobody else is there to do it
-      return mine || S.glowbelt.quiet[1 - i] > GONE || (i === cookOf(S) && followersOf(S, i).length) ? v : null;
+      const kitchen = cooks(S, i);
+      j.mine = inKitchen(j.fx) === kitchen; // nobody else is there to do it
+      return j.mine || S.glowbelt.quiet[1 - i] > GONE || (kitchen && followersOf(S, i).length) ? v : null;
     }
+    const mine = inKitchen(j.fx) === (i === cookOf(S));
     if (S.glowbelt.away[1 - i] < AWAY) return mine ? v : null;
     return mine ? v - 20 : v;
   },
   jobs(S, p, i, add, J) {
     send(S, p, add, J, 130);
+    untangle(S, p, add, J);
     fuss(S, p, add, J, 26);
     greet(S, p, add, J, 24);
   },
   stroll: (S, p, i) =>
-    i === cookOf(S)
+    cooks(S, i)
       ? [
           { x: -4.3, z: -0.2 },
           { x: -3.2, z: 2.3 },
@@ -221,8 +242,10 @@ export default {
     const a = j.acts?.[0];
     if (a === 'putBelt') return 'Send it over on the belt. It glows for your partner';
     if (a === 'takeBelt') {
-      const q = S.belts.flat().find(q => Math.abs(q.x - j.fx) < 0.4 && made(q.item)),
+      const q = S.belts.flat().find(q => Math.abs(q.x - j.fx) < 0.3 && made(q.item)),
         who = q && whoFor(S, q.item);
+      if (q && !who && S.belts.some(B => B.length > 1 && B[0] === q))
+        return 'Nobody asked for this one. Take it off, so the rest can come through';
       return q ? `${thing(q.item)}${who ? ` for ${who}` : ''}. Pick it up, it glows` : null;
     }
     if (a === 'pet') {
@@ -273,7 +296,7 @@ export function orders(S) {
   S.tosses.forEach(t => put(t.item, t.x, t.y + 1, t.z, 0));
   S.belts.forEach((B, i) => B.forEach(q => put(q.item, q.x, 0.62, L.belts[i].z, 0.34, 0.8)));
   S.tables.forEach((t, i) => t && put(t, L.tables[i].x, 0.72, L.tables[i].z, 0.42));
-  S.floor.forEach(f => put(f.item, f.x, 1.2, f.z, 0));
+  S.floor.forEach(f => put(f.item, f.x, 1.2, f.z, 0.01));
   S.mortars.forEach(
     (m, i) => m.item && put({ kind: 'fizz', type: m.item }, L.mortars[i].x, 0.78, L.mortars[i].z, 0.48),
   );
@@ -302,6 +325,55 @@ export function send(S, p, add, J, v) {
     const x = B.x0 + 0.4 + along;
     if (S.belts[k].some(q => Math.abs(q.x - x) < 0.55)) return;
     add(v, J(x, B.z + (p.z < B.z ? -0.75 : 0.75), 'a', ['putBelt'], 0.35, { x, z: B.z }));
+  });
+}
+/**
+ * What the usual list leaves lying, which with two sides would hold up the whole day: something wanted far back on a full belt,
+ * herbs and flowers that ended up on the bath side (they count as fizz on the way, but nobody grinds them there), three baths
+ * poured for nobody, and full paws with no table left on this side.
+ */
+function untangle(S, p, add, J) {
+  const host = !inKitchen(p.x),
+    asked = orders(S),
+    spoilt = S.pools.every(P => P.scent)
+      ? L.pools.filter(
+          (_, k) =>
+            S.pools[k].seats.every(s => s === null) && !S.guests.some(g => !g.soaked && g.scent === S.pools[k].scent),
+        )
+      : [],
+    now = it =>
+      it.kind === 'fizz'
+        ? (spoilt.length || S.pools.some(P => !P.scent)) && asked.some(o => o.kind === 'fizz' && o.type === it.type)
+        : S.guests.some(g => g.wantCrown === it.type && !g.crown && g.soaked && g.wet === 0);
+  if (p.item) {
+    if (p.item.kind === 'fizz' && now(p.item))
+      for (const P of spoilt) add(85, J(P.door.x, P.door.z, 'a', ['pour'], 0.3, P));
+    if (L.tables.every((t, k) => S.tables[k] || inKitchen(t.x) === host)) add(12, J(p.x, p.z, 'a', ['DROP'], 9));
+    return;
+  }
+  for (const { g, kind, type, at } of asked) {
+    const stray = ['herb', 'flower'].includes(at?.item?.kind) && at.front && at.x > CANAL;
+    if (kind === 'fizz' && (stray || (spoilt.length && !at)) && S.mortars.some(m => !m.item)) {
+      const h = L.herbs.find(h => h.type === type);
+      add(46, J(h.x, h.z + 0.85, 'a', ['takeHerb'], 0.3, h));
+    } else if (kind === 'crown' && stray && (g.soaked || g.state === 'soak') && S.benches.some(m => !m.item)) {
+      const h = L.flowers.find(h => h.type === type);
+      add(48, J(h.x, h.z - 0.85, 'a', ['takeFlower'], 0.3, h));
+    }
+  }
+  if (!host) return;
+  S.belts.forEach((B, k) => {
+    if (!B[0]?.there) return;
+    const { x1, z } = L.belts[k],
+      take = (v, q) =>
+        add(v, J(Math.max(0.6, q.x), z + (p.z < z ? -0.75 : 0.75), 'a', ['takeBelt'], 0.3, { x: q.x, z }));
+    let any = false;
+    for (const q of B)
+      if (x1 - q.x < REACH && made(q.item) && now(q.item)) {
+        any = true;
+        if (x1 - q.x >= 0.7 || spoilt.length) take(84, q);
+      }
+    if (!any && (B.length > 4 || B.some(q => made(q.item) && now(q.item)))) take(45, B[0]);
   });
 }
 /** A cuddle for whoever is in the bath or drying: something kind to do while you wait. */

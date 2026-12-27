@@ -89,6 +89,10 @@ for (const thrown of [false, true]) {
   ok(`${how} and picked up by the same one, it does not`, b.there && b.it?.kind === 'fizz' && !b.it.lit);
 }
 {
+  const a = across({ kind: 'herb', type: 'mint' }, 1, 0);
+  ok('a herb that comes over does not glow yet', a.it?.kind === 'herb' && !a.it.lit && !a.S.glowbelt.sent);
+}
+{
   const { S, it } = across(FIZZ, 1, 0);
   ok('nobody sends it back from where it came out', it && S.players[0].target?.act !== 'putBelt');
   const two = [bather(S, 0, 0), bather(S, 0, 1)];
@@ -208,6 +212,38 @@ for (const [name, set] of Object.entries(HELPER))
     step(S, [{}, b(S)]);
   }
   ok('and goes back to its own when they return', inKitchen(S.players[1].x));
+}
+for (const cook of [1, 0]) {
+  // the person takes to the other side for good: so does the helper, and neither side stays empty
+  const S = createSim({ choice: cook, book: dropIns(44) }),
+    swapped = { ...P, job: (S, p, i, v, j) => (j.acts?.[0] === 'DROP' || inKitchen(j.fx) === (cook === 1) ? v : null) },
+    me = createBot(0, { think: 0.5, w: { dist: 2.2, dash: 1 }, plan: swapped }),
+    b = createBot(1, HELPER.easy);
+  let right = 0;
+  while (!S.over) {
+    step(S, [me(S), b(S)]);
+    S.events.length = 0;
+    if (S.time > 60 && inKitchen(S.players[1].x) === (cook === 0)) right++;
+  }
+  ok(`somebody who ${cook ? 'cooks' : 'has the guests'} after all: the helper changes over (${S.score})`, right > 60 * 150 && S.score > 1500); // prettier-ignore
+}
+{
+  // belts piled full of things nobody asked for, by a cook who is having fun: the helper still gets at what is wanted
+  const S = createSim({ choice: 0, book: dropIns(507) }),
+    me = createBot(0, { think: 0.5, w: { dist: 2.2, dash: 1 } }),
+    b = createBot(1, HELPER.easy);
+  let n = 0;
+  while (!S.over) {
+    step(S, [me(S), b(S)]);
+    S.events.length = 0;
+    if (S.tick % 180 || S.time > 60) continue;
+    const k = n % 2,
+      type = ['mint', 'daisy', 'lavender', 'peony', 'yuzu'][n++ % 5],
+      kind = { daisy: 'crown', peony: 'crown' }[type] || (n % 4 ? 'fizz' : 'herb');
+    if (!S.belts[k].some(q => q.x < L.belts[k].x0 + 1))
+      S.belts[k].push({ id: ++S.ids, item: { kind, type }, x: L.belts[k].x0 + 0.4, by: 0 });
+  }
+  ok(`belts full of odds and ends do not stop the day: ${S.score}`, S.score > 1200);
 }
 {
   const S = day(),
