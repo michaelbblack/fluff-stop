@@ -6,7 +6,7 @@ export const MANY = 72,
   STAR = 1, // a small twinkle
   SOFT = 2; // plain light
 const LIGHT_V = `attribute vec3 aL; varying vec2 vP; varying vec3 vC,vL; void main(){ vP=position.xy*2.; vC=instanceColor; vL=aL;
-  vec4 m=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); m.xy+=position.xy*length(instanceMatrix[0].xyz); m.z+=length(instanceMatrix[1].xyz); gl_Position=projectionMatrix*m; }`,
+  vec4 m=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); m.xy+=position.xy*length(instanceMatrix[0].xyz); m.z+=instanceMatrix[1].y; gl_Position=projectionMatrix*m; }`,
   LIGHT_F = `varying vec2 vP; varying vec3 vC,vL; uniform float uT; void main(){ float d=length(vP), a=atan(vP.y,vP.x), k=0.; vec3 c=vC;
   if(vL.y<.5){ float r=.56+.012*sin(uT*3.+vL.z), t=a+uT*.5+vL.z;
     float tube=smoothstep(.075,.02,abs(d-r)), ray=pow(.5+.5*cos(t*8.),7.)*smoothstep(.68,.72,d)*smoothstep(.98,.8,d+.12*(.5+.5*cos(t*4.)));
@@ -49,7 +49,7 @@ export function createLights(root, uT) {
     start() {
       n = 0;
     },
-    /** near: how far it is drawn in front of where it is. */
+    /** near: how far it is drawn in front of where it is, or behind. */
     add(kind, x, y, z, size, color, k, seed = 0, near = 0.3) {
       if (n >= MANY || k < 0.01) return;
       mesh.setMatrixAt(n, M.makeScale(size, near, 1).setPosition(x, y, z));

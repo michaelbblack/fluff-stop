@@ -28,7 +28,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Tramline Square | 6 stars | | kettles; a tram closes the crossings now and then | none |
 | Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
 | Snowdrop Ridge | 10 stars | | frozen river; pools cool down and need logs | none |
-| Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
+| Neon Lane | 12 stars | one cooks, one looks after the guests: a bath or crown glows if your partner sent it over by belt, and pays 120 more | the kitchen on one side of the canal, the baths on the other; two belts between them; warm-air dryers; petting somebody makes their bath or drying shorter | none |
 
 Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. Gardens with an empty plan above still pay by the old rules. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.
 

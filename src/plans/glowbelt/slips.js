@@ -99,7 +99,7 @@ export function createSlips(root, { ui, fx }) {
   shared ||= sheet();
   const g = new THREE.PlaneGeometry(WIDE, TALL).translate(0, -TALL / 2, 0),
     aFace = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 2), 2),
-    mat = new THREE.MeshBasicMaterial({ map: shared.map, alphaTest: 0.5, side: THREE.DoubleSide });
+    mat = new THREE.MeshBasicMaterial({ map: shared.map, color: '#ddd3c8', alphaTest: 0.5, side: THREE.DoubleSide });
   mat.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aFace;')

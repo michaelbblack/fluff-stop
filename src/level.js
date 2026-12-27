@@ -517,8 +517,8 @@ export const LEVELS = {
     need: 12,
     hints: 'none',
     book: 95,
-    stars: [550, 1300, 2000, 3200],
-    lantern: 4200,
+    stars: [650, 1600, 2900, 4100],
+    lantern: 5300,
     paths: [],
     lamps: [
       [-1.75, 2.1, 0.8],

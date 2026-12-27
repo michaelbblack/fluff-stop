@@ -15,6 +15,13 @@ export default {
       const q = pool.seats[0];
       seat(P.seats, 0, { x: q.x, z: q.z, state: 'soak', pool: 0, spot: 0, scent: SCENT, wet: 1, sink: 1 });
     }
+    // poured in next door: the pools share their water today, so nobody has to start again
+    S.pools.forEach((Q, k) => {
+      if (!k || Q.scent !== SCENT || !S.glowbelt.pools[k]) return;
+      P.scent = SCENT;
+      Q.scent = null;
+      S.glowbelt.pools = [true, false, false];
+    });
     const g = guest(),
       lit = S.glowbelt.pools[0];
     if (g.lit || g.state !== 'soak') return null; // led out already: they know their way about
@@ -72,7 +79,7 @@ export default {
     if (other >= 0 && S.mortars.every(q => q.item)) S.mortars[other].item = null; // both bowls full of something else
     return (
       free() ||
-      st('herb', 'takeHerb', 'a', L.herbs.find(q => q.type === SCENT), 'Kitchen on this side, guests on that one. Mochi wants a yuzu bath, so one of you cooks: pick some yuzu {a}.') // prettier-ignore
+      st('herb', 'takeHerb', 'a', L.herbs.find(q => q.type === SCENT), 'The kitchen is left of the canal, the guests are on the right. Mochi wants a yuzu bath, so one of you cooks: pick some yuzu {a}.') // prettier-ignore
     );
   },
 };

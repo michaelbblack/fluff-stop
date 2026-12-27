@@ -60,12 +60,12 @@ export function createStage(scene, { quality, ctx }) {
   /* ---------- the two signs and the counter ---------- */
   const sign = (at, rim, tubes) => {
     mesh(board(rim), at);
-    const m = mesh(tubes, at, glass(), false);
+    const m = mesh(tubes, at, glass(), true);
     made.push(m.material);
     m.position.y += 1.1;
     m.rotation.set(-0.22, at.turn, 0, 'YXZ');
     m.translateZ(0.13);
-    return { at, u: m.material.uniforms.uB.value };
+    return { tubes: m, u: m.material.uniforms.uB.value };
   };
   const pot = sign(SIGNS.kitchen, ['#b06a3c', '#eab07a'], teapot()),
     print = sign(SIGNS.baths, ['#2f8f98', '#7fe0dc'], paw());
@@ -88,7 +88,10 @@ export function createStage(scene, { quality, ctx }) {
       prints.setColorAt(i, dim);
     });
     made.push(prints.geometry, prints.material, prints);
-    root.add(prints);
+    // Many small things at once cast a shadow, and then one plain thing with a single side does: from the first frame on, so that this pair of
+    // shadow shaders is ready and none has to be made in the middle of a day (tools/late-shaders.mjs).
+    prints.castShadow = true;
+    root.add(prints, print.tubes);
   }
   const lights = createLights(root, uT),
     pools = createPoolGlow(root, L.pools, WATER_Y, uT),
@@ -131,13 +134,13 @@ export function createStage(scene, { quality, ctx }) {
       const top = heights?.get(g.id) ?? 1.2;
       if (g.litCrown) {
         const c = bright[g.crown] || FLOWER[g.crown].color;
-        lights.add(RING, g.x, top - 0.28, g.z, 1.15, c, 0.85, g.id);
-        lights.add(SOFT, g.x, top - 0.28, g.z, 1.9, c, 0.45);
+        lights.add(RING, g.x, top - 0.24, g.z, 1.2, c, 0.95, g.id, -0.35); // a halo, behind the ears
+        lights.add(SOFT, g.x, top - 0.24, g.z, 1.7, c, 0.5, 0, -0.3);
       }
       if (!g.lit) continue;
       // whoever had a glowing bath sparkles until they are home
       const c = SCENT[g.scent]?.color || '#9fe8ff';
-      lights.add(SOFT, g.x, top * 0.45, g.z, 1.9, c, 0.34, 0, 0.05);
+      lights.add(SOFT, g.x, top * 0.45, g.z, 1.8, c, 0.42, 0, -0.35);
       for (let k = 0; k < 4; k++) {
         const a = t * 1.1 + k * 1.57 + g.id,
           s = 0.5 + 0.5 * Math.sin(t * 3 + k * 2.1 + g.id);
@@ -219,13 +222,13 @@ export function createStage(scene, { quality, ctx }) {
         fx.burst('fizz', e.x, 0.4, e.z, { color: SCENT[e.scent].color });
         fx.burst('sparkle', e.x, 0.7, e.z, { count: 16, color: SCENT[e.scent].color });
         const q = L.pools[e.i];
-        ui.float(q.x, WATER_Y[e.i], q.z + q.rz * 0.55, 'Glowing bath', `+${GLOW} each`, 1.9);
+        ui.float(q.x, WATER_Y[e.i], q.z + q.rz * 0.55, `+${GLOW} each`, 'Glowing bath', 1.9);
         return false;
       }
       if (e.type === 'crown' && e.item?.lit) {
         audio.play('aglow', { pan: pan(e.x), pitch: 1.26 });
         fx.burst('sparkle', e.x, 1.3, e.z, { count: 14, color: bright[e.flower] || FLOWER[e.flower].color });
-        ui.float(e.x, 2.1, e.z, 'Glowing crown', `+${GLOW}`, 1.7);
+        ui.float(e.x, 2.1, e.z, `+${GLOW}`, 'Glowing crown', 1.7);
         return false;
       }
       if (e.type === 'photo' && S.photos[e.index]?.aglow)

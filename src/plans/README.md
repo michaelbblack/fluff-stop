@@ -10,7 +10,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Tramline Square | `postcards` | `postcards/` | old rules |
 | Sunset Rooftop | `sunlight` | `sunlight/` | old rules |
 | Snowdrop Ridge | `rings` | `rings/` | old rules |
-| Neon Lane | `glowbelt` | `glowbelt/` | old rules |
+| Neon Lane | `glowbelt` | `glowbelt/` | done |
 
 `planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off. A garden whose `plan.js` still says `export { old as default } from '../old.js'` plays by the rules from before. When the last one is replaced, delete `old.js` and everything that asks for `.old` or `.glow`.
 
@@ -94,6 +94,8 @@ They all use one list of jobs (`jobsOf` in `src/bot.js`), so one rule teaches al
 
 `j.as` says whom the list is for: `'helper'`, `'hint'`, or `null` for the demo and the players in `tools/`. A job may use Y: `{ ...at(spot), btn: 'y', acts: ['paw'] }` raises a paw there and waits. Hints and other players do that; a helper only answers a paw.
 
+`j.mine = true` in `job` says that nobody else would do this one. An easy-going helper leaves some jobs for people to notice first and takes its time over every press; with this set it does neither.
+
 **Early presses.** The helper and the hints leave out every job where `early` would ask something at that moment, so a plan with a forgotten case in `job` is still safe. If such a press is right (a swap the plan wants), set `j.sure = true` in `job`. The guess is made from `t.act`, `t.kind`, `t.i`, `t.x` and `t.z`, so `early` should need nothing else. The players in `tools/` hold through any question: tell them otherwise in `job`.
 
 The helper must never spoil the plan and never stand stuck: when you return `null`, something else must be left to do, and near closing everything must be let go. A helper sent nowhere for 8 seconds counts as stuck, so give it work or a `stroll`. `tools/helper.mjs <garden>` checks both, and that it never presses where the garden asks.
@@ -112,7 +114,7 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 
 ## stage.js
 
-`createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
+`update` gets `o.heights`, a map from guest id to how high the top of their head is. `ctx.ui.portraits` has the painted faces as image addresses, by species and variant (`sheep0`), empty until the game has painted them. `createStage` gives `{ update(dt, S, o), handle(e, S), picture(index, src), dispose() }`, all optional but `update` and `dispose`. `picture` brings the finished photo as an image address, some frames after the `photo` event with the same `index`; it can also come after closing. `handle` gets every event before the usual sound and sparkle; give back `true` to keep those away. `ctx` has `audio`, `fx`, `ui`, `hap(player, strong, weak, ms)`, `pan(x)`, `human(player)`. `ctx.ui.pin(id, x, y, z, html)` stands a small sign in the world for as long as you call it. `groundY(x, z)` is in `env.js`.
 
 The stage also stands there on the title, plan and results screens, during practice, lessons and the demo, so `S` may be any day at all. Make everything in `createStage` and only move or recolour it later: something new to draw in the middle of a day costs a hitch (`tools/late-shaders.mjs`). Clear up everything in `dispose`.
 
@@ -139,6 +141,8 @@ Shared files, one small change each, in your garden's own block:
 
 4. `src/level.js`: the garden's places, `tricks`, `fresh`, `stars`, `lantern`. Nothing outside your garden's block.
 5. The table at the top of this file and your row in the root `README.md`.
+
+`posts: [{ x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage. `belts` alone puts belts in a garden, no trick needed; nothing can be put on in the last metre, where things come out.
 
 `photo: { ...arch(x, z), bare: true }` in the garden's block leaves the flowers off the arch, for a garden that dresses it itself.
 
@@ -181,3 +185,15 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Lesson:** three friends pose, bring the fourth. Whoever takes the picture early gets another go.
 - **Measured** (33 days each, two sets of guests, `tools/plans.mjs springs 33`): the plan at slow 2,890 to 2,940, normal 3,780 to 3,890, quick 4,230 to 4,260; the better ordinary habit 1,650 to 1,670, 2,130 to 2,240 and 2,480 to 2,530. The nearest borrowed plan is `sunlight` at quick speed, 80 to 82%: it holds the camera back as well. One person with the helper 3,180 to 3,210.
 - **Pay for a full picture is steep on purpose** (10, 30, 200). At 50 for three and 150 for four, a quick pair got three stars without the plan and `sunlight` came to 86%.
+
+## Neon Lane, start to finish
+
+- **Rule:** what one of you puts or throws on a belt glows once the other one picks it up (`lit` on the item). A glowing fizz lights the pool until its water runs clear, and pays 120 for everybody whose bath ends in it; a glowing crown pays 120. Your own things never glow for you. A guest is worth 100 and a crown 20, every second guest wants one, and nobody loses a heart by waiting. Nothing asks and nothing is forbidden: whoever carries things over by hand gets the plain pay.
+- **Two sides:** herbs, bowls, flowers and benches left of the canal, everything for the guests right of it, both belts from left to right. `choice` asks who cooks; everybody begins on their own side.
+- **Everybody who helps:** `job` keeps a helper on its side whatever happens, with two exceptions: a raised paw, and somebody who has not touched anything for 25 seconds. Then it sees to both sides until they are back. Hints and other players take over the side a partner has left for two seconds, and that is what makes a forgetful partner harmless. `j.mine` keeps an easy-going helper from waiting for a person who is on the other bank.
+- **While you wait:** X on anybody in the bath or on a dryer is a cuddle, and each takes four seconds off (`work`). The cook meets everybody too: guests walk in through the kitchen, stop for a hello and skip the rest of the way.
+- **World:** `orders` in `plan.js` works out from the day alone who still waits for what and where it is by now; `slips.js` turns that into papers with faces, which hang on the box with the right herb, go along with whatever is made for them and end at the guest. Two faces mean one fizz is enough for both. `lights.js` draws one kind of light for everything that glows, a ring with rays, so it can be told by its shape. A neon teapot steams while something is being made, the toes of a neon paw run while something waits at the end of a belt, and paw prints in the paving light up ahead of whoever comes in.
+- **Lesson:** Mochi sits in clear water and wants yuzu. Two people make it, send it and pick it up; somebody alone gets it sent by the helper.
+- **Measured** (33 days each, seeds 4000 and 9100): the plan at slow 2,900 to 2,940, normal 4,170 to 4,190, quick 5,120 to 5,170; the better ordinary habit, which uses the belts when they are handy, 1,870 to 1,910, 2,470 and 2,780 to 2,900. The nearest borrowed plan is `trail`, 51 to 63%. One person with the helper 4,160 to 4,180 while the helper cooks, about 3,700 while it has the guests.
+- **One of two forgets:** 2,900 when the cook wanders about and 3,500 when the other one does, against 2,430 for two without a plan (12 days, `tools/plans/glowbelt.mjs`).
+- **Room to walk was worth more than any number:** a first cushion too close to the ends of the belts and a table beside the tub cost the plan an eighth of its score.

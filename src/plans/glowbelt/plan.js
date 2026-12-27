@@ -23,7 +23,7 @@ const thing = it =>
   rightWater = (S, g) => !g.scent || S.pools[g.pool].scent === g.scent;
 
 export default {
-  hook: 'One cooks, one looks after the guests. What your partner sends by belt glows.',
+  hook: 'One cooks, one hosts. What your partner sends by belt glows.',
   words: 'You cook, I look after the guests, and nobody crosses the bridge. Tell me who’s next!',
   trick: {
     icon: 'glowbelt',
@@ -58,8 +58,12 @@ export default {
       k && k % 2 === 0 ? crown || FLOWERS[(k / 2) % 3] : null,
     ]),
   tips: {
-    wait: { tip: 'Call the next two names across the canal before you need them.' },
-    photo: { text: 'dry, waiting for a crown or a photo', tip: 'Weave their crown while they are still in the bath.' },
+    wait: { usual: 18, tip: 'Call the next two names across the canal before you need them.' },
+    photo: {
+      usual: 16,
+      text: 'dry, waiting for a crown or a photo',
+      tip: 'Weave their crown while they are still in the bath.',
+    },
   },
   results(S) {
     const n = S.glowbelt.sent;
