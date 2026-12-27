@@ -472,10 +472,10 @@ export const LEVELS = {
     stone: 99,
     deck: { x: 7.6, z: -2.95, hx: 1.95, hz: 2.32 },
     rails: { x: -8.05, half: 0.8 }, // the track, along the whole left edge
-    // nobody ever sets foot on the track; then the rack with the postcards, and the wall behind the pools
+    // nobody ever sets foot on the track; then the rack with the postcards (and a bit behind it, where it would hide the small ones), and the wall behind the pools
     walls: [
       [-8.4, 0.3, 1.15, 6.4],
-      [-2.2, 3.8, 2.2, 0.72],
+      [-1.95, 3.33, 2.2, 1.22],
       [1.15, -4.95, 3.55, 0.5],
     ],
     water: 'none',
@@ -509,7 +509,7 @@ export const LEVELS = {
       ],
       floor: 0.42,
     },
-    rack: { x: -2.2, z: 3.8 },
+    rack: { x: -1.95, z: 3.5 },
     starts: [
       { x: -5.6, z: 1.8 },
       { x: -5.4, z: 2.8 },

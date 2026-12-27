@@ -7,8 +7,8 @@ import { BOARD, SIGN, WINDOW, createPainter, windowAt } from './cards.js';
 import { CARDS, KINDS, TICKETS, TRAMS, canBoard, dueAt, missing, sketched } from './plan.js';
 import * as shape from './shapes.js';
 
-const TILT = 0.8, // how steep the rack stands: it looks up at the camera
-  LOW = 0.32, // height of its lower edge
+const TILT = 0.34, // how steep the rack stands: low enough to see whoever walks behind it
+  LOW = 0.12, // height of its lower edge
   CELLS = CARDS * KINDS.length,
   WARM = new THREE.Color('#ff9b2e'),
   GOLDEN = new THREE.Color('#ffd23f'),
@@ -72,7 +72,7 @@ export function createStage(scene, { quality = 2, ctx }) {
   const used = [null, null, null];
 
   /* ---------- the sign ---------- */
-  const SIGN_AT = { x: L.stop.x + 0.02, y: 2.02, z: L.stop.z - 3.45 },
+  const SIGN_AT = { x: L.stop.x + 0.02, y: 2.1, z: L.stop.z - 3.5 },
     lean = 0.72,
     post = mesh(shape.gantry(SIGN.w, SIGN.h, SIGN_AT.y, lean));
   post.position.set(SIGN_AT.x, 0, SIGN_AT.z);
@@ -178,11 +178,12 @@ export function createStage(scene, { quality = 2, ctx }) {
     const T = S.tour,
       still = S.arriveIn > 1e6 || S.book.length < TRAMS * 5,
       n = T.phase === 'come' ? T.n : T.n + 1,
-      k = still ? 'still' : n >= TRAMS ? 'last' : n;
+      k = still ? 'still' : n < TRAMS ? n : T.phase === 'away' ? 'over' : 'last';
     if (k === signKey) return;
     signKey = k;
     if (k === 'still') paint.next('City tour', []);
     else if (k === 'last') paint.next('Last tram today', []);
+    else if (k === 'over') paint.next('See you tomorrow', []);
     else paint.next(dueAt(n, S.dayLength), S.book.slice(n * 5, n * 5 + 5));
   }
   return {
@@ -282,7 +283,7 @@ export function createStage(scene, { quality = 2, ctx }) {
             burst('petals', q, { color: CONFETTI[n % 4], count: 12 });
             if (n % 2 === 0) burst('hearts', q, { count: 3 });
           }
-          ctx.ui.float(L.rack.x, back + 0.35, L.rack.z - 0.6, 'All five!', '', 2.4);
+          ctx.ui.float(L.rack.x, 1.1, L.rack.z - 1.7, 'All five!', '', 2.4);
           return true;
         }
       }

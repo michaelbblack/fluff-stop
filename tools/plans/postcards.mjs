@@ -14,7 +14,7 @@ import {
   sketched,
 } from '../../src/plans/postcards/plan.js';
 import { KINDS, SEATS, TRAMS } from '../../src/plans/postcards/timetable.js';
-import { createSim, dropIns, pose, regulars, step } from '../../src/sim.js';
+import { admit, createSim, dropIns, pose, regulars, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -226,7 +226,7 @@ const shape = book => Array.from({ length: TRAMS }, (_, n) => book.slice(n * SEA
   S.tour.left = 1;
   const g = passengers(S).find(g => g.species === 'bunny'),
     q = P.early(S, S.players[0], { act: 'invite', i: g.id });
-  ok(`the last one asks: ${q}`, /still missing\. .* instead\?$/.test(q));
+  ok(`the last one asks: ${q}`, /^The postcard needs a .* instead\?$/.test(q));
   ask(S, 'bunny');
   ok('a tap does not spend it', S.tour.left === 1 && passengers(S).length === 4);
   ok(
@@ -254,12 +254,20 @@ for (const [name, set] of Object.entries(HELPER)) {
   );
   ok(
     `and leaves the last ticket to you for a while: ${early.map(q => Math.round(q[2] % EVERY)).join(' ') || 'always'}`,
-    early.every(q => q[2] % EVERY > 8),
+    early.every(q => q[2] % EVERY > 13),
+  );
+  const first = inv.filter(q => q[1] === TICKETS - 1).map(q => q[2] % EVERY);
+  ok(
+    `and lets you choose first: ${first.map(q => q.toFixed(1)).join(' ')}`,
+    first.length > 1 && Math.min(...first) >= 4,
   );
 }
 {
-  const S = createSim({}),
-    h = createHints();
+  // the game makes its hints once, before anybody has chosen a garden
+  setLevel('springs');
+  const h = createHints();
+  setLevel('square');
+  const S = createSim({});
   run(S, 0.5);
   h.ask(0);
   const tip = h.update(S, 1 / 60, [true, false], false)[0];
@@ -283,5 +291,8 @@ for (const [name, set] of Object.entries(HELPER)) {
   p.z = 2;
   run(S, 3, { mx: -1, mz: 0 });
   ok(`the kerb is as far as it goes: ${p.x.toFixed(2)}`, p.x > -7.3 && p.x < -6.2);
+  const g = admit(S, ['bunny', 0, 'Bun', null, null], { x: -7.6, z: 4, state: 'idle' });
+  run(S, 0.5);
+  ok(`a guest who was pushed over it steps back: ${g.x.toFixed(2)}`, g.x > -7);
 }
 process.exit(f ? 1 : 0);

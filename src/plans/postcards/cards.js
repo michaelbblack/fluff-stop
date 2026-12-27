@@ -6,7 +6,7 @@ import { CARDS, FULL, KINDS, WORTH } from './plan.js';
 
 export const BOARD = { w: 4.1, h: 2.24 }, // metres
   WINDOW = { w: 0.65, h: 0.6 },
-  SIGN = { w: 2.8, h: 0.6 };
+  SIGN = { w: 3.3, h: 0.74 };
 const ROW = BOARD.h / CARDS,
   STEP = WINDOW.w + 0.05,
   LEFT = 0.085,

@@ -300,18 +300,19 @@ export function rack(w, h, a, low, back) {
   }
   return b.build();
 }
-/** The sign over the track that shows who comes next: two posts and a board, w by h, with its middle at y. */
+/** The sign over the track that shows who comes next: two posts close to the track and a board, w by h, with its middle at y. */
 export function gantry(w, h, y, tilt) {
-  const b = new Builder();
-  for (const s of [-1, 1]) {
-    b.add(new THREE.CylinderGeometry(0.045, 0.06, y + 0.2, 12), ['#2f5d6b', '#3f7a88'], {
-      m: M(s * (w / 2 + 0.06), y / 2 + 0.1, 0),
+  const b = new Builder(),
+    apart = 0.95;
+  for (const s of [-1, 1])
+    b.add(new THREE.CylinderGeometry(0.045, 0.06, y - 0.06, 12), ['#2f5d6b', '#3f7a88'], {
+      m: M(s * apart, y / 2 - 0.03, 0),
       rough: 0.5,
     });
-    b.add(ball(0.085, 14, 10), GOLD, { m: M(s * (w / 2 + 0.06), y + 0.26, 0), rough: 0.35 });
-  }
   b.at(M(0, y, 0.05, -tilt), b => {
     b.add(rbox(w + 0.14, h + 0.14, 0.07, 0.03, 3), ['#2f5d6b', '#3f7a88'], { rough: 0.5 });
+    for (const s of [-1, 1])
+      b.add(ball(0.085, 14, 10), GOLD, { m: M(s * (w / 2 + 0.05), h / 2 + 0.1, 0), rough: 0.35 });
   });
   return b.build();
 }

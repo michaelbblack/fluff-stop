@@ -723,6 +723,20 @@ body {
   width: 3.3em;
   height: 3.3em;
 }
+.bub.left .pill {
+  left: auto;
+  right: 0.6em;
+  bottom: auto;
+  top: -2em;
+  transform: none;
+}
+.bub.left .pill::after {
+  left: auto;
+  right: -0.2em;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
 .bub.glow .pill {
   background: #fff3b8;
   box-shadow:

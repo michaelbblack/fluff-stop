@@ -133,8 +133,10 @@ export function say(S, i, j) {
   return 'Keep that towel handy. Someone will need it soon';
 }
 export function createHints() {
-  const bots = [0, 1].map(i => createBot(i, { as: 'hint' })),
-    fresh = () => ({ sig: '', idle: 0, left: 0, wait: 0, job: null, tip: null });
+  // made for the garden they are asked in: a bot keeps the plan it was made with
+  let bots = [],
+    here = null;
+  const fresh = () => ({ sig: '', idle: 0, left: 0, wait: 0, job: null, tip: null });
   let st = [fresh(), fresh()];
   const same = (a, b) => a && b && a.fx === b.fx && a.fz === b.fz && a.btn === b.btn;
   const sig = (S, p) =>
@@ -169,6 +171,10 @@ export function createHints() {
     // people: which players are people; auto: offer a hint when someone has made no progress for a while
     update(S, dt, people, auto) {
       if (S.kind) return onDayOff(S, dt, people, auto);
+      if (here !== planHere()) {
+        here = planHere();
+        bots = [0, 1].map(i => createBot(i, { as: 'hint' }));
+      }
       return st.map((s, i) => {
         if (!people[i]) return null;
         const p = S.players[i],

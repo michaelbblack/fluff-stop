@@ -20,7 +20,10 @@ export const EVERY = 40, // seconds from one tram to the next
 const FAR = 30, // metres up the street where it comes into view
   AFTER = 13, // and how far on it is out of sight
   EDGE = -7.25, // the kerb: as close as anybody gets
-  LEAVE = 12; // seconds before it goes, when a helper no longer saves a ticket for you
+  CLEAR = 0.3, // and what a guest keeps from it
+  BESIDE = -8.8, // bubbles go on the far side of the tram, where they cover no face
+  LEAVE = 12, // seconds before it goes, when a helper no longer saves a ticket for you
+  YOURS = [0, 14, 9, 4]; // so long a helper leaves the last ticket, the second and the first to you: choosing is the fun of it
 
 /* ---- the rack ---- */
 const empty = () => Array.from({ length: CARDS }, () => ({}));
@@ -65,8 +68,8 @@ export const leavesAt = S => Math.min(EVERY * (S.tour.n + 1) - COME - GO, S.dayL
 export const standing = S => S.tour.phase === 'stand';
 export const passengers = S => S.guests.filter(g => g.aboard);
 export const canBoard = S => standing(S) && S.tour.left > 0;
-/** Where the prompt for a passenger stands: at their side, and not across their face. */
-export const ticketAt = g => ({ x: EDGE - 0.45, z: g.z });
+/** Where an arrow for a passenger points: over them, a little towards the kerb for the far seats. */
+export const ticketAt = g => ({ x: Math.max(g.x, EDGE - 0.85), z: g.z });
 /** A tram that stands there until somebody says otherwise, for the lesson. */
 export function holdTram(S, who) {
   Object.assign(S.tour, { phase: 'stand', left: TICKETS, off: 0, was: 0 });
@@ -136,10 +139,12 @@ function choice(S, g, as) {
   const near = leavesAt(S) - S.time < LEAVE,
     left = S.dayLength - S.time,
     d = ahead(S, g.species),
-    saved = as === 'helper' && S.tour.left === 1 && !near; // the last ticket is yours for a while
+    helper = as === 'helper' && !near,
+    saved = helper && S.tour.left === 1; // the last ticket is for somebody who is missing, or yours
+  if (helper && S.tour.t < YOURS[S.tour.left]) return null;
   if (takes(g) > left) return near ? 12 : null;
   if (!missing(S).who.length) return saved ? null : 60 - SLOW[g.species]; // every place is taken: quick guests are still a joy
-  if (d <= 0) return saved && S.tour.t < 14 ? null : 72 + SLOW[g.species];
+  if (d <= 0) return 72 + SLOW[g.species];
   if (saved || passengers(S).some(q => takes(q) < left && ahead(S, q.species) <= 0)) return null;
   return d === 1 ? 34 : near ? 14 : null;
 }
@@ -197,6 +202,9 @@ export default {
     T.since += DT;
     // beside the tram the words stand away from it, so that they never cover the faces on board
     for (const p of S.players) p.side = p.x < EDGE + 2.4 ? 1 : 0;
+    // whoever was jostled over the kerb steps back: nobody is ever in the tram's way
+    for (const g of S.guests)
+      if (['follow', 'idle'].includes(g.state) && g.x < EDGE + CLEAR) g.x = Math.min(EDGE + CLEAR, g.x + DT * 2.4);
     if (S.arriveIn > 1e6) return; // a lesson, or behind the menus: it just stands there
     T.t += DT;
     if (T.phase === 'stand') {
@@ -213,7 +221,7 @@ export default {
       const u = T.t / GO;
       T.off = AFTER * u * u;
       if (u >= 1) {
-        for (const g of passengers(S)) g.state = 'gone';
+        S.guests = S.guests.filter(g => !g.aboard);
         T.phase = 'away';
       }
     } else if (T.phase === 'away') {
@@ -257,18 +265,17 @@ export default {
   /* ---- a press ---- */
   actions(S, p, c, near, button) {
     if (button !== 'a' || !canBoard(S) || p.x > EDGE + 1.6 || parade(S, p.i) >= cap(p)) return;
-    for (const g of passengers(S))
-      c(
-        reach(p, g),
-        {
-          kind: 'guest',
-          i: g.id,
-          ...ticketAt(g),
-          act: 'invite',
-          label: `${S.tour.left === 1 ? 'Last ticket: ' : 'Invite '}${g.name}`,
-        },
-        p.item ? 0.3 : 0,
-      );
+    for (const g of passengers(S)) {
+      const t = {
+        kind: 'guest',
+        i: g.id,
+        ...ticketAt(g),
+        act: 'invite',
+        label: `${S.tour.left === 1 ? 'Last ticket: ' : 'Invite '}${g.name}`,
+      };
+      if (this.early(S, p, t)) t.x = BESIDE; // the ring of the question must not cover whoever it is about
+      c(reach(p, g), t, p.item ? 0.3 : 0);
+    }
   },
   act(S, p, t) {
     return t.act === 'invite' && alight(S, p, guestById(S, t.i));
@@ -279,7 +286,7 @@ export default {
     const g = guestById(S, t.i);
     if (!g?.aboard || ahead(S, g.species) <= 0) return null;
     const q = passengers(S).find(q => ahead(S, q.species) <= 0);
-    return q ? `${q.name} the ${THE[q.species]} is still missing. ${g.name} instead?` : null;
+    return q ? `The postcard needs a ${THE[q.species]}. ${g.name} instead?` : null;
   },
   /** Calling beside the tram spends no ticket, for that would be too easy to do by accident. Passengers wave back. */
   call(S, p) {
@@ -320,7 +327,7 @@ export default {
   bubble(S, g) {
     if (!g.aboard) return null;
     if (!canBoard(S) || !visited(S, g)) return false;
-    return { icon: g.likes || 'two', cls: 'mid' };
+    return { icon: g.likes || 'water', cls: 'left', x: BESIDE, y: 0.95 };
   },
   look(S, g) {
     if (!g.aboard) return null;

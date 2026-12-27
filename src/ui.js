@@ -725,7 +725,7 @@ export function createUI() {
           : m.act === 'pool'
             ? S.guests.find(g => g.state === 'ready' && Math.hypot(g.x - m.x, g.z - m.z) < 1.6)
             : null;
-      project(m.x, g ? (g.state === 'wait' ? 1.35 : 3) : (FLAT[m.act || 'floor'] ?? 1.55), m.z, out);
+      project(m.x, g ? (g.state === 'wait' ? 1.35 : g.aboard ? 1.6 : 3) : (FLAT[m.act || 'floor'] ?? 1.55), m.z, out);
       a.style.display = '';
       a.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
       a.style.setProperty('--ac', m.p < 0 ? '#ffc93c' : PC[m.p]);
@@ -1025,7 +1025,19 @@ export function createUI() {
       else if ((own = plan.bubble?.(S, g)) || own === false) {
         // false: nothing at all
         if (own)
-          put(g.id, g.x, own.y ?? y, g.z, own.icon, own.p || 0, own.cls || '', h3, own.color || '', own.text || '', l);
+          put(
+            g.id,
+            own.x ?? g.x,
+            own.y ?? y,
+            g.z,
+            own.icon,
+            own.p || 0,
+            own.cls || '',
+            h3,
+            own.color || '',
+            own.text || '',
+            l,
+          );
       } else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
         put(
           g.id,
