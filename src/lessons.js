@@ -238,7 +238,7 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
       if (!guest()) {
         const g = admit(S, ['bunny', 0, 'Mochi', null, null], {
           x: L.mats[0].x - 1.6,
-          z: L.mats[0].z + 1.7,
+          z: L.mats[0].z + (L.mats[0].z + 1.7 < L.bounds.z1 ? 1.7 : -1.7), // on the terrace, wherever the dryers stand
           state: 'idle',
           soaked: true,
           wet: 1,
@@ -249,11 +249,9 @@ export function createLesson({ tricks, roles, traits, people = [0] }) {
       if (g.state === 'mat' && g.wet > 0)
         return wait('dry', 'No towel needed. The warm air does the drying, so go and do something else.');
       if (g.wet > 0)
-        return lead('seat', 'mat', near(L.mats), 'There are no towels up here. Lead Mochi to a dryer and press {a}.');
-      if (g.state === 'mat') {
-        m.t = (m.t || 0) + 1;
-        if (m.t > 100) return null;
-      }
+        return lead('seat', 'mat', near(L.mats), 'There are no towels here. Lead Mochi to a dryer and press {a}.');
+      m.t = (m.t || 0) + 1; // wherever somebody has taken them since
+      if (m.t > 100) return null;
       return wait('dried', 'Dry! Fetch them whenever you like.');
     },
     poof() {

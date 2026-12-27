@@ -7,7 +7,7 @@ import { rate } from '../../sim/gifts.js';
 import { steer } from '../../sim/paths.js';
 import { DT, GIFT, RULES, SPECIES } from '../../sim/rules.js';
 
-export const GLOW = 90; // for a glowing bath, and the same again for a glowing crown
+export const GLOW = 120; // for a glowing bath, and the same again for a glowing crown
 const CANAL = -0.5,
   FLOWERS = Object.keys(FLOWER),
   CUDDLE = 4, // seconds one cuddle takes off a bath or the drying
@@ -109,7 +109,7 @@ export default {
       if (g.state !== 'arrive') continue;
       if (g.petT > 0 && g.at) {
         Object.assign(g, g.at, { speed: 0 }); // said hello to on the way in: they stop for it
-      } else if (g.greeted) {
+      } else if (g.greeted && Math.abs(g.x - CANAL) > 1.2) {
         const c = L.cushions[g.cushion]; // and skip the rest of the way
         steer(g, c.x, c.z, SPECIES[g.species].walk * 0.7);
       }
@@ -231,7 +231,9 @@ export default {
   trio: 1,
 };
 const cuddly = g =>
-  g.state === 'soak' || (g.state === 'mat' && g.wet > 0) || (g.state === 'arrive' && !g.greeted && g.x > L.bounds.x0);
+  g.state === 'soak' ||
+  (g.state === 'mat' && g.wet > 0) ||
+  (g.state === 'arrive' && !g.greeted && g.x > L.bounds.x0 && inKitchen(g.x));
 /** What a guest is still waiting for from the kitchen, oldest guest first, and who may share it: what the order slips say. */
 const wants = (S, g) => ({
   fizz:
@@ -245,28 +247,36 @@ const whoFor = (S, it) =>
     .join(' and ');
 /**
  * The order slips. One for every fizz and crown somebody still wants: { g, kind, type, at }. at says where the thing is by now
- * ({ item, x, y, z, bath }), or null while nobody has begun. A fizz is for two when two want the same; a crown for one.
+ * ({ item, x, y, z, front, size }, for its slip), or null while nobody has begun. A fizz is for two when two want the same; a crown for one.
  */
 export function orders(S) {
   const have = [],
-    put = (it, x, y, z, room = 0, item = it) => {
+    // y: how high its slip hangs, front: how far in front
+    put = (it, x, y, z, front, size = 1, item = it) => {
       const kind = { herb: 'fizz', flower: 'crown' }[it?.kind] || it?.kind;
       if (kind === 'fizz' || kind === 'crown')
-        have.push({ kind, type: it.type, room: room || (kind === 'fizz' ? 2 : 1), at: { item, x, y, z } });
+        have.push({ kind, type: it.type, room: kind === 'fizz' ? 2 : 1, at: { item, x, y, z, front, size } });
     };
   // whatever is nearest to being used comes first
   S.pools.forEach((P, i) => {
     const free = P.seats.filter(id => id === null).length;
-    if (P.scent && free) have.push({ kind: 'fizz', type: P.scent, room: free, at: { pool: i, x: 0, y: 0, z: 0 } });
+    if (P.scent && free) have.push({ kind: 'fizz', type: P.scent, room: free, at: { pool: i } });
   });
-  for (const p of S.players) if (made(p.item)) put(p.item, p.x, 2, p.z);
-  S.tosses.forEach(t => put(t.item, t.x, t.y + 0.7, t.z));
-  S.belts.forEach((B, i) => B.forEach(q => put(q.item, q.x, 1.25, L.belts[i].z)));
-  S.tables.forEach((t, i) => t && put(t, L.tables[i].x, 1.45, L.tables[i].z));
-  S.floor.forEach(f => put(f.item, f.x, 0.95, f.z));
-  S.mortars.forEach((m, i) => m.item && put({ kind: 'fizz', type: m.item }, L.mortars[i].x, 1.55, L.mortars[i].z));
-  S.benches.forEach((m, i) => m.item && put({ kind: 'crown', type: m.item }, L.benches[i].x, 1.45, L.benches[i].z));
-  for (const p of S.players) if (p.item && !made(p.item)) put(p.item, p.x, 2, p.z);
+  const hands = done => {
+    for (const p of S.players) if (p.item && made(p.item) === done) put(p.item, p.x, 2.35, p.z, 0);
+  };
+  hands(true);
+  S.tosses.forEach(t => put(t.item, t.x, t.y + 1, t.z, 0));
+  S.belts.forEach((B, i) => B.forEach(q => put(q.item, q.x, 0.62, L.belts[i].z, 0.34, 0.8)));
+  S.tables.forEach((t, i) => t && put(t, L.tables[i].x, 0.72, L.tables[i].z, 0.42));
+  S.floor.forEach(f => put(f.item, f.x, 1.2, f.z, 0));
+  S.mortars.forEach(
+    (m, i) => m.item && put({ kind: 'fizz', type: m.item }, L.mortars[i].x, 0.78, L.mortars[i].z, 0.48),
+  );
+  S.benches.forEach(
+    (m, i) => m.item && put({ kind: 'crown', type: m.item }, L.benches[i].x, 0.8, L.benches[i].z, 0.42),
+  );
+  hands(false);
   const out = [];
   for (const g of S.guests) {
     if (['wave', 'leave', 'gone'].includes(g.state)) continue;
@@ -305,6 +315,6 @@ export function fuss(S, p, add, J, v) {
 function greet(S, p, add, J, v) {
   if (p.item) return;
   for (const g of S.guests)
-    if (g.state === 'arrive' && cuddly(g) && !(g.petT > 0) && inKitchen(g.x + 1.5))
+    if (g.state === 'arrive' && cuddly(g) && !(g.petT > 0) && inKitchen(g.x + 2))
       add(v, J(g.x + 0.9, g.z + 0.5, 'x', ['pet'], 0.35, g));
 }

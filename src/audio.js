@@ -474,6 +474,29 @@ const SFX = {
   ],
   arrive: [1, 0.2, 0.003, 0.3, notes([72, 69, 77], 0.14, 0.2)],
   leave: [1.2, 0.2, 0.003, 0.3, notes([81, 77, 72, 65], 0.15, 0.22)],
+  // a neon tube flickers on, and rings
+  aglow: [
+    1,
+    0.2,
+    0.002,
+    0.35,
+    (o, sr, r) => {
+      for (const [t, d] of [[0, 0.03], [0.055, 0.025], [0.1, 0.12]]) noise(o, sr, t, d, 0.3, 3200, 1.2, 'bp', bell, r); // prettier-ignore
+      [77, 81, 84].forEach((m, i) => N(o, sr, 0.1 + i * 0.05, m, 0.55, 0.22));
+    },
+  ],
+  // and a whole pool lights up from below
+  glowpool: [
+    1.9,
+    0.24,
+    0.004,
+    0.45,
+    (o, sr, r) => {
+      noise(o, sr, 0, 0.7, 0.4, x => 300 + 1500 * x, 0.8, 'bp', bell, r);
+      [53, 60, 65, 69, 72].forEach((m, i) => N(o, sr, 0.06 + i * 0.09, m, 0.5, 0.42));
+      sparkle(o, sr, r, 0.55, 4, 0.18);
+    },
+  ],
   dash: [0.3, 0.14, 0.1, 0.05, (o, sr, r) => noise(o, sr, 0, 0.26, 1, x => 900 - 500 * x, 0.8, 'lp', perc(0.3, 2), r)],
   bump: [
     0.3,

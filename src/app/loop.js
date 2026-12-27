@@ -250,7 +250,7 @@ export function update(dt, devs) {
   game.env.update(dt, game.day, camera);
   game.props.update(dt, game.day);
   game.extras.update(dt, game.day, game.fx);
-  game.stage?.update(dt, game.day, { tod: sky, mode: game.mode, al: game.tickDebt / DT });
+  game.stage?.update(dt, game.day, { tod: sky, mode: game.mode, al: game.tickDebt / DT, heights });
   game.fx.update(dt, game.day, sky);
   updateCam(dt);
   for (let i = 0; i < 2; i++) {

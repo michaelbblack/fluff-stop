@@ -688,9 +688,9 @@ function seated(S, p, g) {
     gave(S, p, g, { sec: spared(p, 'dryer', dryerTime(g), p.role === 'fluffer') });
 }
 function beltSpot(B, b, p) {
-  // where on the belt this would land: right in front of you, if there is a gap
+  // where on the belt this would land: right in front of you, if there is a gap. Nobody sends things off from where they come out
   const x = Math.max(Math.min(b.x0, b.x1) + 0.1, Math.min(Math.max(b.x0, b.x1) - 0.1, p.x + Math.sin(p.heading) * 0.3));
-  return B.some(q => Math.abs(q.x - x) < 0.5) ? null : x;
+  return Math.abs(x - b.x1) < 1.2 || B.some(q => Math.abs(q.x - x) < 0.5) ? null : x;
 }
 function nearestFree(slots, pos, g) {
   let b = -1,

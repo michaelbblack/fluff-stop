@@ -522,7 +522,7 @@ export const LEVELS = {
     paths: [],
     lamps: [
       [-1.75, 2.1, 0.8],
-      [8.9, -1.0, 0.95],
+      [8.85, 4.55, 0.95],
     ],
     theme: 'neon',
     house: 4.6,
@@ -536,6 +536,12 @@ export const LEVELS = {
       { x0: -3.5, x1: 1.3, z: -1.0 },
       { x0: -3.5, x1: 1.3, z: 0.55 },
     ],
+    // only to look at (plans/glowbelt/shapes.js): the kitchen counter and the two signs. r: how much room they take
+    posts: [
+      ...row(-3.2, -8.1, -7.5, -6.9, -6.3, -5.7).map(q => ({ ...q, r: 0.42 })),
+      ...row(-1.8, -9.0, -8.35, -7.7).map(q => ({ ...q, r: 0.22 })),
+      ...row(-1.4, 7.8, 8.45, 9.1).map(q => ({ ...q, r: 0.22 })),
+    ],
     cushions: row(-0.35, 2.75, 3.75, 4.75, 5.75),
     pools: [rock(2.9), rock(6.3), tub(3.5, 1.3)],
     streams: [{ x: -0.5, half: 0.55, bridges: [{ z: 3.1, half: 0.85 }] }],
@@ -545,7 +551,7 @@ export const LEVELS = {
     benches: row(4.6, -2.7, -1.6),
     tables: [
       { x: -4.5, z: 1.55 },
-      { x: 5.3, z: 2.4 },
+      { x: 5.95, z: 3.95 },
       { x: 1.4, z: 2.3 },
     ],
     pegs: [],
