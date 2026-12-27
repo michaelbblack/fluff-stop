@@ -47,7 +47,7 @@ function floorLight(u) {
       u,
       `uniform float uX; varying vec3 vW; varying float vA;
       void main(){ vA=position.x*3.7; vec3 p=vec3(uX+vA+(position.z*11.9+.1-2.1)*${SLANT.toFixed(2)},.045,position.z*11.9+.1); vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      `uniform float uK,uOn,uTime,uPop,uEve; varying vec3 vW; varying float vA;
+      `uniform float uK,uOn,uTime,uPop,uEve,uBare; varying vec3 vW; varying float vA;
       ${water()}
       void main(){ float a=abs(vA), h=${HALF.toFixed(2)}+.12*uOn;
         float body=smoothstep(h+.28,h-.16,a);
@@ -56,9 +56,12 @@ function floorLight(u) {
         float glint=.5+.5*sin(vW.x*3.1+vW.z*1.7+uTime*1.3)*sin(vW.z*2.3-uTime*.9);
         float inside=smoothstep(-5.75,-5.2,vW.z)*smoothstep(5.95,5.7,vW.z)*smoothstep(10.45,10.2,abs(vW.x));
         vec3 c=mix(vec3(1.55,1.42,.70),vec3(1.95,1.78,.84),uOn);
-        c=mix(c,vec3(1.62,1.95,.60),uEve*uOn);                                      // the evening floor is pink: this keeps it gold
+        c=mix(c,mix(vec3(1.86,1.66,.60),vec3(1.98,1.84,.58),uOn),uEve);            // the evening floor is pink: this keeps it gold
+        c.rg*=1.+uBare*uOn*vec2(.16,.09);                                         // no lamp to help at the lowest picture setting
+        vec2 d=vW.xz-vec2(${L.photo.arch.x.toFixed(2)},${(L.photo.arch.z + 1.2).toFixed(2)});                                  // the lantern at the arch shines there already: gold, not white
+        c=mix(c,vec3(1.22,1.08,.46),.85*exp(-dot(d,d)/3.)*uEve*(1.-uBare));
         c=mix(c,vec3(1.40,1.30,1.02),wet(vW.xz));                                 // on water it only shimmers: gold times blue would be green
-        float v=body*bars*(.92+.10*glint)+rim*.35*body+uPop*body*.25;
+        float v=body*bars*(.92+.10*glint)+rim*.35*body+uPop*body*.08;
         gl_FragColor=vec4(mix(vec3(1.),c,v*uK*inside),1.); }`,
       LIT,
     ),
@@ -95,7 +98,7 @@ function shafts(u, n) {
       void main(){ vQ=position.xy; vB=.6+.4*sin(uTime*.8+aAt.w); vec3 b=vec3(uX+aAt.x+(aAt.y-2.1)*${SLANT.toFixed(2)},.03,aAt.y);
         vec3 s=normalize(cross(uDir,cameraPosition-b)); vec3 p=b+uDir*position.y*6.2+s*position.x*aAt.z*(1.+.35*position.y); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       `uniform float uK,uOn,uPop; varying vec2 vQ; varying float vB;
-      void main(){ float e=1.-vQ.x*vQ.x; float a=e*e*smoothstep(0.,.10,vQ.y)*pow(1.-vQ.y,1.4)*vB*(mix(.085,.06,uOn)+uPop*.05)*uK; gl_FragColor=vec4(vec3(1.,.74,.34)*a,1.); }`,
+      void main(){ float e=1.-vQ.x*vQ.x; float a=e*e*smoothstep(0.,.10,vQ.y)*pow(1.-vQ.y,1.4)*vB*(mix(.085,.055,uOn)+uPop*.025)*uK; gl_FragColor=vec4(vec3(1.,.74,.34)*a,1.); }`,
     ),
   );
   m.frustumCulled = false;
@@ -163,6 +166,7 @@ export function createStage(scene, { quality, ctx }) {
       uTime: { value: 0 },
       uPop: { value: 0 },
       uEve: { value: 0 },
+      uBare: { value: quality ? 0 : 1 },
     },
     floor = floorLight(u),
     air = shafts(u, quality ? 11 : 6),
@@ -248,7 +252,7 @@ export function createStage(scene, { quality, ctx }) {
       }
       if (lamp) {
         // the lanterns do their share in the evening, and more would bleach the tiles
-        lamp.intensity = k * (0.7 + 0.5 * on) * (1 - 0.75 * eve);
+        lamp.intensity = k * (0.7 + 0.5 * on) * (1 - 0.9 * eve);
         lamp.target.position.set(x, 0, 1.4);
         lamp.position.set(x - 5.5, 7.5, 2.6);
       }
@@ -289,7 +293,7 @@ export function createStage(scene, { quality, ctx }) {
           fx.burst('sparkle', g.x, 1.1, g.z, { count: 9, color: '#ffd23e' });
           fx.burst('petals', g.x, 2.3, g.z, { color: '#ffc62e', count: 9 });
         }
-        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.4, color: '#ffd23e', life: 1.2 });
+        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.4, color: '#ffb84a', life: 1.2 });
         audio.play('star', { gain: 0.5, pan: ctx.pan(A.x) });
         return false;
       }
@@ -297,12 +301,12 @@ export function createStage(scene, { quality, ctx }) {
       const pan = ctx.pan(A.x);
       if (e.phase === 'coming') {
         audio.play('sun_coming', { pan: ctx.pan(-7) });
-        ui.float(A.x, 2.9, A.z, '<span class="think">The light is coming</span>', '', 2.6);
+        ui.float(-1, 0.6, 1.4, 'The light is coming', '', 2.8); // in the middle, where no guest has a bubble
       } else if (e.phase === 'here') {
         pop = 1;
         audio.play('sun_here', { pan });
         ui.float(A.x, 2.9, A.z, 'Golden light!', '', 2.2);
-        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.8, color: '#ffd23e', life: 1.3 });
+        fx.burst('wave', A.x, 0.05, A.z + 1, { r: 3.8, color: '#ffb84a', life: 1.3 });
         for (const g of L.photo.spots) fx.burst('sparkle', g.x, 1, g.z, { count: 6, color: '#ffd23e' });
         for (const i of [0, 1]) if (ctx.human(i)) ctx.hap(i, 0.1, 0.3, 120);
       } else if (e.phase === 'ending') audio.play('sun_ending', { pan });

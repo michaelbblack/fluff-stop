@@ -400,6 +400,7 @@ export const LEVELS = {
     city: true,
     name: 'Sunset Rooftop',
     line: 'City. Golden light, three times a day.',
+    last: 'The sun comes back once more and stays. Who can be ready?',
     plan: 'sunlight',
     need: 8,
     hints: 'button',

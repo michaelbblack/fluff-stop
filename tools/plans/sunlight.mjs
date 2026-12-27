@@ -1,10 +1,11 @@
 // Sunset Rooftop: golden light. node tools/plans/sunlight.mjs
 import { createBot, HELPER } from '../../src/bot.js';
 import { createHints } from '../../src/hint.js';
+import { createLesson } from '../../src/lessons.js';
 import { LEVEL as L, setLevel } from '../../src/level.js';
 import { planHere } from '../../src/plans/index.js';
 import { COMING, GOING, LIGHT, goldNow, lit, strip } from '../../src/plans/sunlight/plan.js';
-import { createSim, needOf, pose, RULES, step } from '../../src/sim.js';
+import { admit, createSim, needOf, pose, RULES, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -47,8 +48,11 @@ const press = (t, hold = 0, n = 3) => {
   ok('three spells of light, the last one until closing', LIGHT.length === 3 && LIGHT.at(-1)[1] === L.dayLength);
   const gold = press(A + 5),
     dull = press(A - 30, 1.2);
-  ok(`a guest in the light is worth three in the shade: ${gold.score / 3} and ${dull.score / 3}`, gold.score === 900);
-  ok('and out of it a hundred', dull.score === 300 && !dull.photos[0].gold && gold.photos[0].gold);
+  ok(
+    `a guest in the light is worth nearly four in the shade: ${gold.score / 3} and ${dull.score / 3}`,
+    gold.score === 900,
+  );
+  ok('and out of it eighty', dull.score === 240 && !dull.photos[0].gold && gold.photos[0].gold);
 }
 {
   ok('a tap in the light takes the picture', press(A + 1).photos[0]?.gold);
@@ -109,6 +113,40 @@ for (const [name, set] of Object.entries(HELPER)) {
   ok(`a ${name} helper leaves the camera alone in the shade`, S.photo.t === null && !S.photos.length);
   till(LIGHT[1][0] + 13);
   ok(`a ${name} helper takes the picture in the light`, S.photos[0]?.gold);
+}
+for (const [name, set] of Object.entries(HELPER)) {
+  // you have a third friend in tow and never bring them: the picture must not wait until the light has gone
+  const S = day(2, LIGHT[1][0] - 1, { roles: ['host', 'host'] }),
+    b = createBot(1, set),
+    seat = { x: -6, z: 3, state: 'follow', leader: 0, soaked: true, fluff: 1, dryP: 1 };
+  Object.assign(S.players[0], { x: -6, z: 2 });
+  admit(S, ['bunny', 0, 'Dawdler', null, null], seat);
+  while (S.time < LIGHT[1][1] + RULES.photo && !S.photos.length) step(S, [{}, b(S)]);
+  ok(`the ${name} helper does not wait for a dawdler until it is dark`, S.photos[0]?.gold && S.photos[0].n === 2);
+}
+{
+  // in the lesson: somebody presses while Mochi is still on the way to a place. There must be a place again next time
+  const C = createLesson({ tricks: ['sunlight'], roles: ['host', 'host'], people: [0, 1] }),
+    T = C.S,
+    on = secs => {
+      for (let i = 0; i < secs * 60; i++) {
+        C.before?.();
+        step(T, [{}, {}]);
+        C.after(T.events);
+        T.events.length = 0;
+      }
+    };
+  on(0.1);
+  const g = T.guests.find(g => g.name === 'Mochi');
+  T.mats.fill(null);
+  Object.assign(g, { state: 'toSpot', spot: 2, x: 4, z: 3 });
+  T.photo.spots[2] = g.id;
+  Object.assign(T.photo, { t: 0.05, by: 1 });
+  on(3);
+  ok(
+    'a picture taken too early in the lesson leaves room for Mochi',
+    T.photos.length === 1 && T.photo.spots[2] === null,
+  );
 }
 {
   const h = createHints(),

@@ -11,8 +11,11 @@ export const LIGHT = [
 ];
 export const COMING = 20, // seconds it takes to cross the roof, so that is how long you can see it coming
   GOING = 3.5, // and to slip off again
-  GOLD = 200; // for everybody in a gold picture
+  GOLD = 220; // for everybody in a gold picture
+const PAY = { base: 20, heart: 20, crown: 20, group: [0] },
+  HAPPY = PAY.base + 3 * PAY.heart; // a guest with every heart in the shade
 const ENDS = 5, // seconds before it goes that it says so
+  HELD = 13, // the helper lets you press first, so it has to stop waiting for one more friend sooner
   LAST_CALL = 8, // seconds before closing when any picture is a good one
   A_WHILE = 0.1, // the closing bell rings a hair late, and still counts
   START = -11.5, // where the strip climbs over the edge of the roof
@@ -68,9 +71,9 @@ export default {
   trick: {
     icon: 'sunlight',
     name: 'Golden light',
-    text: `Three times a day the sun finds the arch: the clock shows when. Everybody in a picture taken then scores ${GOLD} extra.`,
+    text: `Three times a day the sun finds the arch: the clock shows when. Everybody in a picture taken then is worth ${HAPPY + GOLD} instead of ${HAPPY}.`,
   },
-  pay: { base: 40, heart: 20, crown: 20, group: [0] },
+  pay: PAY,
   labels: { gold: 'Golden light' },
   visit: [
     ['two', 'Invite a guest'],
@@ -98,7 +101,7 @@ export default {
     return lost ? [[lost, 'pictures out of the light']] : [];
   },
   next: (S, { gap, star, fmt }) =>
-    `Three friends in the light pay about ${fmt(3 * (100 + GOLD))}, out of it about 300. ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`,
+    `Three friends in the light pay about ${fmt(3 * (HAPPY + GOLD))}, out of it about ${3 * HAPPY}. ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`,
   /** Nothing to praise about the pace when most pictures were taken in the shade. */
   praise: S => (S.photos.filter(p => p.gold).length * 2 < S.photos.length ? null : ''),
   cheer(e, S) {
@@ -137,7 +140,7 @@ export default {
       if (closing(S)) return v + 20;
       if (!goldNow(S)) return null;
       const left = nextLight(S)[1] - S.time;
-      return joining(S) && left > 6 ? null : v + 20;
+      return joining(S) && left > (j.as === 'helper' ? HELD : 6) ? null : v + 20;
     }
     if (act === 'invite') {
       const g = S.guests.find(g => g.x === j.fx && g.z === j.fz);
