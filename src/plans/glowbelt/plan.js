@@ -28,7 +28,7 @@ const thing = it =>
 
 export default {
   hook: 'One cooks, one hosts. What comes over by belt glows.',
-  words: 'You cook, I look after the guests, and nobody crosses the bridge. Tell me who’s next!',
+  words: 'You cook, I look after the guests. Tell me who’s next! And if you cross the bridge, so do I.',
   trick: {
     icon: 'glowbelt',
     name: 'Glow belts',
@@ -217,7 +217,7 @@ export default {
     }
     const mine = inKitchen(j.fx) === (i === cookOf(S));
     if (S.glowbelt.away[1 - i] < AWAY) return mine ? v : null;
-    return mine ? v - 20 : v;
+    return mine ? v - 100 : v; // swap with them: their side first, whatever there is to do on this one
   },
   jobs(S, p, i, add, J) {
     send(S, p, add, J, 130);
