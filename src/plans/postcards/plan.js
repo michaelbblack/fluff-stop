@@ -330,7 +330,7 @@ export default {
   cheer(e) {
     const more = e.more?.cards || 0,
       words = more >= WORTH[5] - WORTH[4] ? 'A whole postcard!' : more ? 'On the postcard!' : 'Lovely!';
-    return [`${words} +${e.total}`, e.bonus ? 'Both of you in it!' : ''];
+    return [`${words} +${e.total.toLocaleString('en-US')}`, e.bonus ? 'Both of you in it!' : ''];
   },
 
   /* ---- words afterwards ---- */

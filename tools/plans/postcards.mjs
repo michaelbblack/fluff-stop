@@ -221,19 +221,19 @@ const shape = book => Array.from({ length: TRAMS }, (_, n) => book.slice(n * SEA
   const S = createSim({});
   run(S, 0.5);
   S.tour.cards[0] = { bunny: { photo: 0 } };
-  let { seen } = ask(S, 'bunny');
+  const { seen } = ask(S, 'bunny');
   ok('a tap is fine while there are tickets to spare', S.tour.left === 2 && !seen.some(e => e.type === 'ask'));
   S.tour.left = 1;
   const g = passengers(S).find(g => g.species === 'bunny'),
     q = P.early(S, S.players[0], { act: 'invite', i: g.id });
   ok(`the last one asks: ${q}`, /still missing\. .* instead\?$/.test(q));
-  ({ seen } = ask(S, 'bunny'));
+  ask(S, 'bunny');
   ok('a tap does not spend it', S.tour.left === 1 && passengers(S).length === 4);
   ok(
     'somebody who is missing needs no question',
     P.early(S, S.players[0], { act: 'invite', i: passengers(S).find(g => g.species === 'panda').id }) === null,
   );
-  ({ seen } = ask(S, 'bunny', true));
+  ask(S, 'bunny', true);
   ok('holding does', S.tour.left === 0);
 }
 
