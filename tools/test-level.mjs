@@ -3,13 +3,11 @@
 import { LEVELS } from '../src/level.js';
 import { PLANS } from '../src/plans/index.js';
 PLANS.lab = {
-  glow: true,
   pay: { base: 100, heart: 20, crown: 40, group: [0, 0, 30, 60] },
-  bonus: (S, g) => ({ perfect: g.perfect ? 40 : 0 }),
   missed(S) {
     const lost = (k, full) => S.served.reduce((a, g) => a + full - g.parts[k], 0);
     return [
-      [lost('perfect', 40), 'pool glow'],
+      [lost('crown', 40), 'flower crowns'],
       [lost('group', 60), 'photos of three'],
     ];
   },

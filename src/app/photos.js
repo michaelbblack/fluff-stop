@@ -132,6 +132,10 @@ export function warm() {
     c.update(1 / 60, { speed: 0, pose: 'stand', wet: 0.5, fluff: 0.5, happy: 1, t: 1, look: null, workPhase: 0 });
     at(c.group);
   }
+  // All shadows share one material, and it only gets a new shader when a single thing and one of many follow each other. So something
+  // of many goes last, and the scenery, which comes first in the next pass, is prepared now and not when that happens in mid-day.
+  const last = oneOfMany();
+  if (last) g.add(last);
   scene.add(g);
   camera.position.copy(game.shots.game.p);
   camera.fov = game.shots.game.f;
@@ -163,6 +167,18 @@ export function warm() {
   r.readRenderTargetPixels(printRT, 0, 0, 1, 1, new Uint8Array(4));
   for (const c of cast) c.group.removeFromParent();
   g.removeFromParent();
+  last?.dispose();
+}
+/** A copy of anything that is drawn many at a time and casts an ordinary shadow. */
+function oneOfMany() {
+  let q = null;
+  scene.traverse(o => {
+    if (!q && o.isInstancedMesh && o.castShadow && !o.customDepthMaterial) q = o;
+  });
+  if (!q) return null;
+  const copy = q.clone();
+  copy.count = 1;
+  return copy;
 }
 export function makePortraits() {
   // guest faces for cards and the guest book, on a tiny private stage

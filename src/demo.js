@@ -46,10 +46,15 @@ export const BEATS = [
   },
   {
     t: 'Now keep it going',
-    p: 'One day is 4 minutes. Split the jobs, and save the camera for four: a full picture pays far more.',
+    p: 'One day is 4 minutes. Split the jobs. Here in Willow Springs, save the camera for four: a full picture pays far more.',
     hud: 'cards score clock',
   },
-  { t: 'Four stars is a win', p: '', hud: 'end', end: true },
+  {
+    t: 'Four stars is a win',
+    p: 'Every garden has a plan of its own. You see it before the day begins.',
+    hud: 'end',
+    end: true,
+  },
 ];
 const FRIENDS = [
   ['duck', 0, 'Waffles', null, null],

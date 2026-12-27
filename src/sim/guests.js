@@ -3,7 +3,6 @@ import { LEVEL as L, has } from '../level.js';
 import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
 import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
-import { planHere } from '../plans/index.js';
 import { DT, GIFT, RULES, SPECIES, shyAt, timeOf } from './rules.js';
 import { finishDry } from './work.js';
 export const parade = (S, i) => {
@@ -44,12 +43,10 @@ function guestOf(S, [species, variant, name, scent, crown], slot) {
     soaked: false,
     soakP: 0,
     soakNeed: SPECIES[species].soak,
-    glow: 0,
     dryP: 0,
     dryBy: 0,
     hearts: 3,
     mood: 0,
-    perfect: false,
     happy: 0.5,
     t: 0,
     emote: null,
@@ -265,7 +262,6 @@ export function stepGuest(S, g) {
         if (g.soakP >= 1) {
           g.soaked = true;
           g.state = 'ready';
-          g.glow = planHere().glow ? RULES.glow : 0;
           g.t = 0;
           g.log.ready = S.time;
           ev(S, 'ready', g, { g: g.id });
@@ -278,13 +274,7 @@ export function stepGuest(S, g) {
       g.happy = 1;
       const mates = S.pools[g.pool].seats;
       g.zen = sp.zen || mates.some(id => id !== g.id && SPECIES[guestById(S, id)?.species]?.zen);
-      if (!g.zen && g.glow > 0) {
-        g.glow -= DT;
-        if (g.glow <= 0) {
-          g.glow = 0;
-          ev(S, 'glowEnd', g);
-        }
-      } else if (
+      if (
         !g.zen &&
         !g.asleep &&
         has('doze') &&

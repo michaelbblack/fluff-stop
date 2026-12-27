@@ -1,14 +1,27 @@
 // The plain numbers. This file imports nothing, so anybody can read it at any time, even while the rest is still loading.
 export const DT = 1 / 60;
 export const SPECIES = {
+  // quirk: for the plan page. warmAir: the same where there are dryers and no towels
   bunny: { walk: 4.7, soak: 9, dry: 5, quirk: 'Quick on their paws. Short soak.' },
-  duck: { walk: 3.6, soak: 14, dry: 9, selfDry: true, quirk: 'Dries without a towel, in their own time.' },
-  sheep: { walk: 3.6, soak: 14, dry: 10, quirk: 'So much wool! Any towels about? Dry together.' },
+  duck: {
+    walk: 3.6,
+    soak: 14,
+    dry: 9,
+    selfDry: true,
+    quirk: 'Dries without a towel, in their own time.',
+    warmAir: 'All those feathers! Takes a while to dry.',
+  },
+  sheep: {
+    walk: 3.6,
+    soak: 14,
+    dry: 10,
+    quirk: 'So much wool! Any towels about? Dry together.',
+    warmAir: 'So much wool! Nobody takes longer to dry.',
+  },
   capybara: { walk: 3.0, soak: 20, dry: 6, zen: true, quirk: 'Slow and zen. The longest soak of all.' },
   panda: { walk: 4.0, soak: 14, dry: 6, quirk: 'Such a neat coat. Quick to dry.' },
 };
 export const RULES = {
-  glow: 6,
   heartEvery: 42,
   press: 6.5,
   weave: 7.5,

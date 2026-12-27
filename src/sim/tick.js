@@ -272,7 +272,6 @@ function snap(S, last = false) {
       scent: g.scent,
       wantCrown: g.wantCrown,
       hearts: g.hearts,
-      perfect: g.perfect,
       group: n,
       parts,
       pts,

@@ -133,7 +133,7 @@ if (part === 'unlock') {
       (await text('.pages h2')),
     (await mode()) === 'plan' &&
       /Moonlight Lagoon/.test(await text('.pages h2')) &&
-      /Fireflies/.test(
+      /Firefly trail/.test(
         (await text('.quirk.twist:nth-of-type(3)')) +
           (await ev(() => [...document.querySelectorAll('.twist')].map(e => e.textContent).join())),
       ),
@@ -225,16 +225,29 @@ if (part === 'hints') {
   await adv(9);
   ok('and it goes away again', (await tips()).join('') === '');
   await start('garden=snow');
-  ok('no button in the snow', !(await text('.ask')));
+  const setTo = async word => {
+    await tap(0, 9, 0.4);
+    for (let i = 0; i < 12 && (await text('.o.sel span')) !== 'What next? hints'; i++) await tap(0, 13, 0.05);
+    for (let i = 0; i < 3 && !(await text('.o.sel')).includes(word); i++) await tap(0, 15, 0.1);
+    ok('pause menu: ' + word, (await text('.o.sel')).includes(word));
+    await tap(0, 1, 0.4);
+  };
+  await setTo('Off');
+  ok('switched off: no button on show', !(await text('.ask')));
   await tap(0, 4, 0.5);
   ok('LB says so', /No hints here/.test(await text('#lay')) && (await tips()).join('') === '');
-  await tap(0, 9, 0.4);
-  for (let i = 0; i < 12 && (await text('.o.sel span')) !== 'What next? hints'; i++) await tap(0, 13, 0.05);
-  await tap(0, 15, 0.1);
-  ok('pause menu: Always', /Always/.test(await text('.o.sel')));
-  await tap(0, 1, 0.4);
+  await setTo('Always');
   await tap(0, 4, 0.5);
-  ok('now it answers here too: ' + (await tips())[0], (await tips())[0].length > 5);
+  ok('now it answers: ' + (await tips())[0], (await tips())[0].length > 5);
+  // every plan is new to somebody: no garden leaves them without an answer
+  for (const g of ['lagoon', 'square', 'rooftop', 'snow', 'neon']) {
+    await start('garden=' + g);
+    await setTo('By garden');
+    await adv(4);
+    await tap(0, 4, 0.5);
+    t = await tips();
+    ok(`${g} answers when asked: ${t}`, t[0].length > 5 && !t[1]);
+  }
 }
 console.log(errs || fails ? `${fails} FAILED, ${errs} errors` : 'ALL OK');
 await b.close();

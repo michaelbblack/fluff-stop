@@ -38,15 +38,7 @@ if (process.argv[2] === '-v') {
     for (const b of roles) {
       const t = Date.now();
       const { S } = run([a, b], REGULARS);
-      console.log(
-        a,
-        b,
-        S.score,
-        S.served.length,
-        S.photos.map(p => p.n).join(''),
-        S.served.filter(g => g.perfect).length,
-        Date.now() - t + 'ms',
-      );
+      console.log(a, b, S.score, S.served.length, S.photos.map(p => p.n).join(''), Date.now() - t + 'ms');
     }
   const a = run(['host', 'fluffer'], REGULARS).S,
     b = run(['host', 'fluffer'], REGULARS).S;

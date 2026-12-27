@@ -238,7 +238,7 @@ export function syncViews(dt, al) {
           : g.state === 'soak'
             ? 'soak'
             : g.state === 'ready'
-              ? g.asleep || (planHere().glow && !L.tricks.includes('doze') && !g.zen && g.glow <= 0)
+              ? g.asleep
                 ? 'doze'
                 : 'soak'
               : g.state === 'mat'

@@ -11,7 +11,7 @@ const ok = (n, v) => {
 };
 const L = { stars: [600, 1500, 2300, 3500], lantern: 4500 };
 // a guest who took the usual time everywhere, with some of the steps stretched
-const guest = (o = {}, parts = { hearts: 60, perfect: 40, group: 60 }) => {
+const guest = (o = {}, parts = { hearts: 60, crown: 40, group: 60 }) => {
   const g = { arrive: 0, soak: 10, ready: 24, out: 26, dry1: 41, photo: 61, parts };
   let late = 0;
   for (const k of ['arrive', 'soak', 'ready', 'out', 'dry1', 'photo']) g[k] += late += o[k] || 0;
@@ -29,13 +29,13 @@ ok('one guest is not "guests"', /1 more guest would/.test(day(2250, 10).next));
 ok('landing on a star asks for the one after it', /fourth star/.test(day(2300, 10).next));
 ok('the lantern comes after the stars', /golden lantern/.test(day(3500, 14).next));
 ok('nothing to ask of a lantern day', day(4500, 18).next === '' && day(4500, 18).slow === '');
-const rough = { hearts: 40, perfect: 0, group: 0 };
+const rough = { hearts: 40, crown: 0, group: 0 };
 ok('says so when the missed points would do', /So would/.test(day(2200, 10, {}, rough).next));
-ok('and not when they would not', !/So would/.test(day(1600, 8, {}, { hearts: 60, perfect: 40, group: 30 }).next));
+ok('and not when they would not', !/So would/.test(day(1600, 8, {}, { hearts: 60, crown: 40, group: 30 }).next));
 ok('nothing missed, nothing listed', day(1900, 8).missed === '');
 ok(
   'lists only what was missed',
-  day(1900, 8, {}, { hearts: 60, perfect: 0, group: 60 }).missed === 'Points missed: 320 for pool glow.',
+  day(1900, 8, {}, { hearts: 60, crown: 0, group: 60 }).missed === 'Points missed: 320 for flower crowns.',
 );
 ok('usual times bring no complaint', /No step/.test(day(1900, 8).slow));
 for (const [late, key] of [

@@ -165,7 +165,7 @@ export function openLearn(back, dev) {
             : [P, W, B],
     note:
       back === 'new'
-        ? `${names}. Have a quick go at ${all.length > 1 ? 'each' : 'it'}, with no clock.`
+        ? `A quick go${all.length > 1 ? ' at each' : ''}, with no clock.`
         : 'Practice has no clock and no score. A coach shows you each step.',
     back: true,
   };

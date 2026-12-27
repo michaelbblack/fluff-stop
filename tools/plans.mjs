@@ -82,8 +82,7 @@ const HABITS = {
 };
 export function compare(garden, { days = 33, seed = 4000, speeds = Object.keys(SPEED), log = () => {} } = {}) {
   setLevel(garden);
-  const mine = planHere(),
-    name = L.plan,
+  const name = L.plan,
     home = players[name].home || null,
     out = {};
   const row = (speed, who, r) => {
@@ -100,17 +99,15 @@ export function compare(garden, { days = 33, seed = 4000, speeds = Object.keys(S
     );
   for (const speed of speeds) {
     for (const [who, habit] of Object.entries(HABITS)) pair(speed, who, habit);
-    if (mine.old) continue;
     pair(speed, 'this plan', home);
     pair(speed, 'half-hearted', also(players[name].half));
     for (const k of Object.keys(PLANS)) if (k !== name) pair(speed, k, also(players[k].plan));
   }
-  if (!mine.old)
-    row(
-      'normal',
-      'with a helper',
-      measure(days, seed, i => (i ? createBot(1, HELPER.easy) : bot(0, 'normal', home))),
-    );
+  row(
+    'normal',
+    'with a helper',
+    measure(days, seed, i => (i ? createBot(1, HELPER.easy) : bot(0, 'normal', home))),
+  );
   return out;
 }
 /** What is wrong, as sentences. Empty when the garden passes. */
@@ -146,10 +143,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let failed = false;
   for (const g of which === 'all' ? SPAS : [which]) {
     setLevel(g);
-    if (planHere().old) {
-      console.log(`${g}: no plan yet`);
-      continue;
-    }
     console.log(`${g}: ${planHere().hook}`);
     const out = compare(g, {
         days: +days || (quick ? 3 : 33),

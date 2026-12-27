@@ -155,7 +155,7 @@ export function createStage(scene, { quality, ctx }) {
           if (n)
             ui.float(
               e.x,
-              0.4,
+              1, // over the words beside whoever is at the edge
               e.z + 1.2,
               n >= FULL ? 'All five rings!' : `${n} ring${n > 1 ? 's' : ''}`,
               '',

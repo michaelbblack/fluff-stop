@@ -209,7 +209,8 @@ export function createUI() {
   const arr = (i, row, d) => `<span class="arr" data-c="${i},${row},${d}">${d < 0 ? '‹' : '›'}</span>`;
   const later = g => {
     const a = stepsOf(g),
-      i = g.shy ? -1 : g.poof ? 1 : a.findIndex(q => q[0] === needOf(g));
+      // somebody who is ready but still in the water has only had the bath
+      i = g.shy ? -1 : g.poof ? 1 : g.state === 'ready' ? 0 : a.findIndex(q => q[0] === needOf(g));
     return a
       .slice(i + 1)
       .filter(q => !(q[0] === 'crown' && g.crown))
@@ -256,6 +257,19 @@ export function createUI() {
       <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best yet!' : `Best: ${fmt(d.best)}`}</div>${T.lines.map(q => L(q)).join('')}${T.left?.length ? L(['<b>Still on the table</b>', '']) + T.left.map(q => L(q, 'miss')).join('') : ''}${T.note ? `<p class="note">${T.note}</p>` : ''}</div></div></div>
       <div class="foot2 paper fade" style="animation-delay:${late * 2.4}s"><span>${key(d.dev, 'a', inp)} Again</span><span>${key(d.dev, 'y', inp)} ${d.garden ? 'Gardens' : 'Change the plan'}</span><span>${key(d.dev, 'b', inp)} Title</span></div></div>`;
   };
+  /** The photo wall never loses a face or a name: with many pictures they get smaller until all of them fit. */
+  const fitWall = () => {
+    const wall = scr.querySelector('.wall'),
+      a = wall?.firstElementChild,
+      b = wall?.lastElementChild;
+    if (!a) return;
+    const em = parseFloat(getComputedStyle(wall).fontSize);
+    for (let w = parseFloat(wall.style.getPropertyValue('--w')); w > 5; w -= 0.4) {
+      wall.style.setProperty('--w', w + 'em');
+      if (b.offsetTop + b.offsetHeight - a.offsetTop <= wall.clientHeight - 1.8 * em + 1) break;
+    }
+  };
+  addEventListener('resize', fitWall);
   const api = {
     root,
     scr,
@@ -321,16 +335,20 @@ export function createUI() {
         P = planHere(),
         rows = P.rows?.(d.book), // a garden can draw its guest list its own way: [['0:40', guests]]
         kinds = Object.entries(SPECIES)
-          .map(([k, s]) => `<div class="quirk">${por(k, 0)}<p>${s.quirk}</p></div>`)
+          .map(
+            ([k, s]) =>
+              `<div class="quirk">${por(k, 0)}<p>${(LV.tricks.includes('dryer') && s.warmAir) || s.quirk}</p></div>`,
+          )
           .join(''),
+        plain = g.every(q => !q[3] && !q[4]), // everybody just wants a bath: nothing to say about it
         under = !rows && LV.tricks.length > 1; // with that much to say about the plan, the animals go below the guest list
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
-      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}${under ? `<div style="margin-top:.8em">${kinds}</div>` : ''}</div>
+      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${plain ? '' : ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}${under ? `<div style="margin-top:.8em">${kinds}</div>` : ''}</div>
       <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}${choice(P, d)}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
       ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${under ? '' : kinds}
       <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.best >= LV.lantern ? '' : 'off')} ${fmt(LV.lantern)}</span></div></div></div>
-      <div class="foot"><span>${d.view ? '' : key(d.dev, 'x', inp)} ${d.view ? '' : 'Switch to '} ${d.view ? '' : d.mode === 'regulars' ? 'drop-ins' : 'the regulars'}</span>${d.view ? '' : `<span>${key(d.dev, 'y', inp)} How to play</span>`}<span>${d.best ? `Best day so far: <b>${fmt(d.best)}</b>` : 'No best day yet'}</span><span class="go">${d.view ? `${key(d.dev, 'b', inp)} Back` : `${key(d.dev, 'a', inp)} Open the gate`}</span></div></div>`,
+      <div class="foot"><span>${d.view ? '' : key(d.dev, 'x', inp)} ${d.view ? '' : 'Switch to '} ${d.view ? '' : d.mode === 'regulars' ? 'drop-ins' : 'the regulars'}</span>${d.view ? '' : `<span>${key(d.dev, 'y', inp)} How to play</span>`}<span>${d.best ? `Best day so far: <b>${fmt(d.best)}</b>` : d.kept ? 'New rules: no best day yet' : 'No best day yet'}</span><span class="go">${d.view ? `${key(d.dev, 'b', inp)} Back` : `${key(d.dev, 'a', inp)} Open the gate`}</span></div></div>`,
         'plan',
       );
     },
@@ -344,7 +362,7 @@ export function createUI() {
       set(
         B.end
           ? `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>${B.t}</h2><div class="dgoals">${LV.stars.map((s, i) => goal('star', s, i)).join('')}</div>
-        <p>Score ${fmt(LV.stars[3])} points before the lanterns light to fill all four stars. You can’t lose: guests never storm out, and your first star only takes ${fmt(LV.stars[0])}.</p><p class="lan"><span class="i">${ICON.lantern}</span><span>Want more? ${fmt(LV.lantern)} lights the golden lantern.${d.score >= LV.stars[3] ? ` The day you just watched scored ${fmt(d.score)}.` : ''}</span></p>${nav}</div>`
+        <p>In ${LV.name}, score ${fmt(LV.stars[3])} points before the lanterns light to fill all four stars. You can’t lose: guests never storm out, and your first star only takes ${fmt(LV.stars[0])}.</p><p><b>${txt}</b></p><p class="lan"><span class="i">${ICON.lantern}</span><span>Want more? ${fmt(LV.lantern)} lights the golden lantern.${d.score >= LV.stars[3] ? ` The day you just watched scored ${fmt(d.score)}.` : ''}</span></p>${nav}</div>`
           : `<div class="dcap paper"><div class="dtxt fade"><h2>${B.t}</h2><p>${txt}</p></div>${nav}</div>`,
         'demo' + d.beat,
       );
@@ -359,7 +377,7 @@ export function createUI() {
     },
     learnt(d, inp) {
       set(
-        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}<p>${d.lesson ? '' : 'In a real day the lanterns light after four minutes. Guests come at your pace.'} ${planHere().hook || 'Photos of two or three together score the most.'}</p>${d.stars ? '' : `<p>Aim for ${fmt(LV.stars[0])} points and your first star.</p>`}<div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
+        `<div class="scrim fade" style="background:rgba(50,30,80,.42)"></div><div class="dend paper rise"><h2>You’re ready!</h2>${d.lesson ? `<div class="gt">${LV.tricks.map(k => `<span>${ic(TRICKS[k].icon)}<span><b>${TRICKS[k].name}</b> ${TRICKS[k].late || TRICKS[k].text}</span></span>`).join('')}</div>` : ''}${d.lesson ? '' : `<p>In a real day the lanterns light after four minutes. Guests come at your pace. ${planHere().hook || ''}</p>`}${d.stars ? '' : `<p>Aim for ${fmt(LV.stars[0])} points and your first star.</p>`}<div class="dnav"><span>${key(d.dev, 'x', inp)} ${d.lesson ? 'Try again' : 'Practice again'}</span><span>${key(d.dev, 'a', inp)} Plan a real day</span></div></div>`,
         'learnt',
       );
     },
@@ -449,6 +467,7 @@ export function createUI() {
       <div class="foot2 paper fade" style="animation-delay:${d.tab || d.seen ? 0 : 2.8}s"><span>${key(d.dev, 'a', inp)} Same day again</span><span>${key(d.dev, 'x', inp)} ${d.tab ? 'Photos' : 'Review the day'}</span><span>${key(d.dev, 'y', inp)} ${d.garden ? 'Gardens' : 'Change the plan'}</span><span>${key(d.dev, 'b', inp)} Title</span></div></div>`,
         'results',
       );
+      fitWall();
     },
   };
   // laptops have a mouse too: menu rows and anything with a button picture can be clicked
@@ -993,12 +1012,7 @@ export function createUI() {
       b.hold = Math.max(0, (b.hold || 0) - dt);
       if (b.hold > 0) b.s = 0;
       project(x, y, z, out);
-      const pulse =
-        cls === 'late'
-          ? 1.03 + 0.05 * Math.sin(S.time * 11)
-          : cls.includes('glow')
-            ? 1.06 + 0.05 * Math.sin(S.time * 7)
-            : 1;
+      const pulse = cls === 'late' ? 1.03 + 0.05 * Math.sin(S.time * 11) : 1;
       place(b.el, out.x, out.y, b.s * pulse);
       if (b.icon !== icon) {
         b.icon = icon;
@@ -1062,7 +1076,7 @@ export function createUI() {
             own.text || '',
             l,
           );
-      } else if (g.state === 'ready' && !g.zen && g.glow <= 0 && LV.tricks.includes('doze'))
+      } else if (g.state === 'ready' && !g.zen && LV.tricks.includes('doze'))
         put(
           g.id,
           g.x,
@@ -1090,21 +1104,8 @@ export function createUI() {
           l,
         );
       else if (g.poof) put(g.id, g.x, y, g.z, 'brush', 1 - g.poof, 'mid' + calm, 0, '#ff8ac0', '', l);
-      else if (g.state === 'ready') {
-        const glow = plan.glow && (g.zen || g.glow > 0);
-        put(
-          g.id,
-          g.x,
-          y,
-          g.z,
-          icon,
-          !glow ? 0 : g.zen ? 1 : g.glow / RULES.glow,
-          glow ? 'glow' : '',
-          0,
-          '#ffb01f',
-          WORD[icon],
-        );
-      } else if (g.state === 'spot') {
+      else if (g.state === 'ready') put(g.id, g.x, y, g.z, icon, 0, '', 0, '#ffb01f', WORD[icon]);
+      else if (g.state === 'spot') {
         if (h3) put(g.id, g.x, y, g.z, 'camera', 0, 'small', h3);
       } else if (g.state === 'wait' && !S.players.some(p => Math.hypot(p.x - g.x - 0.8, p.z - g.z) < 1.7))
         put(g.id, g.x + 0.42, 0.62, g.z, icon, 0, 'side', h3, '', WORD[icon], l);

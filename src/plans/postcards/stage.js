@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { LEVEL as L } from '../../level.js';
 import { getKit } from '../../props-kit.js';
-import { BOARD, SIGN, WINDOW, createPainter, windowAt } from './cards.js';
+import { BOARD, ROW, SIGN, WINDOW, createPainter, windowAt } from './cards.js';
 import { CARDS, KINDS, TICKETS, TRAMS, canBoard, dueAt, missing, sketched } from './plan.js';
 import * as shape from './shapes.js';
 
 const TILT = 0.34, // how steep the rack stands: low enough to see whoever walks behind it
   LOW = 0.12, // height of its lower edge
+  REST = 8, // frames between a photo and the next brush stroke: taking the picture is work enough for one frame
   CELLS = CARDS * KINDS.length,
   WARM = new THREE.Color('#ff9b2e'),
   GOLDEN = new THREE.Color('#ffd23f'),
@@ -84,13 +85,16 @@ export function createStage(scene, { quality = 2, ctx }) {
   /* ---------- the rack ---------- */
   const back = LOW + Math.sin(TILT) * BOARD.h,
     rack = mesh(shape.rack(BOARD.w, BOARD.h, TILT, LOW, back)),
-    boardMat = paper(paint.boardMap),
+    cardMats = paint.cardMaps.map(paper),
     board = new THREE.Group();
   rack.position.set(L.rack.x, 0, L.rack.z);
   board.position.set(L.rack.x, LOW + (Math.sin(TILT) * BOARD.h) / 2, L.rack.z);
   board.rotation.x = -(Math.PI / 2 - TILT);
   root.add(board);
-  mesh(new THREE.PlaneGeometry(BOARD.w, BOARD.h), board, boardMat, false);
+  const page = new THREE.PlaneGeometry(BOARD.w, ROW);
+  cardMats.forEach((mat, i) => {
+    mesh(page, board, mat, false).position.y = windowAt(i, 0).y;
+  });
   const frames = new THREE.InstancedMesh(
       keep(shape.frame(WINDOW.w, WINDOW.h)),
       keep(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })),
@@ -107,8 +111,9 @@ export function createStage(scene, { quality = 2, ctx }) {
   };
 
   let t = 0,
-    key = '',
+    keys = [], // what is painted on each card
     signKey = '',
+    rest = 0, // frames to go before anything is painted
     day = null,
     party = null; // a finished card: its row and how long ago
   const burst = (kind, p, opt) => ctx.fx.burst(kind, p.x, p.y, p.z, opt),
@@ -178,9 +183,10 @@ export function createStage(scene, { quality = 2, ctx }) {
     const T = S.tour,
       still = S.arriveIn > 1e6 || S.book.length < TRAMS * 5,
       n = T.phase === 'come' ? T.n : T.n + 1,
-      k = still ? 'still' : n < TRAMS ? n : T.phase === 'away' ? 'over' : 'last';
-    if (k === signKey) return;
-    signKey = k;
+      k = still ? 'still' : n < TRAMS ? n : T.phase === 'away' ? 'over' : 'last',
+      now = k + ':' + paint.fresh;
+    if (now === signKey) return;
+    signKey = now;
     if (k === 'still') paint.next('City tour', []);
     else if (k === 'last') paint.next('Last tram today', []);
     else if (k === 'over') paint.next('See you tomorrow', []);
@@ -192,7 +198,9 @@ export function createStage(scene, { quality = 2, ctx }) {
       if (!S?.tour) return;
       if (S !== day) {
         day = S;
-        key = signKey = '';
+        keys = [];
+        signKey = '';
+        rest = 0;
         party = null;
         hung.fill(9);
         used.fill(null);
@@ -217,26 +225,34 @@ export function createStage(scene, { quality = 2, ctx }) {
         treats[i].scale.setScalar(1.35);
       }
       const evening = clamp((tod - 0.6) / 0.35);
-      boardMat.emissiveIntensity = 0.14 + 0.3 * evening;
+      for (const m of cardMats) m.emissiveIntensity = 0.14 + 0.3 * evening;
       signMat.emissiveIntensity = 0.2 + 0.5 * evening;
       drawTickets(S, dt);
       drawFrames(S, dt);
       if (party && (party.t += dt) > 3) party = null;
-      // only when something is different: a new guest, a new picture
-      const cards = sketched(S),
-        now = cards
-          .map(q => KINDS.map(sp => (q[sp] ? (q[sp].soon ? 's' + q[sp].variant : 'p' + q[sp].photo) : '-')))
-          .join();
-      if (paint.stale) signKey = '';
-      if (now !== key || paint.stale) {
-        key = now;
-        paint.draw(cards);
+      // Only when something is different, a new guest or a new picture, and then one card a frame. All of them at once for a new day.
+      if (rest > 0) rest--;
+      else {
+        const all = !keys.length,
+          cards = sketched(S);
+        let painted = false;
+        for (let i = 0; i < CARDS && (all || !painted); i++) {
+          const q = cards[i],
+            now = KINDS.map(sp => (q[sp] ? (q[sp].soon ? 's' + q[sp].variant : 'p' + q[sp].photo) : '-')).join();
+          if (now === keys[i] && !paint.stale.has(i)) continue;
+          keys[i] = now;
+          paint.draw(i, q);
+          painted = true;
+        }
+        if (all || !painted) drawSign(S);
       }
-      drawSign(S);
     },
     handle(e, S) {
       if (!S?.tour) return false;
       switch (e.type) {
+        case 'photo':
+          rest = REST;
+          return false;
         case 'score':
           return true; // two numbers beside each other would overlap: the total says it
         case 'tram':
@@ -289,7 +305,10 @@ export function createStage(scene, { quality = 2, ctx }) {
       }
       return false;
     },
-    picture: (index, src) => paint.picture(index, src),
+    picture: (index, src) =>
+      paint.picture(index, src, n =>
+        day ? sketched(day).flatMap((q, i) => (Object.values(q).some(o => o.photo === n) ? [i] : [])) : [],
+      ),
     dispose() {
       root.removeFromParent();
       for (const q of made) q.dispose();

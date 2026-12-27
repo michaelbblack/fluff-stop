@@ -52,6 +52,7 @@ export const drawPlan = () =>
       mode: game.dayMode,
       seed: game.seedN,
       best: load(bestKey(), null)?.score || 0,
+      kept: starsOf(L.id) > 0 && !bestOf(L.id), // stars from before the garden had a plan
       dev: firstDev(),
       view: game.planner === 'pause',
       choice: choiceHere(),
@@ -101,6 +102,7 @@ export function drawPause() {
     ['Rumble', on(settings.rumble)],
   );
   if (game.slots.includes('helper') && !game.prac) game.menu.items.push(['Helper', HL[settings.helper]]);
+  if (game.menu.sel >= game.menu.items.length) game.menu.sel = 0; // the last row goes when somebody takes the helper's place
   game.menu.dev ||= firstDev();
   game.menu.title = game.menu.why || 'Tea break';
   game.menu.note =

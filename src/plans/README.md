@@ -12,7 +12,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Snowdrop Ridge | `rings` | `rings/` | done |
 | Neon Lane | `glowbelt` | `glowbelt/` | done |
 
-`planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off. A garden whose `plan.js` still says `export { old as default } from '../old.js'` plays by the rules from before. When the last one is replaced, delete `old.js` and everything that asks for `.old` or `.glow`.
+`planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off.
 
 ## The three files
 
@@ -155,9 +155,8 @@ Shared files, one small change each, in your garden's own block:
 `photo: { ...arch(x, z), close: true }` steps up to whoever is posing, for a garden where most pictures are of one guest.
 
 `posts: [{ what, x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage (`plans/rings/stage-friends.js`). A pool's fire stands at `hearth: { x, z }` if the pool has one.
-`posts: [{ x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage. `belts` alone puts belts in a garden, no trick needed; nothing can be put on in the last metre, where things come out.
 
-`photo: { ...arch(x, z), bare: true }` in the garden's block leaves the flowers off the arch, for a garden that dresses it itself.
+`belts` alone puts belts in a garden, no trick needed; nothing can be put on in the last metre, where things come out.
 
 If you need a hook that is not here, add it where the others are called, give plans without it the old behaviour, and write it into this file. Small and general, so that merging stays easy. Do not test for a garden's name in `src/sim/`, `src/bot.js` or `src/ui.js`.
 

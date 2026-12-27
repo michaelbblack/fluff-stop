@@ -180,11 +180,6 @@ export function handle(e) {
     case 'out':
       play('hop');
       game.fx.burst('splash', e.x, 0.2, e.z);
-      if (e.perfect) {
-        ui.float(e.x, 1.7, e.z, 'Glowing!', '+40', 1.8, '', 3);
-        game.fx.burst('sparkle', e.x, 1, e.z);
-        play('star', { gain: 0.5 });
-      }
       hap(e.p, 0.1, 0.3, 70);
       break;
     case 'hopIn':
@@ -473,7 +468,7 @@ export function handle(e) {
       play('flame');
       game.fx.burst('fizz', e.x, 0.3, e.z, { color: '#ffb35c' });
       game.fx.burst('sparkle', e.x, 0.8, e.z);
-      ui.float(at.x, 0.5, at.z + 0.5, 'Toasty!', '', 1.3);
+      ui.float(at.x, 1.3, at.z + 0.5, 'Toasty!', '', 1.3); // above the words beside whoever brought the log
       hap(e.p, 0.1, 0.3, 90);
       break;
     }

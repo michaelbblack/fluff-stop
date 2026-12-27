@@ -91,14 +91,12 @@ function usePool(S, p, i, forced = false) {
     }
     g.leader = p.i;
     g.wet = 1;
-    g.perfect = !!planHere().glow && (g.glow > 0 || !!g.zen);
     g.swift = p.trait === 'cocoa';
     g.log.out = S.time;
-    g.log.perfect = g.perfect;
     g.order = S.tick + 5 + s * 0.1;
     did = true;
     p.stats.invites++;
-    ev(S, 'out', g, { p: p.i, g: g.id, i, forced, perfect: g.perfect, species: g.species });
+    ev(S, 'out', g, { p: p.i, g: g.id, i, forced, species: g.species });
   }
   if (did && P.scent && P.seats.every(x => x === null) && outs.some(([g]) => g.scent === P.scent)) {
     /* used water runs clear again */ if (!(entering.length && entering.some(g => g.scent === P.scent || !g.scent))) {

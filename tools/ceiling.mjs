@@ -79,8 +79,6 @@ for (const g of pop.slice(0, 4))
     g.S.score,
     g.S.served.length,
     g.S.photos.map(p => p.n).join(''),
-    'perfect',
-    g.S.served.filter(x => x.perfect).length,
     'hearts',
     g.S.served.reduce((a, x) => a + x.hearts, 0),
   );

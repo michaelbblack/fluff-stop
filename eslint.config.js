@@ -24,7 +24,7 @@ export default [
   },
   {
     // the rules read the plans while they are still being loaded: a plan that pulls in all of sim.js would go round in a circle
-    files: ['src/plans/**/plan.js', 'src/plans/index.js', 'src/plans/old.js'],
+    files: ['src/plans/**/plan.js', 'src/plans/index.js'],
     rules: {
       'no-restricted-imports': [
         'error',

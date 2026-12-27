@@ -55,7 +55,7 @@ function simulate(dt, devs) {
             1.9,
             game.day.players[i].z,
             '<span style="font-size:.7em">No hints here</span>',
-            settings.tips === 'off' ? 'They are off in the pause menu' : 'You know this! (Pause menu turns them on)',
+            'The pause menu turns them on',
             2.2,
           );
         } else {

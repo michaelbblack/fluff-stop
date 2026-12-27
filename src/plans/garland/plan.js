@@ -123,7 +123,7 @@ export default {
   trick: {
     icon: 'garland',
     name: 'Dress the arch',
-    text: 'Three garlands make a row. Rows pay for every guest: one 20, two 80, three 180, four 210. No photos until a high paw at the arch opens the fair.',
+    text: 'Three garlands make a row. More rows pay more for every guest. No photos until a high paw at the arch opens the fair.',
   },
   choice: {
     key: 'weaver',
@@ -138,9 +138,9 @@ export default {
   bonus: S => ({ rows: WORTH[S.garland.rows] }),
   visit: [
     ['peony', 'Weave and hang garlands'],
-    ['paw', 'High paw: open the fair'],
     ['two', 'Guests: any pool'],
     ['towel', 'Dry on a mat'],
+    ['paw', 'High paw: open the fair'],
     ['camera', 'Photo at the arch'],
   ],
   rules: { weave: 6 },

@@ -7,10 +7,10 @@ import { CARDS, FULL, KINDS, WORTH } from './plan.js';
 export const BOARD = { w: 4.1, h: 2.24 }, // metres
   WINDOW = { w: 0.65, h: 0.6 },
   SIGN = { w: 3.3, h: 0.74 };
-const ROW = BOARD.h / CARDS,
-  STEP = WINDOW.w + 0.05,
+export const ROW = BOARD.h / CARDS; // the height of one card
+const STEP = WINDOW.w + 0.05,
   LEFT = 0.085,
-  PX = 320, // to the metre
+  PX = 320, // to the metre: on a big television a metre of the rack is about 180 dots
   FONT = "'Mochiy Pop One', 'Zen Maru Gothic', sans-serif",
   INK = '#5b4152',
   ALL = KINDS.length,
@@ -77,8 +77,9 @@ function trace(im) {
 }
 
 export function createPainter({ quality, portraits }) {
-  const k = PX * [0.62, 0.8, 1, 1.25][quality],
-    [board, x] = canvas(BOARD.w * k, BOARD.h * k),
+  // every card has a canvas of its own: a new face sends one of them to the graphics chip, not the whole rack
+  const k = PX * [0.62, 0.8, 0.9, 1][quality],
+    cards = Array.from({ length: CARDS }, () => canvas(BOARD.w * k, ROW * k)),
     [sign, y] = canvas(SIGN.w * k * 1.25, SIGN.h * k * 1.25),
     texture = c => {
       const t = new THREE.CanvasTexture(c);
@@ -86,20 +87,22 @@ export function createPainter({ quality, portraits }) {
       t.anisotropy = 4;
       return t;
     },
-    boardMap = texture(board),
+    cardMaps = cards.map(([c]) => texture(c)),
     signMap = texture(sign),
     faces = {}, // by animal and coat
     photos = new Map(), // by number
     // the same view the photographs are taken with (photos.js), to find a face in one
     cam = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 50),
-    v = new THREE.Vector3();
+    v = new THREE.Vector3(),
+    stale = new Set(); // cards whose faces or photos have arrived since they were painted
+  let x = cards[0][1]; // the card in hand
   const A = L.photo.arch;
   cam.position.set(A.x, 1.35, A.z + 5.6);
   cam.lookAt(A.x, 0.82, A.z + 0.6);
   cam.updateMatrixWorld();
   let asked = false,
     gone = false,
-    stale = true;
+    fresh = 0; // counts the portraits that have come in
   const load = () => {
     const all = portraits() || {};
     if (asked || !Object.keys(all).length) return;
@@ -109,7 +112,8 @@ export function createPainter({ quality, portraits }) {
         im => {
           if (gone) return;
           faces[id] = trace(im);
-          stale = true;
+          fresh++;
+          for (let i = 0; i < CARDS; i++) stale.add(i);
         },
         () => {},
       );
@@ -133,14 +137,12 @@ export function createPainter({ quality, portraits }) {
       sy = Math.min(im.height - sh, Math.max(0, cy - sh / 2));
     x.drawImage(im, sx, sy, sw, sh, 0, 0, w, h);
   }
-  function card(c, row) {
+  function card(c) {
     const n = Object.keys(c).filter(sp => !c[sp].soon).length,
       m = k / 100, // a centimetre
-      top = row * ROW * k,
       w = WINDOW.w * k,
       h = WINDOW.h * k;
     x.save();
-    x.translate(0, top);
     // cream card with the slanting red and blue of an airmail letter round the edge
     x.shadowColor = 'rgba(60,25,10,.45)';
     x.shadowBlur = 3 * m;
@@ -250,19 +252,22 @@ export function createPainter({ quality, portraits }) {
     x.restore();
   }
   return {
-    boardMap,
+    cardMaps,
     signMap,
     load,
-    /** Something has arrived since the last picture was drawn. */
-    get stale() {
-      return stale;
+    stale,
+    /** How many portraits there are by now: the sign has faces too. */
+    get fresh() {
+      return fresh;
     },
-    draw(cards) {
-      stale = false;
+    draw(row, c) {
+      stale.delete(row);
+      const [board] = cards[row];
+      x = cards[row][1];
       x.fillStyle = '#8a5a3c';
       x.fillRect(0, 0, board.width, board.height);
-      cards.forEach(card);
-      boardMap.needsUpdate = true;
+      card(c);
+      cardMaps[row].needsUpdate = true;
     },
     /** The sign: a time and whoever comes with that tram, or a few words. */
     next(time, who) {
@@ -304,12 +309,13 @@ export function createPainter({ quality, portraits }) {
       }
       signMap.needsUpdate = true;
     },
-    picture(index, src) {
+    /** A finished photo. rows(index) says which cards it is on. */
+    picture(index, src, rows) {
       image(src).then(
         im => {
           if (gone) return;
           photos.set(index, im);
-          stale = true;
+          for (const row of rows(index)) stale.add(row);
         },
         () => {},
       );
@@ -317,7 +323,7 @@ export function createPainter({ quality, portraits }) {
     forget: () => photos.clear(),
     dispose() {
       gone = true;
-      boardMap.dispose();
+      for (const t of cardMaps) t.dispose();
       signMap.dispose();
     },
   };

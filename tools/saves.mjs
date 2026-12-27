@@ -64,5 +64,17 @@ for (const m of ['denied', 'full']) {
   store = {};
   importSaves(file);
   ok('an ordinary import still works', JSON.parse(store['fluff.kept']).springs >= 3 && doors().includes('maple'));
+  store['fluff.best4.regulars'] = JSON.stringify({ score: 3000, splits: [], roles: [] });
+  const now = exportSaves(),
+    { version } = JSON.parse(now);
+  ok('a page from before the plans turns it down instead of losing half of it (it takes only 1)', version === 2);
+  store = {};
+  const got = importSaves(now);
+  ok('this one takes all of it', got.found === 1 && JSON.parse(store['fluff.kept']).springs >= 3);
+  for (const v of [3, 0, undefined, '2', null])
+    ok(
+      `but not version ${v}`,
+      /newer version/.test(words(() => importSaves(JSON.stringify({ ...JSON.parse(now), version: v })))),
+    );
 }
 process.exit(f ? 1 : 0);

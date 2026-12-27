@@ -62,7 +62,7 @@ export const TRAITS = {
     name: 'Patches',
     tag: 'calico cat, a bit artistic',
     pace: { weave: 1.7, press: 0.7, brew: 0.7 },
-    text: 'Weaves very fast, and every crown Patches puts on scores 20 extra. In a garden without flowers, drying goes fast instead.',
+    text: 'Weaves very fast. A guest who gets a crown from Patches scores 20 extra. In a garden without flowers, drying goes fast instead.',
     but: 'Daydreams over the herbs, so fizz takes longer.',
     play: 'Take the flowers. No flowers? Take the towels.',
   },

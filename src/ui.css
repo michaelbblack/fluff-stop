@@ -745,15 +745,6 @@ body {
   top: 50%;
   transform: translateY(-50%) rotate(45deg);
 }
-.bub.glow .pill {
-  background: #fff3b8;
-  box-shadow:
-    0 0 0 0.2em #ffd95e,
-    0 0 1.6em 0.4em rgba(255, 214, 90, 0.9);
-}
-.bub.glow .pill::after {
-  background: #fff3b8;
-}
 .bub .hs {
   position: absolute;
   left: 0;

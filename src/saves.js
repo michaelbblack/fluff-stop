@@ -6,7 +6,9 @@ import { TRICKS } from './tricks.js';
 const GAME = 'fluff-stop',
   PREFIX = 'fluff.',
   MODES = ['regulars', 'dropins'],
-  TOP_SCORE = 99999;
+  TOP_SCORE = 99999,
+  // 2 since the spa gardens got their plans: a page from before that would take such a save and quietly drop the stars in it
+  VERSION = 2;
 
 const keyIn = (era, garden, mode) => `best${era}.${garden === 'springs' ? '' : garden + '.'}${mode}`;
 /** Where the best day in a garden is kept. 4 marks scores from after each spa garden got a plan and a pay of its own; days off are still at 3. */
@@ -130,7 +132,7 @@ export function exportSaves() {
   }
   return JSON.stringify({
     game: GAME,
-    version: 1,
+    version: VERSION,
     best,
     learnt: load('learnt', []),
     doors: doors(),
@@ -147,7 +149,8 @@ export function importSaves(text) {
     throw new Error('That isn’t a complete Fluff Stop save. Copy all of it and try again.');
   }
   if (data?.game !== GAME) throw new Error('That isn’t a Fluff Stop save.');
-  if (data.version !== 1) throw new Error('That save is from a newer version of the game. Update this one first.');
+  if (data.version !== 1 && data.version !== VERSION)
+    throw new Error('That save is from a newer version of the game. Update this one first.');
   let improved = 0,
     found = 0;
   for (const key of bestKeys()) {

@@ -32,7 +32,7 @@ const guest = (S, o) => {
   const S = createSim();
   const g = guest(S, { scent: null });
   S.pools[0].seats[0] = g.id;
-  Object.assign(g, { state: 'ready', soaked: true, glow: 3, pool: 0, spot: 0, x: -3.25, z: -3.3, cushion: -1 });
+  Object.assign(g, { state: 'ready', soaked: true, pool: 0, spot: 0, x: -3.25, z: -3.3, cushion: -1 });
   S.pools[0].scent = 'yuzu';
   const p = S.players[0];
   p.x = -2.6;
@@ -413,7 +413,6 @@ const dashes = t => {
       species: 'bunny',
       soaked: true,
       state: 'ready',
-      glow: 0,
       pool: 0,
       spot: 0,
       x: s.x,
@@ -689,7 +688,6 @@ const seat = (S, i, x, z, heading, item = null) => Object.assign(S.players[i], {
   ok('an empty kettle can be tossed back onto its stove', !p.item && !S.mortars[0].gone && S.mortars[0].pot === 0);
   Object.assign(S.mortars[0], { item: 'mint', p: 1, done: true });
   S.pools[2].scent = 'yuzu';
-  S.pools[2].glow = 99;
   seat(S, 0, LV.pools[1].x, LV.pools[1].door.z + 1.5, Math.PI, { kind: 'fizz', type: 'mint', pot: 0 });
   S.mortars[0] = { ...S.mortars[0], item: null, done: false, pot: null, gone: true };
   tapOn(S, 'x');
@@ -875,7 +873,7 @@ for (const [name, set] of Object.entries(HELPER))
       L = LV.photo;
     for (const [k, h] of hearts.entries()) {
       const g = structuredClone(base);
-      Object.assign(g, { id: id++, state: 'spot', hearts: h, soaked: true, wet: 0, glow: 0, leader: -1, spot: k });
+      Object.assign(g, { id: id++, state: 'spot', hearts: h, soaked: true, wet: 0, leader: -1, spot: k });
       g.x = L.spots[k].x;
       g.z = L.spots[k].z;
       S.photo.spots[k] = g.id;
