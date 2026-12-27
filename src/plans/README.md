@@ -10,7 +10,7 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Tramline Square | `postcards` | `postcards/` | done |
 | Sunset Rooftop | `sunlight` | `sunlight/` | done |
 | Snowdrop Ridge | `rings` | `rings/` | done |
-| Neon Lane | `glowbelt` | `glowbelt/` | old rules |
+| Neon Lane | `glowbelt` | `glowbelt/` | done |
 
 `planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off. A garden whose `plan.js` still says `export { old as default } from '../old.js'` plays by the rules from before. When the last one is replaced, delete `old.js` and everything that asks for `.old` or `.glow`.
 
@@ -99,6 +99,8 @@ They all use one list of jobs (`jobsOf` in `src/bot.js`), so one rule teaches al
 
 `j.as` says whom the list is for: `'helper'`, `'hint'`, or `null` for the demo and the players in `tools/`. A job may use Y: `{ ...at(spot), btn: 'y', acts: ['paw'] }` raises a paw there and waits. Hints and other players do that; a helper only answers a paw, so every job with `btn: 'y'` is left out of its list.
 
+`j.mine = true` in `job` says that nobody else would do this one. An easy-going helper leaves some jobs for people to notice first and takes its time over every press; with this set it does neither.
+
 **Early presses.** The helper and the hints leave out every job where `early` would ask something at that moment, so a plan with a forgotten case in `job` is still safe. If such a press is right (a swap the plan wants), set `j.sure = true` in `job`. The guess is made from `t.act`, `t.kind`, `t.i`, `t.x` and `t.z`, so `early` should need nothing else. The players in `tools/` hold through any question: tell them otherwise in `job`.
 
 The helper must never spoil the plan and never stand stuck: when you return `null`, something else must be left to do, and near closing everything must be let go. A helper sent nowhere for 8 seconds counts as stuck, so give it work or a `stroll`. `tools/helper.mjs <garden>` checks both, and that it never presses where the garden asks.
@@ -153,6 +155,9 @@ Shared files, one small change each, in your garden's own block:
 `photo: { ...arch(x, z), close: true }` steps up to whoever is posing, for a garden where most pictures are of one guest.
 
 `posts: [{ what, x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage (`plans/rings/stage-friends.js`). A pool's fire stands at `hearth: { x, z }` if the pool has one.
+`posts: [{ x, z, r }]` are things to look at with room of their own: nobody walks through them, and they have a shade on the ground. Draw them in your stage. `belts` alone puts belts in a garden, no trick needed; nothing can be put on in the last metre, where things come out.
+
+`photo: { ...arch(x, z), bare: true }` in the garden's block leaves the flowers off the arch, for a garden that dresses it itself.
 
 If you need a hook that is not here, add it where the others are called, give plans without it the old behaviour, and write it into this file. Small and general, so that merging stays easy. Do not test for a garden's name in `src/sim/`, `src/bot.js` or `src/ui.js`.
 
@@ -237,3 +242,15 @@ Look at every picture yourself, at 1280x720: is the text as big as what was ther
 - **Measured** (33 days each, seeds 4000 and 9100, and two more): the plan at slow 3,720 to 3,780, normal 4,770 to 4,960, quick 5,760 to 5,920; the better ordinary habit 2,020 to 2,090, 2,440 to 2,720 and 3,510 to 3,750. The nearest borrowed plan is `fullhouse`, 73 to 83%: it holds the camera back as well, and two of its players raise a paw there. One person with the helper 3,740 to 3,940.
 - **Cheaper tricks** that were tried and don't pay: opening at once, after one row or after two (38 to 83% of the plan), both weaving first (92 to 98%), never opening (60 to 80%).
 - **A shadow shader mid-day** came from hiding the last object that casts a shadow: keep one that stays all day at the end of the stage's group (`twigs` in `stage.js`).
+
+## Neon Lane, start to finish
+
+- **Rule:** what one of you puts or throws on a belt glows once the other one picks it up (`lit` on the item). A glowing fizz lights the pool until its water runs clear, and pays 120 for everybody whose bath ends in it; a glowing crown pays 120. Your own things never glow for you. A guest is worth 100 and a crown 20, every second guest wants one, and nobody loses a heart by waiting. Nothing asks and nothing is forbidden: whoever carries things over by hand gets the plain pay.
+- **Two sides:** herbs, bowls, flowers and benches left of the canal, everything for the guests right of it, both belts from left to right. `choice` asks who cooks; everybody begins on their own side.
+- **Everybody who helps:** `job` keeps a helper on its side, with three exceptions: a raised paw; somebody who has not touched anything for 25 seconds (then it sees to both sides until they are back); and somebody who has been busy on the helper's side for 12 seconds in a row or nearly (`moved` in `tick`). Then the two have changed sides, signs say so, and the helper keeps to the other one from there on. A quick trip over the bridge changes nothing. Without that last one a person who cooked although the helper was down as the cook ended the day on 600 or so, now on about 3,000. Hints and other players swap with a partner who has left their side for two seconds: that side first, whatever there is to do on this one. That is what makes a forgetful partner harmless. `j.mine` keeps an easy-going helper from waiting for a person who is on the other bank. `untangle` is for what the usual list leaves lying and what would hold up a day with two sides: belts full of things nobody asked for, herbs that ended up at the baths, three baths poured for nobody.
+- **While you wait:** X on anybody in the bath or on a dryer is a cuddle, and each takes four seconds off (`work`). The cook meets everybody too: guests walk in through the kitchen, stop for a hello and skip the rest of the way.
+- **World:** `orders` in `plan.js` works out from the day alone who still waits for what and where it is by now; `slips.js` turns that into papers with faces, which hang on the box with the right herb, go along with whatever is made for them and end at the guest. Two faces mean one fizz is enough for both. `lights.js` draws one kind of light for everything that glows, a ring with rays, so it can be told by its shape. A neon teapot steams while something is being made, the toes of a neon paw run while something waits at the end of a belt, either sign blinks half dark while nobody is on its side, and paw prints in the paving light up ahead of whoever comes in.
+- **Lesson:** Mochi sits in clear water and wants yuzu. Two people make it, send it and pick it up; somebody alone gets it sent by the helper.
+- **Measured** (33 days each, seeds 9100, 27183 and 61000): the plan at slow 2,900 to 3,030, normal 4,170 to 4,200, quick 5,120 to 5,190; the better ordinary habit, which uses the belts when they are handy, 1,850 to 1,890, 2,380 to 2,470 and 2,760 to 2,860. The nearest borrowed plans are `trail`, `sunlight` and `fullhouse`, 50 to 63%. One person with the helper 4,180 to 4,210 while the helper cooks, about 3,900 while it has the guests.
+- **One of two forgets:** 2,900 when the cook wanders about and 3,400 when the other one does, against 2,430 for two without a plan (12 days, `tools/plans/glowbelt.mjs`). It only falls below that when the other one sees the empty kitchen and still will not go over: 1,890.
+- **Room to walk:** with the first cushion half a metre nearer to the ends of the belts people got wedged there, and the plan scored 7% less.

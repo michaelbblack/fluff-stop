@@ -28,7 +28,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Tramline Square | 6 stars | three tickets for every tram: ask whoever is still missing, because a postcard with all five animals pays 1,000 | a tram with five sightseers every 40 seconds, by a timetable you can read; everybody gets a postage stamp, so no crowns | none |
 | Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then is worth 300 instead of 80 | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | none |
-| Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
+| Neon Lane | 12 stars | one cooks, one looks after the guests: a bath or crown glows if your partner sent it over by belt, and pays 120 more | the kitchen on one side of the canal, the baths on the other; two belts between them; warm-air dryers; petting somebody makes their bath or drying shorter | none |
 
 Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. Gardens with an empty plan above still pay by the old rules. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.
 

@@ -2449,6 +2449,20 @@ kbd {
   transform: translate(-50%, -50%);
   width: max-content;
 }
+.half {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.3em 0.8em 0.3em 0.5em;
+  border-radius: 9em;
+  background: var(--paper, #fff9ef);
+  color: var(--ink, #4a2c22);
+  font-weight: 900;
+  box-shadow: 0 3px 0 rgba(74, 44, 34, 0.18);
+}
+.half .i {
+  font-size: 1.5em;
+}
 .board {
   position: absolute;
   left: 50%;
