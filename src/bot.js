@@ -150,7 +150,7 @@ function spaBot(
       const k = (j.acts && j.acts[0]) || 'none';
       j.as = as;
       let u = own.job ? own.job(S, p, i, v, j) : v;
-      if (as === 'helper' && k === 'paw') return; // answering a raised paw, yes; raising one first is for people
+      if (as === 'helper' && (k === 'paw' || j.btn === 'y')) return; // answering a raised paw, yes; raising one first is for people
       if (as && u !== null && !j.sure && planHere().early?.(S, p, targetOf(S, j))) u = null; // that would be too early
       if (u === null) {
         if (!(jobs.held?.[0] > v)) jobs.held = [v, j];
@@ -378,7 +378,18 @@ function spaBot(
         g => g.soaked && ((g.state === 'follow' && g.wet === 0) || g.state === 'toSpot' || g.state === 'mat'),
       );
     if (posed && S.photo.t === null && (posed >= (w?.trio ?? own.trio ?? 3) || !coming || S.dayLength - S.time < 5))
-      add(88, J(L.photo.camera.x - 0.2, L.photo.camera.z - 0.75, 'a', ['shutter'], 0.3, L.photo.camera));
+      // while the garden keeps the camera covered, whoever would press it now raises a paw there instead (plans/: shut)
+      add(
+        88,
+        J(
+          L.photo.camera.x - 0.2,
+          L.photo.camera.z - 0.75,
+          planHere().shut?.(S) ? 'y' : 'a',
+          ['shutter'],
+          0.3,
+          L.photo.camera,
+        ),
+      );
     if (it) {
       const useless =
         it.kind === 'crown'
@@ -476,7 +487,9 @@ function spaBot(
     if (o.raise > 0 && (S.spirit >= 1 || planHere().paw?.(S, o)) && !p.dip && dodge <= 0 && !(busy > 0)) {
       // a raised paw is never left hanging: drop everything and go
       goal = null;
-      if (go(p, o.x, o.z, 1.3)) out.y = S.tick % 8 === 0;
+      // where the plan has its doubts it comes along, but gives the paw a moment to come down again
+      const hold = as === 'helper' && S.spirit < 1 && o.raise > RULES.raise - 4 && planHere().doubt?.(S, o);
+      if (go(p, o.x, o.z, 1.3)) out.y = !hold && S.tick % 8 === 0;
       else if (blocked(S, p)) busy = 4; // no way through: do a job first, and that often clears it
       return out;
     }

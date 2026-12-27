@@ -24,7 +24,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 |---|---|---|---|---|
 | Willow Springs | start | four friends under the arch: a full picture pays far more | | offered after 5 seconds without progress, and on the button |
 | Moonlight Lagoon | 2 stars | bathe where the fireflies are: right pool, tub, left pool, a lantern more each time. Every bath pays 20 for each lantern that glows, and six at a time float off on the water | two streams; everybody gets a water lily, so no crowns | none |
-| Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
+| Maple Hollow | 4 stars | dress the arch, then open the fair with a high paw: every full row of garlands pays for every guest, and there are no pictures before | leaf piles give zoomies; a golden butterfly | on the button |
 | Tramline Square | 6 stars | three tickets for every tram: ask whoever is still missing, because a postcard with all five animals pays 1,000 | a tram with five sightseers every 40 seconds, by a timetable you can read; everybody gets a postage stamp, so no crowns | none |
 | Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then is worth 300 instead of 80 | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | none |

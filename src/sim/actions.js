@@ -350,16 +350,20 @@ export function resolveA(S, p) {
       ),
       -0.1,
     );
-  if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
-    c(near(p, L.photo.camera), R('camera', 0, L.photo.camera, 'shutter', 'Take photo'), -0.2);
+  if (canShoot(S)) c(near(p, L.photo.camera), R('camera', 0, L.photo.camera, 'shutter', 'Take photo'), -0.2);
   planHere().actions?.(S, p, c, q => near(p, q), 'a');
   return lastWord(S, p, best);
 }
 const fits = (g, it) => it?.kind === 'crown' && !it.wilt && it.type === g.wantCrown,
   canPose = (g, it) => needOf(g) === 'photo' || (needOf(g) === 'crown' && fits(g, it)),
   stageDist = p => Math.min(...L.photo.spots.map(m => near(p, m)));
+/** Somebody is posing, the camera is not counting already, and the garden's plan has not covered it up (plans/: shut). */
+const canShoot = S =>
+  S.photo.t === null && !planHere().shut?.(S) && S.photo.spots.some(id => guestById(S, id)?.state === 'spot');
 // Leading somebody to a place that cannot take them yet: say what is missing.
 export function whyNot(S, p) {
+  const own = !p.target && planHere().sorry?.(S, p);
+  if (own) return own;
   const fl = followersOf(S, p.i);
   if (!fl.length || p.target) return null;
   if (stageDist(p) < 1.3) {
@@ -444,7 +448,7 @@ export function resolveX(S, p) {
           -0.3,
         ),
     );
-    if (S.photo.t === null && S.photo.spots.some(id => guestById(S, id)?.state === 'spot'))
+    if (canShoot(S))
       c(
         near(p, L.photo.camera),
         { kind: 'camera', i: 0, x: L.photo.camera.x, z: L.photo.camera.z, act: 'shutter', label: 'Take photo' },

@@ -161,7 +161,8 @@ export function stepPlayer(S, p, I) {
   }
   if (!p.work) {
     const beside = Math.hypot(o.x - p.x, o.z - p.z) < 1.8;
-    p.ytarget = pawFor(S, p, o) || (beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null);
+    p.ytarget =
+      pawFor(S, p, o, beside) || (beside && (S.spirit >= 1 || (S.hipawCd <= 0 && m === 0)) ? 'High paw' : null);
     p.target = resolveA(S, p);
     p.why = whyNot(S, p);
     if (p.whyT > 0) p.whyT -= DT;
@@ -222,7 +223,7 @@ export function stepPlayer(S, p, I) {
       p.call = 0.9;
       ev(S, 'call', p, { p: p.i });
       const full = S.spirit >= 1,
-        plan = pawFor(S, p, o),
+        plan = pawFor(S, p, o, beside),
         up = full || !!plan; // a paw that counts can go up first and wait
       if (beside && (up ? o.call > 0 || o.raise > 0 : o.call > 0 && S.hipawCd <= 0)) {
         S.hipawCd = 4;
@@ -258,8 +259,8 @@ export function stepPlayer(S, p, I) {
     p.aim = null;
   }
 }
-/** What a high paw would do here by the garden's own rules, in a word or two. It is enough for one of the two to stand in the right place. */
-const pawFor = (S, p, o) => planHere().paw?.(S, p) || (o.raise > 0 && planHere().paw?.(S, o)) || null;
+/** What a high paw would do here by the garden's own rules, in a word or two. It is enough for one of the two to stand in the right place, with the other one beside. */
+const pawFor = (S, p, o, beside) => planHere().paw?.(S, p) || (beside && o.raise > 0 && planHere().paw?.(S, o)) || null;
 /** A good press happens at once. An early one becomes a question first (plans/: early). */
 function press(S, p, t, btn) {
   if (!t.ask) return doA(S, p, t);

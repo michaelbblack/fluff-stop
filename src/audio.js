@@ -485,6 +485,68 @@ const SFX = {
     },
   ],
   sun_ending: [1.1, 0.18, 0.003, 0.35, notes([81, 77, 72], 0.17, 0.2)],
+  // a garland goes up: leaves rustling, and one warm bell. The stage pitches it, a note higher every time
+  garland: [
+    1.1,
+    0.24,
+    0.002,
+    0.32,
+    (o, sr, r) => {
+      noise(o, sr, 0, 0.16, 0.22, x => 2600 + 1500 * x, 0.8, 'bp', bell, r);
+      N(o, sr, 0.01, 65, 1, 0.3);
+      N(o, sr, 0.01, 77, 0.35, 0.22);
+      N(o, sr, 0.015, 84, 0.12, 0.12);
+    },
+  ],
+  // a whole row: the chord it has been climbing to, and a lantern catching light. No third in it: two of the rows are minor
+  row: [
+    2,
+    0.3,
+    0.001,
+    0.4,
+    (o, sr, r) => {
+      noise(o, sr, 0, 0.45, 0.35, x => 500 + 1500 * x, 0.8, 'bp', bell, r);
+      [53, 60, 65, 72, 77].forEach((m, i) => N(o, sr, 0.04 + i * 0.045, m, i ? 0.6 : 0.8, 0.45));
+      sparkle(o, sr, r, 0.36, 5, 0.22);
+    },
+  ],
+  // the fair opens: four bars on a little fairground organ
+  fair: [
+    3.4,
+    0.34,
+    0,
+    0.28,
+    (o, sr, r) => {
+      const pipe = (t, m, d, a) => {
+        const f = hz(m);
+        for (const [k, g] of [
+          [1, 1],
+          [2, 0.45],
+          [3, 0.22],
+          [4, 0.1],
+        ])
+          tone(o, sr, t, d + 0.12, x => f * k * (1 + 0.004 * Math.sin(x * 36)), a * g, 0.02, d * 0.9);
+      };
+      const B = 0.145;
+      [
+        [0, 72, 1],
+        [1, 72, 1],
+        [2, 72, 1],
+        [3, 77, 2],
+        [5, 81, 2],
+        [7, 79, 1],
+        [8, 77, 1],
+        [9, 79, 1],
+        [10, 81, 2],
+        [12, 84, 5],
+        [12, 81, 5],
+        [12, 77, 5],
+      ].forEach(([b, m, d]) => pipe(b * B, m, d * B, 0.5));
+      [53, 0, 60, 57, 0, 60, 55, 0, 58, 53, 0, 60, 53].forEach((m, b) => m && pipe(b * B, m, B * 0.8, 0.42));
+      for (const b of [2, 5, 8, 11, 12]) noise(o, sr, b * B, 0.05, 0.3, 5200, 0.8, 'hp', perc(0.05, 3), r);
+      sparkle(o, sr, r, 12 * B, 5, 0.25);
+    },
+  ],
   arrive: [1, 0.2, 0.003, 0.3, notes([72, 69, 77], 0.14, 0.2)],
   // a paper lantern fills with light, and lets it out again
   lantern: [

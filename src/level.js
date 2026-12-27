@@ -215,13 +215,14 @@ export const LEVELS = {
   maple: {
     ...same,
     name: 'Maple Hollow',
-    line: 'Autumn. Kettles brew alone.',
+    line: 'Autumn. An arch to dress, and a fair.',
+    opening: 'Dress the arch first, then open the fair together.',
     plan: 'garland',
     need: 4,
     hints: 'button',
     book: 11,
-    stars: [650, 1500, 2300, 3700],
-    lantern: 4900,
+    stars: [700, 1800, 3650, 4700],
+    lantern: 6200,
     paths: [
       [[-14, 2.45], [-11.5, 2.6], [-9.6, 2.5], [-7.2, 2.4], 0.62],
       [[-7.2, 2.4], [-5.8, 2.9], [-4.3, 3.0], 0.5],
@@ -241,10 +242,15 @@ export const LEVELS = {
     house: 1.35,
     stone: 4.6,
     deck: { x: -6.62, z: -2.95, hx: 2.5, hz: 2.32 },
-    walls: [[1.15, -4.95, 3.55, 0.5]],
+    walls: [
+      [1.15, -4.95, 3.55, 0.5],
+      [5.95, -3.8, 1.1, 0.5], // the stalls of the fair (plans/garland)
+      [8.1, -3.8, 1.1, 0.5],
+      [9.1, -2.2, 0.35, 0.9],
+    ],
     water: 'stream',
-    tricks: ['kettle', 'leaves', 'flit'],
-    fresh: ['kettle', 'leaves', 'flit'],
+    tricks: ['garland', 'leaves', 'flit'],
+    fresh: ['garland', 'leaves', 'flit'],
     piles: [
       { x: -5.5, z: 4.4 },
       { x: -0.9, z: -0.5 },
@@ -261,8 +267,8 @@ export const LEVELS = {
         ],
       },
     ],
-    herbs: typed(-4.5, { mint: 5.7, yuzu: 7.05, lavender: 8.4 }),
-    mortars: row(-1.9, 6.2, 7.8),
+    herbs: [],
+    mortars: [],
     flowers: typed(4.75, { poppy: -1.7, peony: -0.4, daisy: 0.9 }),
     benches: row(4.6, 2.3, 3.5),
     tables: [
@@ -272,7 +278,7 @@ export const LEVELS = {
     ],
     pegs: row(-4.4, -8.4, -7.3, -6.2, -5.1),
     mats: row(-1.7, -8.2, -6.65, -5.1),
-    photo: arch(6.95, 1.1),
+    photo: { ...arch(6.95, 1.1), bare: true },
     starts: [
       { x: -5.6, z: 2.6 },
       { x: -4.9, z: 3.4 },
