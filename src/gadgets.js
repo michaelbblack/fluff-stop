@@ -404,7 +404,7 @@ export function createGadgets(root, quality) {
       });
     });
   }
-  if (has('belt')) {
+  if (LEVEL.belts) {
     const cg = chevron();
     LEVEL.belts.forEach(q => {
       base(b => beltFrame(b, q));

@@ -314,16 +314,16 @@ export function createUI() {
       if (LV.page) return set(dayOffPlan(d, inp), 'plan');
       const g = d.book.slice(0, 12),
         P = planHere(),
-        rows = P.rows?.(d.book); // a garden can draw its guest list its own way: [['0:40', guests]]
+        rows = P.rows?.(d.book), // a garden can draw its guest list its own way: [['0:40', guests]]
+        kinds = Object.entries(SPECIES)
+          .map(([k, s]) => `<div class="quirk">${por(k, 0)}<p>${s.quirk}</p></div>`)
+          .join(''),
+        under = !rows && LV.tricks.length > 1; // with that much to say about the plan, the animals go below the guest list
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
-      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}</div>
+      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}${under ? `<div style="margin-top:.8em">${kinds}</div>` : ''}</div>
       <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}${choice(P, d)}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
-      ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${Object.entries(
-        SPECIES,
-      )
-        .map(([k, s]) => `<div class="quirk">${por(k, 0)}<p>${s.quirk}</p></div>`)
-        .join('')}
+      ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${under ? '' : kinds}
       <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.best >= LV.lantern ? '' : 'off')} ${fmt(LV.lantern)}</span></div></div></div>
       <div class="foot"><span>${d.view ? '' : key(d.dev, 'x', inp)} ${d.view ? '' : 'Switch to '} ${d.view ? '' : d.mode === 'regulars' ? 'drop-ins' : 'the regulars'}</span>${d.view ? '' : `<span>${key(d.dev, 'y', inp)} How to play</span>`}<span>${d.best ? `Best day so far: <b>${fmt(d.best)}</b>` : 'No best day yet'}</span><span class="go">${d.view ? `${key(d.dev, 'b', inp)} Back` : `${key(d.dev, 'a', inp)} Open the gate`}</span></div></div>`,
         'plan',

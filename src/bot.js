@@ -404,7 +404,7 @@ function spaBot(
           return !u || u < S.tick;
         })
         .filter(([, j]) => {
-          if (!grace) return true;
+          if (!grace || j.mine) return true; // nobody else would do it: no use in leaving it for them (plans/: job)
           const k = keyOf(j),
             y = YOURS[j.acts?.[0]],
             q = since.get(k);
@@ -556,7 +556,7 @@ function spaBot(
       ) {
         out[goal.btn] = true;
         const think = keepup ? mix(KEEPUP.think, S) : think0;
-        press = slack + Math.round(think * 60 * (0.6 + ((S.tick * 37) % 100) / 125));
+        press = slack + Math.round(think * (goal.mine ? 0.35 : 1) * 60 * (0.6 + ((S.tick * 37) % 100) / 125));
         goal = null;
       } else {
         wait = 0.1;
