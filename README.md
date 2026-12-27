@@ -26,7 +26,7 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Moonlight Lagoon | 2 stars | bathe where the fireflies are: right pool, tub, left pool, a lantern more each time. Every bath pays 20 for each lantern that glows, and six at a time float off on the water | two streams; everybody gets a water lily, so no crowns | none |
 | Maple Hollow | 4 stars | | kettles brew by themselves, and boil over if forgotten; leaf piles give zoomies | on the button |
 | Tramline Square | 6 stars | three tickets for every tram: ask whoever is still missing, because a postcard with all five animals pays 1,000 | a tram with five sightseers every 40 seconds, by a timetable you can read; everybody gets a postage stamp, so no crowns | none |
-| Sunset Rooftop | 8 stars | | warm-air dryers instead of towels; stay too long and guests go poof (hold A to brush) | on the button |
+| Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then is worth 300 instead of 80 | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | none |
 | Neon Lane | 12 stars | | one bridge, two belts that carry things over; kettles and drooping crowns | none |
 

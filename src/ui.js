@@ -477,7 +477,7 @@ export function createUI() {
     if (o && (e.movementX || e.movementY)) api.onHover(+o.dataset.i);
   });
   /* ---- HUD ---- */
-  hud.innerHTML = `<div class="clock"><svg viewBox="0 0 200 100"><path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9"/><path id="arc" d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#ffb45c" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><g id="sun"><circle r="15" fill="#ffd95e" stroke="#e8923e" stroke-width="3"/><g id="lan" opacity="0"><rect x="-9" y="-11" width="18" height="22" rx="7" fill="#ff9a4d" stroke="#8a5232" stroke-width="2.5"/></g></g><text id="tm" x="100" y="86" text-anchor="middle" font-size="31" font-family="Mochiy Pop One" fill="#4a2c22" stroke="#fff8ec" stroke-width="7" paint-order="stroke" stroke-linejoin="round"></text></svg></div>
+  hud.innerHTML = `<div class="clock"><svg viewBox="0 0 200 100"><path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#fff8ec" stroke-width="13" stroke-linecap="round" opacity=".9"/><g id="marks"></g><path id="arc" d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="#ffb45c" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/><g id="sun"><circle r="15" fill="#ffd95e" stroke="#e8923e" stroke-width="3"/><g id="lan" opacity="0"><rect x="-9" y="-11" width="18" height="22" rx="7" fill="#ff9a4d" stroke="#8a5232" stroke-width="2.5"/></g></g><text id="tm" x="100" y="86" text-anchor="middle" font-size="31" font-family="Mochiy Pop One" fill="#4a2c22" stroke="#fff8ec" stroke-width="7" paint-order="stroke" stroke-linejoin="round"></text></svg></div>
    <div class="score paper"><div class="n disp">0</div><div class="sbar"></div><div class="pace"></div></div><div class="orders"></div><div class="polas"></div><div class="ask"></div><div class="pawm"><div class="pr"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="f" cx="22" cy="22" r="19" pathLength="100" stroke-dasharray="0 200"/></svg><span></span><i class="gs">${ICON.star}</i></div><b></b></div><div id="lay"></div>`;
   const $ = q => hud.querySelector(q),
     lay = $('#lay'),
@@ -873,6 +873,15 @@ export function createUI() {
       $('#sun').setAttribute('transform', `translate(${100 + 86 * Math.cos(a)} ${92 - 86 * Math.sin(a)})`);
       $('#arc').setAttribute('stroke-dasharray', `${S.t01 * 100} 200`);
       $('#lan').setAttribute('opacity', S.t01 > 0.85 ? 1 : 0);
+    }
+    // times of day that this garden's plan is about stand on the clock as thicker pieces
+    const spells = planHere().dial?.(S) || [],
+      ms = spells.join();
+    if (api._ms !== ms) {
+      api._ms = ms;
+      const piece = ([a, b], c, w) =>
+        `<path d="M14 92A86 86 0 0 1 186 92" fill="none" stroke="${c}" stroke-width="${w}" pathLength="100" stroke-dasharray="0 ${a * 100} ${(b - a) * 100} 200"/>`;
+      $('#marks').innerHTML = spells.map(q => piece(q, '#8a5232', 24) + piece(q, '#ffd23e', 18)).join('');
     }
     const tm = clock(Math.max(0, Math.ceil(S.dayLength - S.time)));
     if (api._tm !== tm) $('#tm').textContent = api._tm = tm;

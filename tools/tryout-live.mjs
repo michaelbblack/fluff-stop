@@ -90,6 +90,14 @@ await shot('offer');
 await p.evaluate(g => PUPIL.setLevel(g), process.argv[2]);
 await tap(0, 0, 0.6);
 ok('starts', (await mode()) === 'play' && (await p.evaluate(() => !!__game.prac?.lesson)));
+ok(
+  'an arrow points at the first thing to do, if there is one',
+  await p.evaluate(() => {
+    __game.adv(0.3);
+    const n = __game.prac.now.marks?.length || 0;
+    return [...document.querySelectorAll('.arw')].filter(e => e.style.display !== 'none').length >= n;
+  }),
+);
 await p.evaluate(duo => {
   let s = 7;
   const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
