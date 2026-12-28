@@ -21,24 +21,25 @@ export default async (page, shot) => {
     __game.go('play');
     __game.bots(true);
   });
-  for (const at of [25, 60]) {
-    await run(at => {
-      while (__game.S.time < at) __game.adv(0.1);
-    }, at);
-    await pic('play-' + at);
-  }
+  const until = f =>
+    run(f => {
+      const ok = new Function('S', 'return ' + f);
+      while (!__game.S.over && !ok(__game.S)) __game.adv(1 / 30);
+      return !__game.S.over;
+    }, f);
+  await until('S.time >= 25');
+  await pic('play-25');
   // the scarf trio: walking in, one of them posing with places kept for the others, and all three in the picture
   if (await run(() => !!__game.S.friends)) {
-    const until = f =>
-      run(f => {
-        const ok = new Function('S', 'return ' + f);
-        while (!__game.S.over && !ok(__game.S)) __game.adv(0.1);
-        return !__game.S.over;
-      }, f);
     if (await until('S.guests.some(g => g.friends && g.state === "wait")')) await pic('trio-here');
     if (await until('S.guests.filter(g => g.friends && g.state === "spot").length === 1')) await pic('trio-posing');
-    if (await until('Object.values(S.friends).some(q => q.done)')) await pic('trio-photo');
+    if (await until('Object.values(S.friends).some(q => q.done)')) {
+      await run(() => __game.adv(0.6));
+      await pic('trio-photo');
+    }
   }
+  await until('S.time >= 60');
+  await pic('play-60');
   // the moment of the next picture
   await run(() => {
     const n = __game.S.photos.length;

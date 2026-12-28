@@ -146,24 +146,24 @@ function scarf(cl, y, r, rz, th, side = 1, two = null) {
 }
 
 const EXTRA = {
-  duck(cl, K) {
+  duck(cl, K, knit) {
     eyes(cl, K, 0.155, dy1 + 0.09, 0.062);
     const beak = ball(14);
     cl.add(beak, '#ff9a2e', { m: M(0, dy1 - 0.05, 0.42, -0.12, 0, 0, [0.16, 0.055, 0.17]) });
     cl.add(beak, '#f07f1e', { m: M(0, dy1 - 0.09, 0.39, 0.1, 0, 0, [0.12, 0.035, 0.13]) });
     for (const s of [-1, 1])
       cl.add(beak, '#ff9a2e', { m: M(0.17 * s, 0.1, 0.42, -0.25, 0.25 * s, 0, [0.13, 0.075, 0.17]), head: 0 });
-    scarf(cl, 0.6, 0.31, 0.32, 0.065);
+    knit(cl, 0.6, 0.31, 0.32, 0.065);
   },
-  bunny(cl, K) {
+  bunny(cl, K, knit) {
     eyes(cl, K, 0.16, by1 + 0.05, 0.068);
     const g = ball(12);
     cl.add(g, '#ff7f9e', { m: on(K, 0, by1 - 0.06, [0.05, 0.038, 0.035], 0.012) });
     for (const s of [-1, 1])
       cl.add(g, '#ffb3c9', { m: M(0.192 * s, by1 + 0.58, 0.012, -0.05, 0, -0.15 * s, [0.05, 0.24, 0.02]) });
-    scarf(cl, 0.83, 0.33, 0.34, 0.075, -1);
+    knit(cl, 0.83, 0.33, 0.34, 0.075, -1);
   },
-  capybara(cl, K) {
+  capybara(cl, K, knit) {
     eyes(cl, K, 0.31, cy1 + 0.17, 0.07);
     const g = ball(12);
     for (const s of [-1, 1]) cl.add(g, '#5a3a34', { m: on(K, 0.09 * s, cy1 + 0.06, [0.04, 0.028, 0.02], 0.004) });
@@ -171,17 +171,17 @@ const EXTRA = {
     cl.add(ball(18), '#ff9d1e', { m: M(0, cy1 + 0.6, -0.04, 0, 0, 0.08, [0.17, 0.145, 0.17]) });
     cl.add(g, '#5f9a4a', { m: M(0.06, cy1 + 0.75, -0.04, 0, 0.4, 0.35, [0.1, 0.016, 0.05]) });
     cl.add(g, '#7a5230', { m: M(0, cy1 + 0.745, -0.04, 0, 0, 0, [0.018, 0.03, 0.018]) });
-    scarf(cl, cy1 - 0.46, 0.5, 0.5, 0.095);
+    knit(cl, cy1 - 0.46, 0.5, 0.5, 0.095);
   },
-  panda(cl, K) {
+  panda(cl, K, knit) {
     eyes(cl, K, 0.17, py2 + 0.07, 0.07);
     const g = ball(12);
     cl.add(g, '#3a2226', { m: on(K, 0, py2 - 0.02, [0.055, 0.042, 0.035], 0.012) });
     for (const s of [-1, 1])
       cl.add(g, '#8d4636', { m: M(0.335 * s, py2 + 0.34, 0.045, 0, 0, -0.35 * s, [0.08, 0.1, 0.02]) });
-    scarf(cl, py1 + 0.4, 0.39, 0.38, 0.085, -1);
+    knit(cl, py1 + 0.4, 0.39, 0.38, 0.085, -1);
   },
-  cat(cl, K) {
+  cat(cl, K, knit) {
     const g = ball(14),
       whisker = new THREE.CapsuleGeometry(0.009, 0.26, 3, 6);
     for (const s of [-1, 1]) {
@@ -199,13 +199,14 @@ const EXTRA = {
         });
     }
     cl.add(g, '#ff7f9e', { m: on(K, 0, ty1 - 0.07, [0.052, 0.036, 0.035], 0.014) });
-    scarf(cl, 0.85, 0.35, 0.36, 0.085, -1, ['#ff8f6b', '#4fc3ff']); // one half each
+    knit(cl, 0.85, 0.35, 0.36, 0.085, -1, ['#ff8f6b', '#4fc3ff']); // one half each
   },
 };
 
 const W0 = new THREE.Color(),
   W1 = new THREE.Color();
-export function sculpt(species, quality) {
+/** dressed: with the scarf, as they are built on a snow day. */
+export function sculpt(species, quality, dressed = true) {
   const S = SHAPES[species],
     big = species === 'capybara' || species === 'panda',
     K = bakeSpecies({ prims: S.prims, cell: (big ? 0.062 : 0.048) * [1.6, 1.45, 1.35, 1.25][quality] }),
@@ -246,7 +247,7 @@ export function sculpt(species, quality) {
     { snow: 1, head: headOf },
   );
   g.dispose();
-  EXTRA[species](cl, K);
+  EXTRA[species](cl, K, dressed ? scarf : () => {});
   return cl.build();
 }
 export const sculptAll = quality => Object.fromEntries(Object.keys(SHAPES).map(k => [k, sculpt(k, quality)]));

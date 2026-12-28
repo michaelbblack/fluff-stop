@@ -80,7 +80,7 @@ function photoWords(e) {
   if (e.more?.friends) return [own?.[0] || `Lovely! +${e.total}`, `The whole scarf trio! +${e.more.friends}`];
   if (own) return own;
   return [
-    e.n > 1 ? (e.full ? 'Perfect trio!' : 'Together!') : 'Lovely!',
+    e.n > 1 ? (e.full ? 'Three together!' : 'Together!') : 'Lovely!',
     extra ? `+${extra}` : e.bonus ? `Both of you in it: +${RULES.both}` : '',
   ];
 }
@@ -424,7 +424,7 @@ export function handle(e) {
       game.fx.burst('sparkle', e.x, 1.2, e.z, { count: 4 });
       break;
     case 'score':
-      ui.float(e.x, 1.5 + (e.g % 3) * 0.12, e.z, '+' + e.pts, '', 2.2, '', 3);
+      ui.float(e.x, 1.5, e.z, '+' + e.pts, '', 2.2, 'pts', 3);
       break;
     case 'photo':
       play('shutter');

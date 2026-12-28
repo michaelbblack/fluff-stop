@@ -890,6 +890,10 @@ body {
     0 0.08em 0 #a8483c,
     0 0 0.3em rgba(110, 40, 40, 0.7);
 }
+/* what each of them earned: three side by side under the arch */
+.float.pts {
+  font-size: 1em;
+}
 .float small {
   display: block;
   font-size: 0.55em;

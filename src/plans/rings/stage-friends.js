@@ -1,7 +1,7 @@
 // Where the herbs and flowers would be: snow friends with somewhere to look, and lanterns built of snowballs. Nothing here to press.
 import * as THREE from 'three';
 import { groundY } from '../../env.js';
-import { SCARVES, sculpt } from '../../games/snowday/stage-figures.js';
+import { sculpt } from '../../games/snowday/stage-figures.js';
 import { crowd, stuff } from '../../games/snowday/stage-stuff.js';
 import { LEVEL as L } from '../../level.js';
 import { Builder, M, TAU, ball, getKit } from '../../props-kit.js';
@@ -54,9 +54,10 @@ export function createFriends(scene, quality) {
     s = new THREE.Vector3();
   lights.castShadow = lights.receiveShadow = true;
   scene.add(lights);
+  // without the scarves they have on a snow day: here only three friends who came together wear one (sim/friends.js)
   for (const f of who)
     if (!kinds[f.kind]) {
-      kinds[f.kind] = crowd(scene, sculpt(f.kind, quality), mat, who.filter(o => o.kind === f.kind).length);
+      kinds[f.kind] = crowd(scene, sculpt(f.kind, quality, false), mat, who.filter(o => o.kind === f.kind).length);
       kinds[f.kind].mesh.receiveShadow = false; // the shade of ears would lie across the face like dirt
     }
   let T = 0;
@@ -104,7 +105,6 @@ export function createFriends(scene, quality) {
           f.pitch,
           0.05 + 0.4 * night,
           f.hop < 1 ? 0.2 : blink,
-          SCARVES[f.i % 3],
         );
       }
       for (const k in kinds) kinds[k].done();
