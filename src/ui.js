@@ -1428,6 +1428,16 @@ export function createUI() {
           )
             f.up = Math.max(f.up, out.y + f.h / 2 + 6 - u.y);
         out.y -= f.up;
+        // and of the big ring of whoever is still working: below it, and once there it stays there
+        for (const D of dials)
+          if (
+            D.off > 0 &&
+            Math.abs(D.x - out.x) < f.w / 2 + 4.2 * D.em &&
+            out.y - f.h / 2 < D.y + 3.4 * D.em &&
+            out.y + f.h / 2 > D.y - 6.8 * D.em
+          )
+            f.under = Math.max(f.under || 0, D.y + 3.4 * D.em + 6);
+        if (f.under) out.y = Math.max(out.y, f.under + f.h / 2);
       }
       f.el.style.transform = `translate(${out.x}px,${out.y}px) translate(-50%,-50%) scale(${Math.min(1, f.t * 6)})`;
       f.el.style.opacity = Math.min(1, (f.life - f.t) * 2.5);
