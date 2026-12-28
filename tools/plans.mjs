@@ -2,11 +2,10 @@
 // Plays the real rules with pairs of bots: ordinary play (a photo at once, or waiting for three), the garden's own plan, every other
 // garden's plan, a half-hearted try at the right one, and one person with the default helper. Slow, normal and quick.
 // Without 'quick' it takes 33 days, three with the regulars and thirty with drop-ins: fewer say little, because days differ a lot.
-// With 'friends' the guests who come in threes are about (src/sim/friends.js); friends=<json> tries other settings for them.
+// friends=<json> tries other settings for the three who come together (src/sim/friends.js), friends=null a day without them.
 // The mark: the garden's plan beats the better ordinary habit by 25%, and no borrowed plan comes within 15% of it.
 import { createBot, HELPER } from '../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
-import { OUTINGS } from '../src/sim/friends.js';
 import { PLANS, planOf } from '../src/plans/index.js';
 import { createSim, dropIns, regulars, step } from '../src/sim.js';
 
@@ -82,12 +81,9 @@ export const HABITS = {
   'photo at once': also(() => ({ trio: 1 })),
   'wait for three': also(() => ({ trio: 3 })),
 };
-export function compare(
-  garden,
-  { days = 33, seed = 4000, speeds = Object.keys(SPEED), log = () => {}, friends = null } = {},
-) {
+export function compare(garden, { days = 33, seed = 4000, speeds = Object.keys(SPEED), log = () => {}, friends } = {}) {
   setLevel(garden);
-  if (friends) L.friends = { ...OUTINGS[garden], ...friends };
+  if (friends !== undefined) L.friends = friends && { ...L.friends, ...friends };
   const name = L.plan,
     home = players[name].home || null,
     out = {};
@@ -151,7 +147,7 @@ export function goals(out) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2),
     quick = args.includes('quick'),
-    pals = args.find(a => a.startsWith('friends')),
+    pals = args.find(a => a.startsWith('friends=')),
     [which = 'all', days, seed] = args.filter(a => a !== 'quick' && a !== pals);
   let failed = false;
   for (const g of which === 'all' ? SPAS : [which]) {
@@ -161,7 +157,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         seed: +seed || 4000,
         speeds: quick ? ['normal'] : undefined,
         log: console.log,
-        friends: pals && JSON.parse(pals.split('=')[1] || '{}'),
+        friends: pals && JSON.parse(pals.split('=')[1]),
       }),
       bad = judge(out);
     for (const [a, goal, who, v] of goals(out)) console.log(`${a} ${goal}  ${who} ${Math.round(v)}`);

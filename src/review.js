@@ -1,5 +1,6 @@
 // What the results page says about a day: what the next star would have taken, and which step kept guests the longest.
 import { planHere } from './plans/index.js';
+import { secsOf } from './sim/friends.js';
 
 const STARS = ['the first star', 'the second star', 'the third star', 'the fourth star', 'the golden lantern'];
 
@@ -44,6 +45,27 @@ const SLACK = 6,
   FEWEST = 3; // guests, before an average means anything
 
 const fmt = n => Math.round(n).toLocaleString('en-US');
+
+/** Why this one of three different animals is the slow one. A red panda or a bunny never is. */
+const SLOW = {
+  capybara: 'capybaras bathe the longest',
+  sheep: 'sheep take the longest to dry',
+  duck: 'ducks take their time to dry',
+};
+/** One line about the first scarf trio that went home in different pictures: what to do next time. Nothing if none did. */
+export function partedTrio(S) {
+  const id = Object.keys(S.friends || {}).find(k => S.friends[k].split);
+  if (!id) return '';
+  const all = [...S.served, ...S.leftovers].filter(g => g.friends === +id),
+    from = g => g.soak ?? Infinity,
+    home = g => g.photo ?? Infinity,
+    slow = all.reduce((a, g) => (secsOf(g) > secsOf(a) ? g : a)),
+    late = all.reduce((a, g) => (home(g) > home(a) ? g : a));
+  // whoever did start with the slow one needs other words
+  return SLOW[slow.species] && all.some(g => from(g) < from(slow))
+    ? `Next time, start ${slow.name} first: ${SLOW[slow.species]}.`
+    : `Next time, wait for ${late.name}: the scarf trio wants one picture.`;
+}
 
 /** The step that ran furthest past its usual time, or null when none did by much. */
 export function slowest(served) {
@@ -95,5 +117,7 @@ export function reviewDay(S, { stars, lantern }) {
   if (s) out.slow = `Guests spent ${Math.round(s.mean)} seconds ${s.text}. About ${s.usual} is usual. ${s.tip}`;
   else if (n >= FEWEST && praise !== null)
     out.slow = praise || 'No step kept guests long. Pick your next job while you’re still holding A on this one.';
+  // one line of advice is plenty, and this one is about somebody they met today
+  out.slow = partedTrio(S) || out.slow;
   return out;
 }

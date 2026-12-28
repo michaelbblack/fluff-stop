@@ -30,7 +30,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 |---|---|
 | `pay` | `{ base, heart, crown, group: [0, one, two, three, ...] }`. A guest is worth `base + hearts * heart + crown + group[guests in the picture]`. Results, tips and practice read it from here. |
 | `bonus(S, g, n)` | More for one guest: `{ key: points }`. Goes into the guest's `parts` under that key. |
-| `after(S, gs, last)` | More for the picture as a whole: `{ key: points }`, kept in `photo.more`. `last`: taken by the closing bell. |
+| `after(S, gs, last)` | More for the picture as a whole: `{ key: points }`, kept in `photo.more`. `last`: taken by the closing bell. The key `friends` there belongs to the scarf trio. |
 | `labels` | `{ key: 'Words on the results page' }`, one for every key above. `hearts`, `crown` and `group` have words already and can be renamed. A row with nothing in it stays away. |
 | `results(S)` | Extra rows: `[['Full pictures', '3 of 4']]`. |
 | `missed(S)` | What the day could still have paid: `[[points, 'words']]`. Used for "So would the points you missed." |
@@ -56,7 +56,7 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `tick(S)` | Sixty times a second, after everybody has moved. |
 | `on(S, e)` | Every event, the moment it happens. See the list below. |
 | `arrive(S)` | Brings guests yourself instead of the usual gate (`spawn` in `sim/guests.js`). Not asked while `S.arriveIn` is 1e9: that keeps the gate shut in lessons and behind the menus. |
-| `guests(book)` | The guest list the way this garden wants it, for example without scents. Must give the same list when asked twice. |
+| `guests(book)` | The guest list the way this garden wants it, for example without scents. Must give the same list when asked twice. Where a scarf trio comes, `friendly()` (`sim/friends.js`) goes over it afterwards: three different animals, one scent, one crown at most. |
 | `pace` | `{ room, most }`: guests at the start and at most. 4 and 6 if you say nothing. |
 | `stays(S, g)` | A ready guest who stays in the pool on a tap. A held press brings everybody. With a full parade behind them "Swap" is offered only when `early` asks something there, since a tap would do nothing. |
 | `waits(S, p, i)` | The guests behind you wait at the edge of this pool on a tap, which then only brings out whoever is ready. A held press lets them in. If a tap would do nothing at all, `early` has to ask (`t.held` is set), or nothing is offered. |
@@ -83,6 +83,10 @@ To reach for a guest in the middle of a pool from its edge, give `c` a shorter d
 
 `act` gets `t.forced` after a held question; `pool` passes it on, and `enter`, `out` and `shutter` carry it.
 
+### The scarf trio
+
+`friends: {}` in a level lets three guests in matching scarves come together there, with whatever differs from `SETTINGS` in `sim/friends.js`: `at` (their places on the guest list), `from`, `until`, `slack`, `skip`. Add `scarves` to its `tricks` as well: that explains them and offers the lesson. `early` of the plan is asked first, then the trio, so there are never two questions. A dry guest with no place under the arch can sit down again ("Rest here") in every garden, and nobody who rests on a dryer goes poof. After any change here run `node tools/plans.mjs <garden> 33`: the pay for a trio must not make a borrowed plan too good.
+
 ### The helper, the hints and the demo
 
 They all use one list of jobs (`jobsOf` in `src/bot.js`), so one rule teaches all three.
@@ -93,6 +97,7 @@ They all use one list of jobs (`jobsOf` in `src/bot.js`), so one rule teaches al
 | `jobs(S, p, i, add, J, at)` | Jobs of your own: `add(70, { ...at(spot), acts: ['hang'] })`. |
 | `stroll(S, p, i)` | Where a helper with nothing to do wanders: a list of `{ x, z }`, or `null` to stay put. The pools, the camera and the first table if you say nothing. Give a helper who belongs in one half of the garden places in that half. |
 | `credit` | `{ hang: 4 }`: events with a `p` that count as useful work for the helper that keeps in step, in seconds. An ordinary press counts 4, a crown 5, an invitation 1. |
+| `until(S)` | The most seconds the camera should be held for the last of a scarf trio, when waiting costs something here (the Rooftop's light). `Infinity` or leaving it out: the usual. |
 | `trio` | How many should pose before the usual rule wants the camera. 3 if you say nothing. |
 | `why(S, p, j)` | The hint when the best job was left for now: "One place left. Who can be the fourth?" |
 | `say(S, i, j)` | Words for a job, if the usual ones don't fit. Needed for your own `jobs`. |

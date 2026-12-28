@@ -4,7 +4,6 @@
 // go whenever the garden asks. Where that last one does as well as the thoughtful pair, the question is doing the thinking.
 import { createBot, HELPER } from '../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
-import { OUTINGS } from '../src/sim/friends.js';
 import { createSim, dropIns, regulars, step } from '../src/sim.js';
 import { SPEED, TEAMS, W, HABITS, also, players } from './plans.mjs';
 import { PLANS, planHere } from '../src/plans/index.js';
@@ -55,7 +54,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const g of which === 'all' ? SPAS : which.split(',')) {
     setLevel(g);
     const was = L.friends,
-      on = { ...OUTINGS[g], ...was, ...JSON.parse(set) },
+      on = { ...was, ...JSON.parse(set) },
       name = L.plan;
     for (const speed of speeds.split(',')) {
       const pair = (habit, mates) =>

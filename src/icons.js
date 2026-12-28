@@ -185,6 +185,9 @@ export const ICON = {
   glowbelt: S(
     `<path d="M24 1.500l3 7.500 8-1.500-4.500 6.500 5 6-8-.500L24 27l-3.500-7.500-8 .500 5-6L13 7.500 21 9Z" fill="#ffe27a" ${O}/><rect x="4" y="30" width="40" height="13" rx="6.500" fill="#6b7a8f" ${O}/><circle cx="11.500" cy="36.500" r="2.600" fill="#7ff3ff"/><circle cx="24" cy="36.500" r="2.600" fill="#7ff3ff"/><circle cx="36.500" cy="36.500" r="2.600" fill="#7ff3ff"/>`,
   ),
+  scarf: S(
+    `<g ${O}><path d="M27 24l9 15.500-9.500 4.500-6-18Z" fill="#ffe9b0"/><path d="M23.500 33.500l8.500-3.700 2.600 4.700-9.200 4.300Z" fill="#23689c" stroke-width="1.800"/><path d="M5 14c8 5.500 30 5.500 38 0 2.500 6 1 11-3 13.500-8 4-24 4-32 0C4 25 2.500 20 5 14Z" fill="#ffe9b0"/><path d="M10.500 16.700l5.500 1.200-1 12-5.500-1.700ZM21 18.300h6v12h-6ZM32 17.900l5.500-1.200 1 11.500-5.500 1.700Z" fill="#23689c" stroke-width="1.800"/></g>`,
+  ),
   mark: S(
     `<path d="M15 17c-5-4 3-7-1-12M24 15c-5-4 3-7-1-12M33 17c-5-4 3-7-1-12" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="10" cy="26" rx="4" ry="5" fill="currentColor"/><ellipse cx="19" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="29" cy="22.500" rx="4" ry="5" fill="currentColor"/><ellipse cx="38" cy="26" rx="4" ry="5" fill="currentColor"/><path d="M24 29c7 0 13 6 13 11s-6 5-13 4c-7 1-13 1-13-4s6-11 13-11Z" fill="currentColor"/>`,
   ),

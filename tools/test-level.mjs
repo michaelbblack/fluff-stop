@@ -17,6 +17,7 @@ const old = {
   ...LEVELS.maple,
   plan: 'lab',
   fresh: [],
+  friends: null,
   walls: LEVELS.maple.walls.slice(0, 1),
   herbs: [
     { type: 'mint', x: 5.7, z: -4.5 },
@@ -30,4 +31,4 @@ const old = {
 };
 LEVELS.lab = { ...old, tricks: ['doze', 'shy', 'flit', 'wilt'] };
 LEVELS.labKettle = { ...old, tricks: ['kettle'] };
-LEVELS.labDry = { ...LEVELS.rooftop, plan: 'lab', tricks: ['dryer', 'poof'], fresh: [] };
+LEVELS.labDry = { ...LEVELS.rooftop, plan: 'lab', tricks: ['dryer', 'poof'], fresh: [], friends: null };

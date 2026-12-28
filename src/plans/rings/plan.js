@@ -45,7 +45,10 @@ export default {
   ],
   tips: {
     pool: null, // staying in is what this garden is for
-    photo: { text: 'dry, waiting for a photo', tip: 'Nobody pays more for company here, so take the photo at once.' },
+    photo: {
+      text: 'dry, waiting for a photo',
+      tip: 'Except for the scarf trio, nobody pays more for company here. Take the photo at once.',
+    },
   },
   /** Lines of its own on the results page. */
   results(S) {

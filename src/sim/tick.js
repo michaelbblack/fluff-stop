@@ -230,7 +230,15 @@ export function step(S, inputs) {
     S.photo.t = null;
     S.leftovers = S.guests
       .filter(g => !g.aboard && !['wave', 'leave', 'gone'].includes(g.state))
-      .map(g => ({ id: g.id, name: g.name, species: g.species, variant: g.variant, stage: stageOf(g) }));
+      .map(g => ({
+        id: g.id,
+        name: g.name,
+        species: g.species,
+        variant: g.variant,
+        friends: g.friends,
+        soak: g.log.soak,
+        stage: stageOf(g),
+      }));
     ev(S, 'closing');
   }
 }

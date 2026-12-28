@@ -17,7 +17,7 @@ const ok = (n, v) => {
 /** From here on everybody plays by this plan, on Snowdrop Ridge's ground unless told otherwise. */
 const use = (plan, ground = 'snow', o = {}) => {
   PLANS.hooks = { pay: { base: 100, heart: 20, crown: 40, group: [0, 0, 30, 60] }, ...plan };
-  LEVELS.hooks = { ...LEVELS[ground], id: 'hooks', plan: 'hooks', tricks: [], ...o };
+  LEVELS.hooks = { ...LEVELS[ground], id: 'hooks', plan: 'hooks', tricks: [], friends: null, ...o };
   setLevel('hooks');
 };
 const quiet = (o = {}) => {

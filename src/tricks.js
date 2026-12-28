@@ -74,6 +74,11 @@ export const TRICKS = {
     name: 'Ribbons',
     text: 'Hold an end each. Two colors crossing over a rug sends that pair to sleep.',
   },
+  scarves: {
+    icon: 'scarf',
+    name: 'The scarf trio',
+    text: 'Three friends in matching scarves want to be in one picture. When they are, the best of them counts twice.',
+  },
   belt: { icon: 'belt', name: 'Belts', text: 'Put anything on a belt and it rides across to your partner.' },
   ...Object.fromEntries(
     Object.entries(PLANS)

@@ -390,7 +390,74 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 0.45em 0.8em;
   grid-auto-flow: column;
-  grid-template-rows: repeat(6, auto);
+  grid-template-rows: repeat(var(--rows, 6), auto);
+}
+/* three who come together: their striped scarf runs down beside them */
+.trio {
+  position: relative;
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+/* bands on a slant, and a fringe at both ends */
+.trio > i {
+  position: absolute;
+  left: -0.85em;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 0.95em;
+  border-radius: 0.2em;
+  background: repeating-linear-gradient(168deg, #23689c 0 0.6em, #ffe9b0 0.6em 1.2em);
+  box-shadow: 0 0 0 0.12em #4a2c22;
+}
+.trio > i::before,
+.trio > i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0.45em;
+  background: repeating-linear-gradient(90deg, #4a2c22 0 0.13em, transparent 0.13em 0.273em);
+}
+.trio > i::before {
+  bottom: 100%;
+}
+.trio > i::after {
+  top: 100%;
+}
+.trio.maybe > i {
+  opacity: 0.5;
+}
+.glist.pals {
+  column-gap: 1.6em;
+  margin-left: 0.4em;
+}
+.glist.long .por {
+  width: 2.5em;
+  height: 2.5em;
+}
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1em;
+  margin-top: 0.6em;
+}
+.glist .ift {
+  margin: -0.15em 0 0;
+  color: var(--soft);
+  text-align: center;
+}
+.pages .slow {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.6em 0 0;
+  font-size: 1.05em;
+  font-weight: 900;
+}
+.slow .i {
+  width: 1.9em;
+  height: 1.9em;
 }
 .gi {
   display: flex;
@@ -881,10 +948,12 @@ body {
   padding: 0 0.4em;
 }
 /* four names have to fit too, so the small one in the corner has room for two lines */
-.polas .pola {
+.polas .pola,
+.wall .pola.two {
   padding-bottom: 2.7em;
 }
-.polas .pola span {
+.polas .pola span,
+.wall .pola.two span {
   white-space: normal;
   line-height: 1.15;
   text-wrap: balance;
@@ -1230,6 +1299,9 @@ kbd {
   border-radius: 50%;
   background: #fffdf7;
   box-shadow: 0 0.1em 0.3em rgba(60, 20, 40, 0.35);
+}
+.wall .two .badge {
+  bottom: 2.6em;
 }
 .tally {
   padding: 1.5em 1.8em;

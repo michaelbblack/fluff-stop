@@ -1,9 +1,8 @@
 // Three who came together. node tools/plans/friends.mjs
 import { HELPER, createBot } from '../../src/bot.js';
-import { LEVEL as L, SPAS, setLevel } from '../../src/level.js';
+import { LEVEL as L, LEVELS, SPAS, setLevel } from '../../src/level.js';
 import { guestBook, planHere } from '../../src/plans/index.js';
 import {
-  OUTINGS,
   SIZE,
   askFriends,
   awaited,
@@ -22,10 +21,8 @@ const ok = (n, v) => {
   if (!v) f++;
   console.log(v ? 'ok  ' : 'FAIL', n);
 };
-const garden = id => {
-    setLevel(id);
-    L.friends = OUTINGS[id];
-  },
+const garden = setLevel,
+  WITH = SPAS.filter(id => LEVELS[id].friends),
   run = (S, secs, a = {}, b = {}) => {
     for (let i = 0; i < secs * 60; i++) step(S, [a, b]);
   },
@@ -153,6 +150,7 @@ garden('lagoon');
   const T = day();
   for (const [i, k] of WHO.entries())
     admit(T, [k, 0, k, null, null], { state: 'wait', cushion: i, ...L.cushions[i], friends: 1 });
+  T.guests[1].wantCrown = 'peony'; // woven while they bathe: that makes nobody slower
   ok(
     'and whom to start with',
     T.guests
@@ -161,10 +159,8 @@ garden('lagoon');
       .join() === 'capybara',
   );
 }
-for (const id of SPAS) {
+for (const id of WITH) {
   garden(id);
-  const F = L.friends;
-  if (!F) continue;
   const bad = [];
   for (const book of [regulars(), dropIns(5), dropIns(77)]) {
     const list = guestBook(book);
@@ -177,7 +173,7 @@ for (const id of SPAS) {
   }
   ok(`${L.name}: three different animals, one scent ${bad.join(' ')}`, !bad.length);
 }
-for (const id of Object.keys(OUTINGS)) {
+for (const id of WITH) {
   // a whole day: when they come, that there is one group at a time, and that the helper never answers a question by pressing
   garden(id);
   const F = friendsHere(),
@@ -199,7 +195,7 @@ for (const id of Object.keys(OUTINGS)) {
     t.length && t.every(q => q >= F.from && q <= F.until + 1) && most < 2 && !asked,
   );
 }
-for (const id of Object.keys(OUTINGS)) {
+for (const id of WITH) {
   // somebody puts the pad down after a minute and a half, perhaps with a friend behind them: the helper must get to the camera again
   garden(id);
   let worst = 0;
