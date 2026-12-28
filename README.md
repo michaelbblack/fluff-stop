@@ -63,16 +63,16 @@ Four settings: Light, Medium, Full and Showpiece (`quality` 0 to 3 in the code, 
 
 Showpiece draws through `src/render-rich.js`: contact shadows, light beams, dappled light, reflections of the garden in water, ice and wet streets, and a soft background on the choosing screen. It also has longer strand-lit fur, richer eyes, denser grass and more pixels (up to 4K). When a day runs slow it gives up the beams first, then sharpness, then reflections and contact shadows; `tools/shed.mjs` checks that order.
 
-Hats and headwear are in `src/flair.js` and show at every setting; Bee, PJ and Kiko go without. `node tools/shot.mjs tools/cast.js out.png --q='q=3&who=bee,cat:0,dog:1'` takes portraits.
+Hats and headwear are in `src/flair.js` and show at every setting; Bee, PJ and Kiko go without. `node tools/shot.mjs tools/cast.js out.png --q='q=3&who=bee,cat:0,dog:1'` takes portraits; `turn=0,90,180`, `pose=work`, `speed=4` and `view=game` show them from other sides, at work, walking and from the height of the game camera.
 
 ## The staff
-Everyone is good at something and not so good at something else, on top of whichever apron they wear. The numbers are `TRAITS` and `GIFT` in `src/sim/rules.js`; `src/sim/gifts.js` turns them into speeds.
+Everyone is good at something and not so good at something else, on top of whichever apron they wear. The numbers are `TRAITS` and `GIFT` in `src/sim/rules.js`; `src/sim/gifts.js` turns them into speeds. `node tools/cats.mjs` measures what each gift is worth.
 
 | | Gift | Soft spot |
 |---|---|---|
 | **Bee** | hands-on jobs 60% faster, kettles and dryers 50% | walks slower |
 | **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
-| **Kiko** | dashing across the middle gives 7 seconds of wild zoomies | slow paws without them |
+| **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; presses herbs 60% faster by sitting on them | slow paws at other hands-on jobs without zoomies |
 | **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
 | **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
 | **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |
@@ -88,6 +88,7 @@ Everyone is good at something and not so good at something else, on top of which
 - **High paw:** every guest photographed fills a third of the paw beside the score. When it is full, Y raises a paw for 8 seconds and the partner meets it: ten seconds of faster work and feet for both, sleepers wake and every guest wins a heart. An early one is only for fun. If every guest who filled the paw left with all three hearts it is **golden** and lasts 15 seconds (`RULES.golden`); a heart petted back before the photo counts. An ordinary paw is never remarked on, and star goals do not depend on it. Gardens only, not days off.
 - **Toss:** X aims at where the item belongs (line, stove, pool, mortar, workbench) or at the partner, and the prompt names it.
 - **Dash:** golden butterflies (Maple Hollow) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
+- **Hip bump:** with Kiko a dash into each other knocks nobody back. When his hips are ready they sparkle, and he wiggles if you stand close.
 - **Both of you in one picture:** 50 extra, the first time each day.
 
 ### One message per place

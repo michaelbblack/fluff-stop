@@ -44,11 +44,11 @@ export const TRAITS = {
   },
   kiko: {
     name: 'Kiko',
-    tag: 'baby cousin, never afraid',
-    pace: { hands: 0.8 },
-    text: 'Dashing across the middle gives him wild zoomies: faster feet and much faster paws.',
-    but: 'Baby paws are slow without them.',
-    play: 'Leap, work, leap back.',
+    tag: 'baby cousin, proud of his rump',
+    pace: { hands: 0.8, press: 1.6 },
+    text: 'Dash into each other for a hip bump: zoomies for both. Squashes herbs fast by sitting on them. Dashing over a stream gives him zoomies too.',
+    but: 'Baby paws are slow at other hands-on jobs without the zoomies.',
+    play: 'Bump first, then share a big job.',
   },
   marmalade: {
     name: 'Marmalade',
@@ -119,7 +119,8 @@ export const APRON_EXTRA = 0.5; // what an apron adds to the jobs it is for
 export const GIFT = {
   petReach: 3,
   cuddle: 15,
-  zoom: 7,
+  zoom: 7, // Kiko: seconds of zoomies from a leap or a hip bump
+  hipRest: 14, // and how long his hips rest between bumps
   zoomWork: 1.2,
   zoomRun: 1.35,
   peg: 3,

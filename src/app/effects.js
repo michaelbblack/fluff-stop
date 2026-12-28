@@ -48,7 +48,9 @@ const SAYS = {
         .filter(Boolean)
         .join(' and ') || 'So loved',
   ],
-  kiko: ['Zoomies!', () => 'Go, go, go! 7 seconds'],
+  kiko: ['Zoomies!', () => `Go, go, go! ${GIFT.zoom} seconds`],
+  hips: ['Zoomies for both!', () => `Go, go, go! ${GIFT.zoom} seconds`],
+  sits: ['Squashed!', saved],
   sunny: ['Good catch!', () => 'Zoomies for both'],
   marmalade: ['Sunny spot!', e => (e.sec ? saved(e) : 'Drying all by themselves')],
   patches: ['Work of art!', e => (e.pts ? `+${e.pts}${e.hearts ? ' and a heart' : ''}` : saved(e))],
@@ -85,11 +87,11 @@ function photoWords(e) {
 const said = [0, 0];
 function showGift(e, y) {
   const c = TINT[e.trait];
-  game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c });
+  if (!e.hips) game.fx.burst('sparkle', e.x, y + 0.9, e.z, { count: 8, color: c }); // a hip bump has sparkles enough
   if (e.trait === 'pj') game.fx.burst('wave', e.x, y, e.z, { r: GIFT.petReach, color: c, life: 1.1 });
   if (e.trait === 'cocoa') game.fx.burst('wave', e.x, 0.2, e.z, { r: 1.7, color: c, life: 1.2 });
   if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });
-  const [w, sub] = SAYS[e.trait];
+  const [w, sub] = e.sits ? SAYS.sits : e.hips ? SAYS.hips : SAYS[e.trait];
   // in words the first three times a day, at the feet of whoever has the gift; after that the sparkle says it
   if (!w || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
   const day = (game.giftSaid ||= {}),
@@ -113,6 +115,7 @@ export function auras(dt) {
     else if (p.buff > 0 && p.speed > 0.5) game.fx.burst('trail', p.x, y, p.z, { color: c || '#ffd45e' });
     if (p.trait === 'bee' && p.work && !['pet', 'wake'].includes(p.work.kind))
       game.fx.burst('trail', p.work.x, y + 0.5, p.work.z, { color: c });
+    if (p.trait === 'kiko' && !game.day.kind) rested(p, game.day.players[1 - i], i, y, n);
     if (p.trait === 'juniper' && n % 9 < 1)
       game.fx.burst('wave', p.x, y, p.z, { r: GIFT.calmReach, color: c, life: 1.6, a: 0.4 });
     if (p.trait === 'juniper' && n % 5 === 0)
@@ -140,6 +143,36 @@ function showEarned(e) {
   let b = 0;
   for (const [t, s] of game.bestRun.splits) if (t <= game.day.time) b = s;
   ui.pace(game.day.score - b);
+}
+/** Boing. When his hips are rested it sets both of them off; otherwise it is only soft. */
+function hipBump(e) {
+  const o = { pan: pan(e.x) };
+  audio.play('hip_bump', { ...o, gain: e.zoom ? 1 : 0.5, pitch: e.zoom ? 1 : 0.85 });
+  game.fx.burst('bump', e.x, 0.35, e.z, { dash: e.zoom });
+  for (const i of [0, 1]) hap(i, e.zoom ? 0.4 : 0.1, e.zoom ? 0.5 : 0.15, e.zoom ? 160 : 60);
+  if (!e.zoom) return;
+  ui.calledOff('bump');
+  ui.float(e.x, 1.9, e.z, 'Boing!', '', 1);
+  audio.play(...callOf(e.by), { ...o, gain: 0.6 });
+  for (const p of game.day.players) game.fx.burst('sparkle', p.x, 0.3, p.z, { count: 5 });
+}
+/** Kiko's hips are rested: they sparkle now and then, and the first times the two of them are close it is said in words. */
+function rested(p, o, i, y, n) {
+  if (p.rest > 0 || p.work || p.dip) return;
+  if (n % 7 === 0)
+    game.fx.burst('sparkle', p.x - Math.sin(p.heading) * 0.35, y + 0.45, p.z - Math.cos(p.heading) * 0.35, {
+      count: 2,
+      color: TINT.kiko,
+    });
+  if (game.mode !== 'play' || game.prac || game.told.hip || game.day.time < 8 || o.work || ui.calling()) return;
+  if (Math.hypot(o.x - p.x, o.z - p.z) > 2.6) return;
+  game.told.hip = true;
+  const seen = load('told.hip', 0);
+  if (seen >= 2) return;
+  save('told.hip', seen + 1);
+  const me = game.slots[i] === 'helper' ? 1 - i : i,
+    b = ui.key(game.slots[me] || 'k1', 'b', inp);
+  ui.callout('bump', 'Hip bump!', `Dash into each other with ${b}. Zoomies for both!`, 6);
 }
 export function handle(e) {
   if (game.mode === 'demo' && game.demo.d.fast) {
@@ -411,7 +444,15 @@ export function handle(e) {
       play('ui_move', { gain: 0.6 });
       ui.float(e.x, 1.9, e.z, `<span style="font-size:.7em">${e.text}</span>`, '', 1.5);
       break;
+    case 'rump':
+      play('star', { gain: 0.16, pitch: 1.3 });
+      game.fx.burst('sparkle', e.x, y + 0.5, e.z, { count: 7, color: TINT.kiko });
+      break;
     case 'bump':
+      if (e.hip) {
+        hipBump(e);
+        break;
+      }
       play(e.dash ? 'boing' : 'bump', { gain: e.dash ? 1 : 0.6 });
       game.fx.burst('bump', e.x, 0.7, e.z, { dash: e.dash });
       if (e.dash) {

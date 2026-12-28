@@ -13,7 +13,8 @@ function anatomy(o) {
     f = o.foot,
     e = o.ear,
     t = o.tail,
-    j = o.jowl;
+    j = o.jowl,
+    u = o.rump;
   // trunk: a pear, a rib cage and a proper neck
   P.push(
     E('body', 'torso', [0, 0.335, -0.005], [0.178 * w, 0.165, 0.165 * w], { k: 0.08 }),
@@ -21,6 +22,12 @@ function anatomy(o) {
     E('chest', 'torso', [0, 0.565, 0.005], [0.158 * w, 0.135, 0.135 * w], { k: 0.09 }),
     C('chest', 'torso', [0, 0.64, -0.015], [0, 0.78, -0.015], 0.118 * w, 0.112 * w, { k: 0.07 }),
   );
+  // a proud rump: two round haunches and the seat between them
+  if (u)
+    P.push(
+      E('body', 'torso', [0.104 * u, 0.31, -0.085 * u], [0.15 * u, 0.146, 0.158 * u], { m: 1, k: 0.03 }),
+      E('body', 'torso', [0, 0.35, -0.1 * u], [0.15 * u, 0.13, 0.14 * u], { k: 0.08 }),
+    );
   // arms: shoulder, forearm, wrist, palm and four toes (modelled held out, chars.js rests them)
   P.push(
     C('armL', 'arm', [0.128, 0.612, 0.0], [0.262, 0.528, 0.022], 0.066 * w, 0.05 * w, { m: 1, k: 0.05 }),
@@ -50,7 +57,9 @@ function anatomy(o) {
     );
   // legs: thigh, hock, long foot and four toes
   P.push(
-    C('legL', 'leg', [0.098, 0.3, -0.01], [0.118, 0.175, 0.02], 0.1 * w, 0.074 * w, { m: 1, k: 0.05 }),
+    u
+      ? C('legL', 'leg', [0.116 * u, 0.26, -0.035 * u], [0.128, 0.165, 0.008], 0.1 * u, 0.08 * w, { m: 1, k: 0.07 })
+      : C('legL', 'leg', [0.098, 0.3, -0.01], [0.118, 0.175, 0.02], 0.1 * w, 0.074 * w, { m: 1, k: 0.05 }),
     C('legL', 'leg', [0.118, 0.175, 0.02], [0.12, 0.07, -0.005], 0.072 * w, 0.05, { m: 1, k: 0.035 }),
     E('legL', 'foot', [0.122 + 0.02 * (f - 1), 0.044, 0.045], [0.05 * f, 0.042, 0.08 * f], { m: 1, k: 0.03 }),
   );
@@ -190,8 +199,10 @@ const cat = (o, x) => {
         const nd = hypot(c.x * 1.1, c.y - 0.885, c.z - 0.245);
         if (nd < 0.1) l *= 0.3 + 0.7 * ss(0.03, 0.09, nd);
         if (hd > 0.3 && c.nz > 0.2) l *= 0.45 + 0.55 * ss(0.008, 0.03, abs(c.y - 0.826) + max(0, abs(c.x) - 0.055) * 2); // short along the lips
+        const behind = o.rump ? ss(0.0, -0.1, c.z) * ss(0.47, 0.4, c.y) * (t.torso + t.leg) : 0;
         if (t.torso + t.arm > 0.4 && c.y < 0.71 && c.y > 0.2 && abs(c.x) < 0.2)
-          l *= 1 - (o.waist ? ss(0.58, 0.48, c.y) : ss(0.71, 0.64, c.y)) * (c.nz > -0.5 ? 0.74 : 0.4); // pressed flat by the apron
+          l *= 1 - (1 - behind) * (o.waist ? ss(0.58, 0.48, c.y) : ss(0.71, 0.64, c.y)) * (c.nz > -0.5 ? 0.74 : 0.4); // pressed flat by the apron
+        l += 0.05 * behind * ss(0.42, 0.26, c.y); // long soft breeches
         if (t.tail > 0.3) {
           const n = q.length - 1,
             e = q[n],
@@ -203,6 +214,7 @@ const cat = (o, x) => {
             u = ((c.x - e[0]) * dx + (c.y - e[1]) * dy + (c.z - e[2]) * dz) / L,
             k = ss(-1.2, 0.05, u);
           l *= 1 - 0.3 * k;
+          if (o.rump) l *= 0.4 + 0.6 * ss(0.06, 0.3, hypot(c.x - q[0][0], c.y - q[0][1], c.z - q[0][2])); // slim where it leaves the rump
         } // brush the tail to a point
         if (hd > 0.3 && c.nz > 0)
           l = l + (0.0032 - l) * ss(1.25, 0.85, hypot(c.x / (0.036 * o.muz), (c.y - 0.81) / 0.034)); // room for a smile
@@ -414,6 +426,7 @@ export const PJ = cat(jo, {
 });
 /* ---------- Kiko ---------- */
 const ko = {
+  rump: 1.24, // big, round and fluffy: he is proud of it
   size: 1.1,
   build: 1.05,
   head: 1.03,
@@ -429,13 +442,13 @@ const ko = {
     fur: 0.08,
     bush: 1,
     pts: [
-      [0, 0.28, -0.14],
-      [0.05, 0.27, -0.27],
-      [0.14, 0.31, -0.37],
-      [0.25, 0.42, -0.42],
-      [0.34, 0.57, -0.42],
-      [0.39, 0.73, -0.39],
-      [0.38, 0.87, -0.34],
+      [0, 0.41, -0.2],
+      [0.045, 0.455, -0.35],
+      [0.13, 0.545, -0.43],
+      [0.23, 0.665, -0.46],
+      [0.31, 0.8, -0.44],
+      [0.36, 0.935, -0.39],
+      [0.36, 1.05, -0.32],
     ],
   },
 };

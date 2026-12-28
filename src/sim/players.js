@@ -23,8 +23,9 @@ export function stepPlayer(S, p, I) {
   p.prev = bits;
   const o = S.players[1 - p.i],
     run = p.role === 'runner';
-  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop', 'raise', 'power', 'gold'])
+  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'xLock', 'boop', 'raise', 'power', 'gold', 'hip'])
     if (p[k] > 0) p[k] -= DT;
+  if (p.rest > 0 && (p.rest -= DT) <= 0) ev(S, 'rump', p, { p: p.i });
   if (p.dip) {
     stepDip(S, p);
     return;

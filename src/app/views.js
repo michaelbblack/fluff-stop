@@ -78,6 +78,14 @@ const lerpA = (a, b, k) => {
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * k;
 };
+const SEAT_Y = 0.42; // how high the bowl of a mortar holds him
+/** Is Kiko about to do something with that rump? Rested hips and somebody to bump, or a stream in front of his toes. */
+const ready = (p, o) =>
+  (!(p.rest > 0) && game.mode === 'play' && Math.hypot(o.x - p.x, o.z - p.z) < 2.4) ||
+  L.streams.some(s => {
+    const d = s.x - p.x;
+    return Math.abs(d) < s.half + 0.8 && Math.abs(d) > s.half - 0.2 && Math.sin(p.heading) * Math.sign(d) > 0.6;
+  });
 export function remember(o) {
   o._x = o.x;
   o._z = o.z;
@@ -118,6 +126,37 @@ export function syncViews(dt, al) {
             ? 0.5
             : 0
       : Math.min(1, p.lean / 0.34) * 0.8;
+    // a hip bump: round to the side, hips first, and a small hop for both
+    const his = v.k === 'kiko',
+      m = his && p.work?.kind === 'press' ? p.work : null, // sitting on a mortar he stays put and only hops
+      hipT = p.hip > 0 ? Math.sin(Math.min(1, (0.5 - p.hip) / 0.5 + 0.12) * Math.PI) : 0;
+    v.ch.group.position.y += hipT * 0.13;
+    v.turn = (v.turn || 0) + ((p.hip > 0.12 && his && !m ? 1 : 0) - (v.turn || 0)) * Math.min(1, dt * 22);
+    if (his && v.turn > 0.01) {
+      const q = game.day.players[1 - i],
+        to = Math.atan2(q.x - p.x, q.z - p.z);
+      if (!v.hipSide) v.hipSide = Math.sin(to - h) >= 0 ? 1 : -1;
+      v.st.side = v.hipSide;
+      v.ch.group.rotation.y = lerpA(h, to - v.hipSide * 1.75, v.turn);
+    } else v.hipSide = 0;
+    // Kiko presses herbs from on top: up he hops, back to the bowl
+    if (m) v.seat = m;
+    v.up = Math.max(0, Math.min(1, (v.up || 0) + (m ? dt : -dt) * 5));
+    if (v.up > 0 && v.seat) {
+      const k = smooth(v.up),
+        g = v.ch.group;
+      g.position.x += (v.seat.x - x) * k;
+      g.position.z += (v.seat.z - z) * k;
+      g.position.y += k * SEAT_Y + Math.sin(k * Math.PI) * 0.25;
+      g.rotation.y = lerpA(g.rotation.y, h + Math.PI, k);
+    }
+    // while you choose he stands so that his best side shows, and now and then he turns round to show it off
+    let show = 0;
+    if (his && game.mode === 'choose') {
+      const t = (game.time - game.modeStart + i * 3.4) % 8;
+      show = smooth(clamp((t - 4.6) / 0.5, 0, 1)) * smooth(clamp((6.9 - t) / 0.5, 0, 1));
+      v.ch.group.rotation.y = h + (i ? -1 : 1) * (0.42 - 2.2 * show);
+    }
     if (p.knock) v.ch.group.position.y += Math.sin((1 - p.knock.t / 0.26) * Math.PI) * 0.16;
     const wob2 = p.boop > 0 ? Math.min(1, p.boop / 0.4) * (p.knock ? 1 : 0.6) : 0;
     v.wob = (v.wob || 0) + (Math.max(wob, wob2) - (v.wob || 0)) * Math.min(1, dt * 14);
@@ -126,38 +165,45 @@ export function syncViews(dt, al) {
     st.happy = p.buff > 0 ? 1 : 0.7;
     st.pose = p.pose
       ? p.pose
-      : p.knock
-        ? p.item
-          ? 'carry'
-          : 'cheer'
-        : p.dip || p.lean > 0.1
+      : v.turn > 0.3
+        ? 'hip'
+        : p.knock || (p.hip > 0 && !p.work && !his)
           ? p.item
             ? 'carry'
-            : p.dip?.out
-              ? 'stand'
-              : 'cheer'
-          : p.cheer > 0
-            ? 'cheer'
-            : p.work
-              ? p.work.kind === 'towel'
-                ? 'towel'
-                : p.work.kind === 'pet' || p.work.kind === 'wake'
-                  ? 'pet'
-                  : p.work.kind === 'brush'
+            : 'cheer'
+          : p.dip || p.lean > 0.1
+            ? p.item
+              ? 'carry'
+              : p.dip?.out
+                ? 'stand'
+                : 'cheer'
+            : p.cheer > 0
+              ? 'cheer'
+              : p.work
+                ? m
+                  ? 'squash'
+                  : p.work.kind === 'towel'
                     ? 'towel'
-                    : 'work'
-              : p.dash > 0 || p.hop
-                ? 'dash'
-                : (p.call > 0.3 || p.raise > 0) && !p.item
-                  ? 'wave'
-                  : p.item
-                    ? 'carry'
-                    : 'stand';
+                    : p.work.kind === 'pet' || p.work.kind === 'wake'
+                      ? 'pet'
+                      : p.work.kind === 'brush'
+                        ? 'towel'
+                        : 'work'
+                : p.dash > 0 || p.hop
+                  ? 'dash'
+                  : (p.call > 0.3 || p.raise > 0) && !p.item
+                    ? 'wave'
+                    : p.item
+                      ? 'carry'
+                      : 'stand';
     const o = game.day.players[1 - i];
     // paws keep time with the strokes you hear; pulling at the stick mid-job makes them lean
     st.workPhase = p.work ? strokePhase(i) + 0.001 : 0;
     if (p.strain > 0.1) v.ch.group.rotation.z += Math.sin(game.time * 22) * 0.06;
     st.excited = p.buff > 0 || p.cheer > 0 || p.hop || p.dash > 0 ? 1 : 0;
+    st.landed = !!v.hopping && !p.hop;
+    v.hopping = !!p.hop;
+    st.wiggle = show > 0.5 || (his && !game.day.kind && !p.work && p.speed < 0.3 && ready(p, o)) ? 1 : 0;
     st.startled = (o.dash > 0 || o.hop) && Math.hypot(o.x - p.x, o.z - p.z) < 2.8 ? 1 : 0;
     const near = Math.hypot(o.x - p.x, o.z - p.z) < 2.5;
     if (near && p.speed < 0.3 && !p.work) {

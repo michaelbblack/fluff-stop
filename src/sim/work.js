@@ -84,7 +84,7 @@ export function doWork(S, p) {
       p.work = null;
       p.stats[press ? 'fizz' : 'crowns']++;
       ev(S, press ? 'pressDone' : 'weaveDone', w, { p: p.i, item: m.item });
-      if (knack(p, w.kind) > 1) gave(S, p, w, { sec: spared(p, w.kind, whole, herbalist) });
+      if (knack(p, w.kind) > 1) gave(S, p, w, { sec: spared(p, w.kind, whole, herbalist), sits: p.trait === 'kiko' });
       if (!p.item) {
         doA(S, p, { act: press ? 'takeMortar' : 'takeBench', i: w.i });
       }

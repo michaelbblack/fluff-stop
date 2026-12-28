@@ -115,6 +115,9 @@ export const ICON = {
   paw: S(
     `<g fill="#ff9d5c" ${O}><ellipse cx="9" cy="23" rx="4.500" ry="5.500"/><ellipse cx="18.500" cy="13" rx="5" ry="6"/><ellipse cx="29.500" cy="13" rx="5" ry="6"/><ellipse cx="39" cy="23" rx="4.500" ry="5.500"/><path d="M24 22c7 0 13 7 13 13s-6 7-13 6c-7 1-13 0-13-6s6-13 13-13Z"/></g>`,
   ),
+  bump: S(
+    `<path d="M33 23c7-1 9-7 6-14" fill="none" stroke="#5a3a4a" stroke-width="5" stroke-linecap="round"/><path d="M24 22c9-3 17 3 17 11 0 7-6 10-12 9-2 0-3-1-5-1s-3 1-5 1c-6 1-12-2-12-9 0-8 8-14 17-11Z" fill="#8a6472" ${O}/><path d="M12 23c8 4 16 4 24 0" fill="none" stroke="#3fae6e" stroke-width="4" stroke-linecap="round"/><path d="M24 33v6" fill="none" ${O}/><path d="M6 20c1-3 3-5 5-6M4 11c2-3 5-5 8-6" fill="none" ${O}/>`,
+  ),
   zzz: S(
     `<path d="M8 22h13L8 38h14" fill="none" stroke="#4a2c22" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 22h13L8 38h14" fill="none" stroke="#8f9bff" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 8h11L28 21h12" fill="none" stroke="#4a2c22" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 8h11L28 21h12" fill="none" stroke="#c5ccff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`,
   ),

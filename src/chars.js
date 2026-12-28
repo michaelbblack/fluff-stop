@@ -230,6 +230,48 @@ const STAFF = {
       rot(t2, -0.2);
     },
   },
+  // Kiko on top of a mortar, squashing herbs the comfortable way
+  squash: {
+    f: [1, 0, 0.7],
+    p(c) {
+      const a = c.wp,
+        u = abs(sin(a)),
+        q = (1 - u) ** 2;
+      arms(-0.45 - u * 0.25, 0.1 + u * 0.3);
+      mov(body, 0, u * 0.09, 0);
+      rot(body, -0.06, sin(a) * 0.1, sin(a) * 0.09);
+      rot(chest, 0.02, 0, -sin(a) * 0.09);
+      rump(q * 0.13);
+      rot(legL, -0.85 + sin(a) * 0.18, 0.14);
+      rot(legR, -0.85 - sin(a) * 0.18, -0.14);
+      mov(legL, 0, -0.03, 0.02);
+      mov(legR, 0, -0.03, 0.02);
+      rot(head, 0.02 + q * 0.06, 0, -sin(a) * 0.06);
+      wag(c.t, 7, 0.4);
+    },
+  },
+  // and the bump itself: hips out to the side where the other one is
+  hip: {
+    f: [1, 0, 1],
+    p(c) {
+      const s = c.side;
+      mov(body, 0.12 * s, 0, 0);
+      rot(body, 0.08, 0, 0.26 * s);
+      rot(chest, 0, 0, -0.38 * s);
+      rot(head, 0, 0, 0.05 * s);
+      rot(legL, 0, 0, -0.16 * s);
+      rot(legR, 0, 0, -0.16 * s);
+      arms(-0.35, 0.3, -0.5);
+      rot(t1, 0, 0.5 * s);
+      ears(-0.15, 0.1);
+    },
+  },
+};
+/** Squash the hips only: whatever hangs on them keeps its shape. */
+const rump = j => {
+  scl(body, j * 0.6, -j, j * 0.4);
+  mov(body, 0, -j * 0.06, 0);
+  for (const b of [chest, legL, legR, t1]) scl(b, -j * 0.55, j, -j * 0.35);
 };
 const sit = (c, k = 1) => {
   const s = c.sp.pose;
@@ -491,6 +533,29 @@ const GAIT = {
       rot(head, -0.05 * w, s * 0.04 * w, -s * 0.05 * w);
     },
   },
+  // the same walk with the hips in it: out over the paw he stands on, shoulders level
+  sway: {
+    k: 5.4,
+    f(c, w, p) {
+      const s = sin(p),
+        h = cos(p),
+        u = abs(s),
+        free = 1 - c.busy;
+      rot(legL, s * 0.58 * w, 0, h * 0.13 * w);
+      rot(legR, -s * 0.58 * w, 0, h * 0.13 * w);
+      rot(armL, -s * 0.5 * w * free, 0, 0.12 * w * free);
+      rot(armR, s * 0.5 * w * free, 0, -0.12 * w * free);
+      mov(legL, 0, max(0, h) * 0.05 * w, 0);
+      mov(legR, 0, max(0, -h) * 0.05 * w, 0);
+      mov(body, -h * 0.04 * w, (1 - u) * 0.05 * w, 0);
+      rot(body, 0.06 * w, s * 0.12 * w, -h * 0.15 * w);
+      rump((0.5 - u) * 0.07 * w);
+      rot(chest, 0, -s * 0.15 * w, h * 0.16 * w);
+      rot(head, -0.05 * w, s * 0.04 * w, -h * 0.02 * w);
+      rot(t1, 0, -h * 0.3 * w);
+      rot(t2, 0, -s * 0.2 * w);
+    },
+  },
   trot: {
     k: 8.6,
     f(c, w, p) {
@@ -572,6 +637,7 @@ const GAIT = {
 // ------------------------------------------------------------------ character
 const _e = new THREE.Euler(),
   _q = new THREE.Quaternion(),
+  _r = new THREE.Quaternion(),
   _p = new THREE.Vector3(),
   _s = new THREE.Vector3(),
   _v2 = new THREE.Vector2(),
@@ -580,7 +646,8 @@ const _e = new THREE.Euler(),
 
 let serial = 0;
 const RESTL = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, -0.62)),
-  RESTR = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0.62)); // modelled arm -> hanging arm
+  RESTR = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0.62)), // modelled arm -> hanging arm
+  WIDE = [-0.36, 0.36].map(z => new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, z))); // and round wide hips
 
 function make(L, coat, apronColor, who) {
   const sp = L.sp,
@@ -588,7 +655,8 @@ function make(L, coat, apronColor, who) {
     staff = sp.kind === 'staff',
     P = staff ? STAFF : sp.kind === 'duck' ? DUCKP : QUAD,
     names = Object.keys(P),
-    gait = GAIT[staff ? 'staff' : sp.gait],
+    wide = sp.o?.rump, // hips wide enough to have a life of their own
+    gait = GAIT[wide ? 'sway' : staff ? 'staff' : sp.gait],
     piv = L.piv;
   const group = new THREE.Group();
   group.name = L.key;
@@ -733,6 +801,11 @@ function make(L, coat, apronColor, who) {
     gt: 0,
     tx: 0,
     ty2: 0,
+    jig: 0, // how far the rump is squashed just now, and how fast that changes
+    jigv: 0,
+    was: 0,
+    wig: 0,
+    sat: 0,
   };
   const shellBase = [8, 11, 12, 15][Q],
     shellMax = [14, 24, 32, 44][Q];
@@ -772,10 +845,36 @@ function make(L, coat, apronColor, who) {
   for (let i = 0; i < NB; i++) M.push(new THREE.Matrix4());
   const W = new Float32Array(names.length);
   W[0] = 1;
-  const c = { t: 0, wp: 0, busy: 0, sp, dog: L.key[0] === 'd' && staff, sitP: 0, soakP: 0 };
+  const c = { t: 0, wp: 0, busy: 0, sp, dog: L.key[0] === 'd' && staff, sitP: 0, soakP: 0, side: 1 };
   if (sp.kind === 'quad') {
     c.sitP = -Math.asin(min(0.95, (-sp.pose.sitY + 0.015) / (sp.piv.armL[2] - sp.piv.body[2]))) + (sp.pose.sitX || 0);
     c.soakP = min(c.sitP, -0.62);
+  }
+
+  /** Stopping, landing and sitting down all end in a soft bounce; the wiggle is what comes before a leap. */
+  function hips(dt, st, speed) {
+    if (S.was - speed > 0.05) S.jigv += min(1.6, (S.was - speed) * 0.55);
+    S.was += (speed - S.was) * (1 - exp(-dt * 14));
+    const seat = st.pose === 'squash' || st.pose === 'hip' ? 1 : 0;
+    if (seat !== S.sat) S.jigv += 1.7;
+    S.sat = seat;
+    if (st.landed) S.jigv += 2.2;
+    for (let i = 0; i < 2; i++) {
+      S.jigv += (-S.jig * 210 - S.jigv * 9) * (dt / 2);
+      S.jig += S.jigv * (dt / 2);
+    }
+    rump(clamp(S.jig, -0.12, 0.16));
+    S.wig += ((st.wiggle || 0) - S.wig) * (1 - exp(-dt * 7));
+    const k = S.wig * (0.55 + 0.45 * sin(c.t * 2.3)),
+      a = sin(c.t * 15);
+    if (k < 0.01) return;
+    // front down, seat up, and side to side
+    mov(body, a * 0.032 * k, -0.02 * k, -0.03 * k);
+    rot(body, 0.2 * k, a * 0.12 * k, a * 0.13 * k);
+    rot(chest, -0.03 * k, -a * 0.1 * k, -a * 0.13 * k);
+    rot(head, -0.16 * k);
+    for (const l of [legL, legR]) rot(l, -0.2 * k, 0, -a * 0.13 * k);
+    rot(t1, 0, -a * 0.25 * k);
   }
 
   function update(dt, st) {
@@ -783,6 +882,7 @@ function make(L, coat, apronColor, who) {
     const pose = P[st.pose] ? st.pose : 'stand',
       speed = st.speed || 0;
     c.t = (st.t || 0) + seed;
+    c.side = st.side || 1;
     c.wp = st.workPhase ? st.workPhase : c.t * 7.5;
     let sum = 0;
     const kb = S.first ? 1 : 1 - exp(-dt * 8.5);
@@ -819,6 +919,7 @@ function make(L, coat, apronColor, who) {
       S.eek += ((st.startled || 0) - S.eek) * (1 - exp(-dt * (st.startled ? 16 : 3)));
       MOOD[sp.mood](c, (W[0] / sum) * (1 - S.walk), S.exc, S.eek);
     }
+    if (wide) hips(dt, st, speed);
     const br = sin(c.t * 2.1);
     scl(chest, br * 0.008, br * 0.012, br * 0.012);
     scl(head, -br * 0.004, -br * 0.006, 0);
@@ -888,7 +989,11 @@ function make(L, coat, apronColor, who) {
         q = PARENT[i];
       _e.set(O[o], O[o + 1], O[o + 2]);
       _q.setFromEuler(_e);
-      if (staff && (i === armL || i === armR)) _q.multiply(i === armL ? RESTL : RESTR);
+      if (staff && (i === armL || i === armR)) {
+        const r = i === armL ? RESTL : RESTR;
+        // round wide hips at rest, and as close to the body as anybody's once they go up
+        _q.multiply(wide ? _r.slerpQuaternions(WIDE[+(i === armR)], r, min(1, abs(O[o + 2]) * 1.4)) : r);
+      }
       _p.set(piv[k] + O[o + 3], piv[k + 1] + O[o + 4], piv[k + 2] + O[o + 5]);
       if (q >= 0) {
         _p.x -= piv[q * 3];

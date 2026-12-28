@@ -85,7 +85,11 @@ function stroke(p, i, w, T, mine, strong) {
     y = w.kind === 'press' || w.kind === 'weave' ? 1 : 0.7,
     soft = mine ? 1 : 0.45;
   // the note climbs as the job fills up, so you can hear how close it is
-  audio.play('do_' + (T.sound || w.kind), { pan: pan(w.x), gain: (strong ? 1.25 : 1) * soft, pitch: 0.85 + at * 0.5 });
+  audio.play('do_' + (w.kind === 'press' && p.trait === 'kiko' ? 'sit' : T.sound || w.kind), {
+    pan: pan(w.x),
+    gain: (strong ? 1.25 : 1) * soft,
+    pitch: 0.85 + at * 0.5,
+  });
   if (strong) {
     audio.play('thunk', { pan: pan(w.x), gain: 0.35 * soft });
     game.fx.burst('wave', w.x, 0.1, w.z, { r: 1, color: TINT.bee, life: 0.45, a: 0.7 });
