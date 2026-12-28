@@ -120,9 +120,20 @@ async function flow() {
     await k.adv(0.2);
   }
   ok('not yet after two seconds', (await k.mode()) === 'title');
+  // the browser hands on the mouse when it has time for it, which in software can take a while
+  await k.ev(() => {
+    window.__stirred = 0;
+    for (const type of ['pointermove', 'wheel']) addEventListener(type, () => window.__stirred++);
+  });
+  let x = 300;
+  const stirred = async act => {
+    const n = await k.ev(() => window.__stirred);
+    await act();
+    await k.p.waitForFunction(n => window.__stirred > n, n, { timeout: 10000, polling: 10 });
+  };
   const nudge = {
-    'a mouse that moves': () => k.p.mouse.move(300 + Math.random() * 300, 300),
-    'the wheel': () => k.p.mouse.wheel(0, 40),
+    'a mouse that moves': () => stirred(() => k.p.mouse.move((x += 60), 300)),
+    'the wheel': () => stirred(() => k.p.mouse.wheel(0, 40)),
     'a key the game has no use for': () => k.p.keyboard.press('q'),
     'a stick': async () => {
       await k.stick(1, -0.5, 0);
@@ -131,11 +142,10 @@ async function flow() {
     },
     'a click of a stick': () => k.tap(1, 10),
   };
-  await k.p.mouse.move(200, 200);
+  await stirred(() => k.p.mouse.move(200, 200));
   for (const [name, act] of Object.entries(nudge)) {
     for (let i = 0; i < 2; i++) {
       await act();
-      await k.p.waitForTimeout(80); // the wheel takes its time
       await k.adv(2.4);
     }
     ok(`${name} puts it off`, (await k.mode()) === 'title' && !(await k.ev(() => __game.game.moving)));
