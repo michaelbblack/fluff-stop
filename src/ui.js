@@ -20,6 +20,7 @@ import { partLabels, planHere, planOf } from './plans/index.js';
 import { TRICKS } from './tricks.js';
 import { reviewDay } from './review.js';
 import { shyAt, SPECIES, ROLES, TRAITS, RULES, needOf } from './sim.js';
+import { SIZE, friendsHere, groupAt } from './sim/friends.js';
 export const PC = ['var(--p0)', 'var(--p1)'];
 const THUMB = {
   springs: t1,
@@ -243,6 +244,29 @@ export function createUI() {
     ['peony', 'Weave a crown'],
     ['camera', 'Group photo!'],
   ];
+  // the guest list. Three who come together have their scarf beside them, all in one column, so the list breaks after the first three.
+  // The next three only come if there is time
+  const guestList = (book, plain) => {
+    const at = friendsHere()?.at || [],
+      rows = at.length ? at[0] + SIZE : 6,
+      one = (q, i) =>
+        `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${plain ? '' : ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`,
+      out = [];
+    for (let i = 0; i < book.length; i++) {
+      const k = groupAt(i);
+      if (k < 0) out.push(one(book[i], i));
+      else {
+        out.push(
+          `<div class="trio${k ? ' maybe' : ''}"><i></i>${book
+            .slice(i, i + SIZE)
+            .map((q, n) => one(q, i + n))
+            .join('')}</div>${k ? '<p class="ift">if there is time</p>' : ''}`,
+        );
+        i += SIZE - 1;
+      }
+    }
+    return `<div class="glist${at.length ? ' pals' : ''}${rows > 7 ? ' long' : ''}" style="--rows:${rows}">${out.join('')}</div>${at.length ? `<p class="slow">${ic('scarf')}The scarf trio: start the slow one first.</p>` : ''}`;
+  };
   // something the pair decides before the gate opens: left and right on the plan page
   const choice = (P, d) => {
     if (!P.choice) return '';
@@ -339,7 +363,7 @@ export function createUI() {
     },
     plan(d, inp) {
       if (LV.page) return set(dayOffPlan(d, inp), 'plan');
-      const g = d.book.slice(0, 12),
+      const g = d.book.slice(0, Math.max(12, (friendsHere()?.at.at(-1) ?? 0) + SIZE)),
         P = planHere(),
         rows = P.rows?.(d.book), // a garden can draw its guest list its own way: [['0:40', guests]]
         kinds = Object.entries(SPECIES)
@@ -349,10 +373,10 @@ export function createUI() {
           )
           .join(''),
         plain = g.every(q => !q[3] && !q[4]), // everybody just wants a bath: nothing to say about it
-        under = !rows && LV.tricks.length > 1; // with that much to say about the plan, the animals go below the guest list
+        under = !rows && LV.tricks.length > 2; // with that much to say about the plan, the animals go below the guest list
       set(
         `<div class="scrim"></div><div class="book paper rise"><div class="pages"><div><h2>${LV.name}: ${d.mode === 'regulars' ? 'the regulars' : 'drop-ins'}</h2><p class="sub">${d.mode === 'regulars' ? 'The same guests, in the same order, every time. Made for perfecting.' : `Drop-in day ${d.seed}. Replay it as often as you like, or switch twice for new guests.`}</p>
-      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : `<div class="glist">${g.map((q, i) => `<div class="gi"><span class="no">${i + 1}</span>${por(q[0], q[1])}<b>${q[2]}</b>${LV.tricks.includes('shy') && shyAt(i) ? ic('shy') : ''}${plain ? '' : ic(q[3] || 'water')}${q[4] ? ic(q[4]) : ''}</div>`).join('')}</div>`}${under ? `<div style="margin-top:.8em">${kinds}</div>` : ''}</div>
+      ${rows ? `<div class="rows">${rows.map(([t, who]) => `<div><b>${t}</b>${who.map(q => por(q[0], q[1])).join('')}</div>`).join('')}</div>` : guestList(g, plain)}${under ? `<div class="kinds">${kinds}</div>` : ''}</div>
       <div><h2>${P.words ? 'The plan' : 'How a visit goes'}</h2>${P.words ? `<p class="words">“${P.words}”</p>` : ''}${choice(P, d)}<div class="steps" style="margin-top:.8em">${(P.visit || VISIT()).map(([i, t]) => `<div>${ic(i)}${t}</div>`).join('<em>›</em>')}</div>
       ${LV.tricks.map(k => `<div class="quirk twist">${ic(TRICKS[k].icon)}<p><b>${TRICKS[k].name}.</b> ${TRICKS[k].text} ${TRICKS[k].late || ''}</p></div>`).join('')}${under ? '' : kinds}
       <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.best >= LV.lantern ? '' : 'off')} ${fmt(LV.lantern)}</span></div></div></div>

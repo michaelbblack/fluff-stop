@@ -14,14 +14,6 @@ const SETTINGS = {
   slack: 2, // how many guests more than usual the garden may hold for a moment when they arrive
   skip: 2, // how many others may go first while there is no room for three
 };
-/** What each garden has when friends come to it. A level switches them on with friends: OUTINGS.<garden>, or settings of its own. */
-export const OUTINGS = {
-  lagoon: {},
-  maple: { until: 170 },
-  rooftop: { at: [5, 10], until: 170 }, // a place later: otherwise they suit the garland plan too well there
-  snow: {},
-  neon: {},
-};
 const NEARLY = 15, // seconds: the camera only asks about somebody who is this close to the arch
   HELD = 45; // and nobody's place is kept for longer than this
 const LAST_CALL = 8; // seconds before closing when any picture is a good one
@@ -134,13 +126,16 @@ export function picture(S, gs) {
 export function whyWait(S) {
   const g = awaited(S)[0];
   if (!g) return null;
+  if (at(g)) return `${g.name} is on the way. The scarf trio wants one picture`;
   if (g.soaked && g.wet === 0) return `Bring ${g.name} to the arch. The scarf trio wants one picture`;
   return `${g.name} is still ${g.soaked ? 'wet' : g.state === 'soak' ? 'in the bath' : started(g) ? 'waiting for a bath' : 'on a cushion'}. The scarf trio wants one picture`;
 }
+/** How long an animal takes, bath and drying together. A crown can be woven meanwhile, so it does not count. */
+export const secsOf = g => SPECIES[g.species].soak + SPECIES[g.species].dry;
 /** And whom of three it is best to start with, as long as nobody has. */
 export const slowest = (S, g) => {
   const all = (isFriend(S, g) && together(S, g.friends)) || [];
-  return all.length === SIZE && !all.some(started) && all.every(q => eta(S, q) <= eta(S, g));
+  return all.length === SIZE && !all.some(started) && all.every(q => secsOf(q) <= secsOf(g));
 };
 
 /* ---- the gate ---- */

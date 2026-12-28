@@ -44,6 +44,16 @@ The last minute (`lastMinute` in `src/app/loop.js`): a chime, a bigger red clock
 
 Layouts and star targets are in `src/level.js`, seasons in `src/theme.js`, city scenery in `src/city-*.js`, the machines in `src/gadgets.js`. Add `?all` to the address to open every garden.
 
+## The scarf trio
+Three friends in matching scarves want to be in one picture, and when all three are, the best of them counts twice. Every other rule of a visit stays: any pool, either player, any order. They are three different animals, so the slow one should start first.
+
+- **Where:** Lagoon, Maple, Rooftop, Snow and Neon, twice a day at most, never two trios at once. Not in Willow Springs, which already teaches waiting for four, and not in the Square, which has its trams.
+- **When:** guests 5 to 7 and 10 to 12 on the list (one later on the Rooftop), between 0:45 and 2:30 into the day (2:50 in Maple and on the Rooftop). After that the same guests come one by one.
+- **Under the arch:** once one of them poses, places are kept for the others, and only for 45 seconds. The camera asks "Gus is nearly here. Take it now?" when the missing one can be there within 15 seconds; before that it says nothing.
+- **Parted:** full ordinary pay, no heart lost, nobody sad.
+
+The rules are in `src/sim/friends.js`, a level switches them on with `friends` (`src/level.js`), and the lesson is `src/plans/scarves-lesson.js`. It is offered once, in the first of the five gardens somebody opens. With bots, keeping the trio in mind is worth 3 to 21% over ignoring it, 9.5% on average, and least to quick pairs in Maple. `node tools/friends.mjs <garden>` measures that, `node tools/plans.mjs <garden>` whether the garden's own plan still wins (it does, 37% or more ahead of ordinary play), and `tools/plans/friends.mjs` tests the rules.
+
 ## Days off
 Three levels are not spa days at all. They sit among the gardens, marked "Day off", and each is its own small game.
 

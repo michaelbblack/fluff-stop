@@ -89,4 +89,27 @@ for (const id of SPAS) {
     r.more > 0 && r.more < 12 && !/NaN|undefined|-\d/.test(text),
   );
 }
+{
+  // a scarf trio that went home in different pictures: one line about it, and nothing when none did
+  setLevel('lagoon');
+  const pal = (name, species, soak, photo, friends = 1) => ({ ...guest(), name, species, soak, photo, friends }),
+    say = (served, friends, leftovers = []) =>
+      reviewDay({ score: 900, served, photos: [], friends, leftovers, trail: { best: 0 }, dayLength: 240 }, L).slow,
+    split = { 1: { n: 3, split: true } },
+    three = [pal('Pip', 'bunny', 60, 90), pal('Fern', 'panda', 62, 90), pal('Gus', 'capybara', 80, 130)];
+  ok(
+    `names the slow one: ${say(three, split)}`,
+    say(three, split) === 'Next time, start Gus first: capybaras bathe the longest.',
+  );
+  ok('a finished trio hears nothing', !/scarf|Next time/.test(say(three, { 1: { n: 3, done: 90 } })));
+  ok('nor does a garden without them', !/scarf|Next time/.test(say(three, null)));
+  const sheep = [pal('Pip', 'bunny', 60, 90), pal('Fern', 'panda', 62, 90)],
+    late = [{ name: 'Wool', species: 'sheep', soak: 81, friends: 1 }];
+  ok(
+    `also one who is still here at closing: ${say(sheep, split, late)}`,
+    /start Wool first: sheep take the longest to dry/.test(say(sheep, split, late)),
+  );
+  const early = [pal('Gus', 'capybara', 50, 90), pal('Fern', 'panda', 62, 90), pal('Pip', 'bunny', 70, 130)];
+  ok(`who did start with the slow one: ${say(early, split)}`, /^Next time, wait for Pip:/.test(say(early, split)));
+}
 process.exit(f ? 1 : 0);

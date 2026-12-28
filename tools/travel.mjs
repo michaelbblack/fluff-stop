@@ -198,6 +198,21 @@ if (part === 'lessons') {
   );
   await tap(0, 1, 0.4);
   ok('playing on', (await mode()) === 'play');
+  // somebody who knew the Lagoon before the scarf trio came: that one new thing is offered, once, in whichever garden comes first
+  await open('all&garden=lagoon');
+  await ev(() => localStorage.setItem('fluff.learnt', JSON.stringify(['fullhouse', 'trail', 'rings', 'stove', 'ice'])));
+  await ev(() => localStorage.setItem('fluff.seenLearn', 'true'));
+  await open('all&garden=lagoon');
+  await join();
+  if ((await mode()) === 'garden') await tap(0, 0, 1);
+  ok('the scarf trio is offered: ' + (await text('.o.sel')), /Try it out: The scarf trio/.test(await text('.o.sel')));
+  await tap(0, 13, 0.1);
+  await tap(0, 0);
+  ok('or not', (await mode()) === 'plan' && (await ev(() => localStorage['fluff.learnt'].includes('scarves'))));
+  await open('all&garden=snow');
+  await join();
+  if ((await mode()) === 'garden') await tap(0, 0, 1);
+  ok('and not a second time, in the snow', (await mode()) === 'plan');
 }
 if (part === 'hints') {
   const tips = () => ev(() => [...document.querySelectorAll('.tip')].map(e => e.textContent)),

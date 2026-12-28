@@ -114,4 +114,49 @@ for (const id of only ? [only] : SPAS) {
   }
   ok(`${id}: two brews at once, one boils over while the other is in hand`, !bad);
 }
+for (const id of only ? [only] : SPAS) {
+  // the scarf trio: the camera pressed before Gus is there asks first, and holding through it is a friendly photo and another go
+  setLevel(id);
+  if (!L.friends) continue;
+  const C = createLesson({ tricks: ['scarves'], people: [0], roles: ['host', 'host'], traits: [null, null] }),
+    S = C.S,
+    [p] = S.players,
+    { x, z } = L.photo.camera,
+    said = [],
+    keys = [],
+    run = (secs, a) => {
+      for (let i = 0; i < secs * 60 && !C.done; i++) {
+        C.before();
+        if (a !== undefined) Object.assign(p, { x, z: z + 0.7, heading: Math.PI, vx: 0, vz: 0 });
+        step(S, [{ a }, {}]);
+        if (p.target?.ask) said.push(p.target.ask);
+        C.after(S.events);
+        S.events.length = 0;
+        if (keys.at(-1) !== C.now?.key) keys.push(C.now?.key);
+      }
+    };
+  run(50); // somebody who reads slowly: the place is still kept
+  run(0.2, false);
+  run(0.3, true);
+  run(0.2, false);
+  ok(
+    `${id}: a tap at the camera only asks: ${said[0]}`,
+    said[0] === 'Gus is nearly here. Take it now?' && S.photo.t === null,
+  );
+  run(1.3, true);
+  run(3.2);
+  ok(`${id}: held, it is a photo of two`, S.photos.length === 1 && S.photos[0].n === 2 && !S.photos[0].more.friends);
+  run(6);
+  const kid = student(0, 0.8, () => 0.5);
+  while (!C.done && S.time < 200) {
+    C.before();
+    step(S, [kid(C), {}]);
+    C.after(S.events);
+    S.events.length = 0;
+  }
+  ok(
+    `${id}: and then another go, with all three (${keys.join(' ')})`,
+    C.done && keys.includes('again') && S.photos.at(-1).more.friends > 0,
+  );
+}
 process.exit(f ? 1 : 0);

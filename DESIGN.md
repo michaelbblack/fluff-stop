@@ -18,6 +18,10 @@ Guests arrive at the left gate and sit on cushions. Player invites them (they fo
 -> some want a flower crown (flower -> weaving bench -> crown) -> photo spot, group picture, they stroll home happy.
 Damp towels go back on the clothesline to dry in the sun. ITEMS (never animals) can be tossed between players.
 
+## The scarf trio
+Three friends in matching scarves want one picture; then the best of them counts twice. One rule for every garden that has them, seen on the guests themselves (the scarf, never its color, is the sign). Parting them costs nothing but the extra, and nobody is sad.
+None in Willow Springs: the first garden teaches one thing, and that is already "wait until all four are there". None in Tramline Square: trams, tickets and postcards are enough to think about, and a trio would need a rule of its own there.
+
 ## Palette
 Warm cedar wood #b9764a / #8a5232, cream stone #efe2c8, moss #7fae5a / #a9cf6b, teal spring water #4fc9c4 -> #1f8f9c, blossom pink #ffb7cf,
 coral #ff7a6b, lantern glow #ffbe5c, sky peach #ffd9b8 / aqua #a9e3e6, dusk indigo #3b3a78 / rose #e58aa0. Shadows are tinted (blue-violet), never grey/black.

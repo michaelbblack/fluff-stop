@@ -4,6 +4,7 @@
 // its plan. A garden may leave out herbs, mortars, flowers, benches or pegs: give it an empty list.
 // plan: what pays here and why (see plans/README.md). tricks: the rules that differ here, by name (see tricks.js); a plan's own name
 // goes first. fresh: the ones this garden introduces. page: the plan page of a day off.
+// friends: three guests in matching scarves come together here (sim/friends.js), with whatever differs from the usual settings there.
 // water: 'stream' (dash to hop, walk in and you get wet), 'ice' (cross anywhere, slippery) or 'none'.
 const rock = (x, z = -3.3) => ({
   x,
@@ -249,7 +250,8 @@ export const LEVELS = {
       [9.1, -2.2, 0.35, 0.9],
     ],
     water: 'stream',
-    tricks: ['garland', 'leaves', 'flit'],
+    tricks: ['garland', 'leaves', 'flit', 'scarves'],
+    friends: { until: 170 },
     fresh: ['garland', 'leaves', 'flit'],
     piles: [
       { x: -5.5, z: 4.4 },
@@ -318,7 +320,8 @@ export const LEVELS = {
       [3.4, -4.95, 1.2, 0.5],
     ],
     water: 'ice',
-    tricks: ['rings', 'stove', 'ice'],
+    tricks: ['rings', 'stove', 'ice', 'scarves'],
+    friends: {},
     fresh: ['rings', 'ice', 'stove'],
     wood: { x: -1.95, z: 4.7 },
     // a little nearer than elsewhere, so that the rings over everybody's head stand clear of the cards at the top
@@ -394,8 +397,9 @@ export const LEVELS = {
     deck: { x: 7.15, z: -2.95, hx: 2.1, hz: 2.32 },
     walls: [[0, -4.95, 3.45, 0.5]],
     water: 'stream',
-    tricks: ['trail'],
-    fresh: ['trail'],
+    tricks: ['trail', 'scarves'],
+    friends: {},
+    fresh: ['trail', 'scarves'],
     pools: [rock(-1.75), rock(1.75), tub(0, 1.3)],
     streams: [
       { x: -4.35, half: 0.55, bridges: [{ z: 1.4, half: 0.8 }] },
@@ -446,7 +450,8 @@ export const LEVELS = {
       [3.0, -4.95, 1.6, 0.5],
     ],
     water: 'stream',
-    tricks: ['sunlight', 'dryer'],
+    tricks: ['sunlight', 'dryer', 'scarves'],
+    friends: { at: [5, 10], until: 170 }, // a place later: otherwise they suit the garland plan too well here
     fresh: ['sunlight', 'dryer'],
     pools: [rock(-2.9), rock(3.0), tub(2.7, 1.2)],
     streams: [
@@ -564,7 +569,8 @@ export const LEVELS = {
     deck: { x: 3.1, z: 4.25, hx: 2.35, hz: 0.95 },
     walls: [[4.6, -4.95, 3.4, 0.5]],
     water: 'stream',
-    tricks: ['glowbelt', 'dryer'],
+    tricks: ['glowbelt', 'dryer', 'scarves'],
+    friends: {},
     fresh: ['glowbelt'],
     belts: [
       { x0: -3.5, x1: 1.3, z: -1.0 },
