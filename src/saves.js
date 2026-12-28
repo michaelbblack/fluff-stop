@@ -73,6 +73,10 @@ function doorsFrom(got) {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
   return ORDER.filter(id => BEFORE[id].need > 0 && BEFORE[id].need <= n);
 }
+// Golden lanterns that moved further away while the scores stayed comparable: where they hung before. Whoever had reached one keeps it.
+const OLD_LANTERNS = { rooftop: 5000 };
+const lampsFrom = read =>
+  Object.keys(OLD_LANTERNS).filter(id => MODES.some(mode => read(bestKey(id, mode))?.score >= OLD_LANTERNS[id]));
 const spare = {}; // what carryOver() found when there was no room to write it down. Good until the page is closed
 const NOT_KEPT = 'This browser won’t keep scores. A private window can cause that.';
 /** strict: say so when nothing could be kept, for somebody who is bringing scores in. */
@@ -97,6 +101,14 @@ function keepStars(got, strict = false) {
   if (more || !load('kept', null)) write('kept', kept, strict && more > 0);
   return more;
 }
+/** The gardens whose golden lantern was reached before it moved. */
+export const lamps = () => [...new Set([...load('lamps', []), ...(spare.lamps || [])])];
+function keepLamps(ids, strict = false) {
+  const was = lamps(),
+    now = [...new Set([...was, ...ids])];
+  if (now.length > was.length || !load('lamps', null)) write('lamps', now, strict && now.length > was.length);
+  return now.length - was.length;
+}
 function openDoors(ids, strict = false) {
   const was = doors(),
     now = [...new Set([...was, ...ids])];
@@ -106,6 +118,8 @@ function openDoors(ids, strict = false) {
 /** Run once as the game starts. The stars from before are written down the first time only. */
 export function carryOver() {
   const read = key => load(key, null);
+  // the first time only: from then on a lantern takes what level.js says
+  if (!load('lamps', null)) keepLamps(lampsFrom(read));
   let opened = openDoors(doorsFrom(starsIn2(read)));
   if (load('kept', null)) return opened;
   const got = starsIn3(read);
@@ -137,6 +151,7 @@ export function exportSaves() {
     learnt: load('learnt', []),
     doors: doors(),
     kept: keptStars(),
+    lamps: lamps(),
   });
 }
 
@@ -170,8 +185,13 @@ export function importSaves(text) {
     before = starsIn3(read),
     opened = openDoors([...theirs, ...doorsFrom(starsIn2(read)), ...doorsFrom(before)], true),
     kept = keepStars(before, true) + keepStars(data.kept, true),
+    // a save from before the lantern moved has no list yet: its scores say who had reached it
+    lit = keepLamps(
+      Array.isArray(data.lamps) ? data.lamps.filter(id => Object.hasOwn(OLD_LANTERNS, id)) : lampsFrom(read),
+      true,
+    ),
     old = Object.keys(data.best || {}).some(key => /^best[23]\./.test(key) && !bestKeys().includes(key));
-  return { found, improved, doors: opened, kept, old };
+  return { found, improved, doors: opened, kept, lamps: lit, old };
 }
 
 const HTML = `<div class="scrim"></div><div class="menu paper pop saves"><h2>Move your scores</h2>

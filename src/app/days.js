@@ -7,7 +7,7 @@ import { createStage } from '../games/stages.js';
 import { LEVEL as L, LEVELS, ORDER, setLevel } from '../level.js';
 import { createProps } from '../props.js';
 import { createPlanStage } from '../plans/stages.js';
-import { bestKey as keyOfBest, doors, keptStars, load, save } from '../saves.js';
+import { bestKey as keyOfBest, doors, keptStars, lamps, load, save } from '../saves.js';
 import { TRAITS, createSim, dropIns, regulars } from '../sim.js';
 import { cam, frameShots } from './camera.js';
 import { Q, R, audio, game, hints, quality, scene, ui } from './context.js';
@@ -24,6 +24,8 @@ import { clearViews, remember, setStaff } from './views.js';
 export const bestKey = (id = L.id, m = game.dayMode) => keyOfBest(id, m);
 export const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(bestKey(id, m), null)?.score || 0)),
   starsOf = id => Math.max(keptStars()[id] || 0, LEVELS[id].stars.filter(s => bestOf(id) >= s).length),
+  /** Has this garden's golden lantern been reached, today's or the one that hung there before? */
+  litOf = id => bestOf(id) >= LEVELS[id].lantern || lamps().includes(id),
   total = () => ORDER.reduce((a, id) => a + starsOf(id), 0),
   isOpen = (id, n = total()) => Q.has('all') || load('openall', false) || n >= LEVELS[id].need || doors().includes(id),
   gardens = () => ORDER.some(id => id !== 'springs' && isOpen(id));

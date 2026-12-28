@@ -1,6 +1,6 @@
 // Stars from before the gardens changed, where the browser won't write: never lost, never claimed. node tools/saves.mjs
 // (tools/web.mjs tries the ordinary cases in a real browser.)
-import { carryOver, doors, exportSaves, importSaves, keptStars } from '../src/saves.js';
+import { carryOver, doors, exportSaves, importSaves, keptStars, lamps } from '../src/saves.js';
 let f = 0;
 const ok = (n, v) => {
   if (!v) f++;
@@ -76,5 +76,30 @@ for (const m of ['denied', 'full']) {
       `but not version ${v}`,
       /newer version/.test(words(() => importSaves(JSON.stringify({ ...JSON.parse(now), version: v })))),
     );
+}
+{
+  // the Rooftop's golden lantern moved from 5,000 to 5,500: reached is reached, but from now on it takes the new score
+  const roof = 'fluff.best4.rooftop.regulars',
+    run = score => JSON.stringify({ score, splits: [], roles: [] });
+  store = { [roof]: run(5100) };
+  carryOver();
+  ok('a lantern reached before it moved stays lit', lamps().includes('rooftop'));
+  const now = exportSaves();
+  store = {};
+  carryOver();
+  store[roof] = run(5200);
+  carryOver();
+  ok('5,200 after the move is not enough', !lamps().includes('rooftop'));
+  importSaves(exportSaves());
+  ok('nor by saving and bringing that back in', !lamps().includes('rooftop'));
+  importSaves(now);
+  ok('one that was kept comes along in a save', lamps().includes('rooftop'));
+  store = {};
+  carryOver();
+  const older = JSON.parse(now);
+  delete older.lamps;
+  older.best['best4.rooftop.regulars'].score = 5000;
+  importSaves(JSON.stringify(older));
+  ok('and so does one in a save from before the move', lamps().includes('rooftop'));
 }
 process.exit(f ? 1 : 0);

@@ -435,7 +435,7 @@ export const LEVELS = {
     hints: 'button',
     book: 61,
     stars: [800, 1900, 3600, 4400],
-    lantern: 5000,
+    lantern: 5500,
     paths: [],
     lamps: [
       [-1.35, 1.2, 0.8],

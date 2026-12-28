@@ -1,10 +1,10 @@
 // Hands each screen what it needs to draw itself.
 import { LEVEL as L, LEVELS, ORDER } from '../level.js';
 import { choiceOf, guestBook, planHere } from '../plans/index.js';
-import { load } from '../saves.js';
+import { lamps, load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
 import { LOOKS, game, inp, quality, settings, ui } from './context.js';
-import { bestKey, bestOf, gardens, isOpen, starsOf, total } from './days.js';
+import { bestKey, bestOf, gardens, isOpen, litOf, starsOf, total } from './days.js';
 import { smoother } from './loop.js';
 import { isDead } from './menus.js';
 import { HL } from './pause.js';
@@ -13,7 +13,7 @@ const PICTURE = { 0: 'Light', 1: 'Medium', 2: 'Full', 3: 'Showpiece' };
 export const drawGardens = () =>
   ui.garden(
     {
-      list: ORDER.map(id => ({ id, best: bestOf(id), stars: starsOf(id), open: isOpen(id) })),
+      list: ORDER.map(id => ({ id, best: bestOf(id), stars: starsOf(id), lit: litOf(id), open: isOpen(id) })),
       sel: game.gardenSel,
       total: total(),
       fresh: game.opened,
@@ -52,6 +52,7 @@ export const drawPlan = () =>
       mode: game.dayMode,
       seed: game.seedN,
       best: load(bestKey(), null)?.score || 0,
+      lit: (load(bestKey(), null)?.score || 0) >= L.lantern || lamps().includes(L.id),
       kept: starsOf(L.id) > 0 && !bestOf(L.id), // stars from before the garden had a plan
       dev: firstDev(),
       view: game.planner === 'pause',
