@@ -948,10 +948,12 @@ body {
   padding: 0 0.4em;
 }
 /* four names have to fit too, so the small one in the corner has room for two lines */
-.polas .pola {
+.polas .pola,
+.wall .pola.two {
   padding-bottom: 2.7em;
 }
-.polas .pola span {
+.polas .pola span,
+.wall .pola.two span {
   white-space: normal;
   line-height: 1.15;
   text-wrap: balance;

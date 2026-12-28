@@ -298,6 +298,10 @@ export function createUI() {
     const em = parseFloat(getComputedStyle(wall).fontSize);
     for (let w = parseFloat(wall.style.getPropertyValue('--w')); w > 5; w -= 0.4) {
       wall.style.setProperty('--w', w + 'em');
+      for (const q of wall.querySelectorAll('.pola > span')) {
+        q.parentNode.classList.remove('two'); // three or four names on a small picture take two lines
+        q.parentNode.classList.toggle('two', q.scrollWidth > q.clientWidth);
+      }
       if (b.offsetTop + b.offsetHeight - a.offsetTop <= wall.clientHeight - 1.8 * em + 1) break;
     }
   };
