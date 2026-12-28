@@ -16,17 +16,30 @@ export const staff = [null, null],
   gv = new Map(),
   itemObj = new Map(),
   heights = new Map();
+/** The players' own two while others play on the title screen. They come back the moment somebody presses a button, so they are kept, and prepared with the garden (warm). */
+export const bench = [null, null];
 export function setStaff(i) {
   const p = castOf(i),
-    [k, c] = LOOKS[p.look];
-  const s = staff[i];
-  if (s && s.k === k && s.c === c) {
+    [k, c] = LOOKS[p.look],
+    fits = q => q && q.k === k && q.c === c;
+  let s = staff[i];
+  if (!fits(s) && s) {
+    if (s.obj) s.obj.removeFromParent();
+    s.item = s.obj = null;
+    scene.remove(s.ch.group);
+    if (game.cast && !bench[i]) bench[i] = s;
+    else s.ch.dispose();
+    if (!game.cast && bench[i]) {
+      if (fits(bench[i])) {
+        s = staff[i] = bench[i];
+        scene.add(s.ch.group);
+      } else bench[i].ch.dispose();
+      bench[i] = null;
+    }
+  }
+  if (fits(s)) {
     s.ch.setApron?.(APRON[p.role]);
     return;
-  }
-  if (s) {
-    scene.remove(s.ch.group);
-    s.ch.dispose();
   }
   const ch = createStaff(k, c, APRON[p.role]);
   scene.add(ch.group);

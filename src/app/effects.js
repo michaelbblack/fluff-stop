@@ -255,7 +255,7 @@ export function handle(e) {
       play('hung');
       game.fx.burst('puff', e.x, 1.1, e.z + 0.15, { color: '#d9f1ff', size: 0.3 });
       hap(e.p, 0.05, 0.35, 45);
-      setTimeout(() => hap(e.p, 0.35, 0.35, 70), 110);
+      if (!watching()) setTimeout(() => hap(e.p, 0.35, 0.35, 70), 110); // asked now: by then somebody may have ended the show
       ui.tick(e.x, 2.15, e.z);
       break;
     case 'stand':

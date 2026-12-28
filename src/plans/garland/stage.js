@@ -473,8 +473,8 @@ export function createStage(scene, { quality = 2, ctx }) {
       const asks = !G.open && S.arriveIn < 1e6 && S.players.find(p => p.raise > 0 && plan.paw(S, p)),
         n = wouldOpen(S),
         mate = asks && S.players[1 - asks.i];
-      // side by side with all three rows up there is nothing left to say
-      if (asks && (n < 3 || Math.hypot(mate.x - asks.x, mate.z - asks.z) > 2.2)) {
+      // side by side with all three rows up there is nothing left to say, and nobody to say it to when the title screen plays by itself
+      if (asks && !ctx.ui.showing && (n < 3 || Math.hypot(mate.x - asks.x, mate.z - asks.z) > 2.2)) {
         ctx.ui.pin(
           'openfair',
           asks.x,

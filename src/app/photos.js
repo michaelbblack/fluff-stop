@@ -7,7 +7,7 @@ import { ITEM_KEYS } from '../props-items.js';
 import { createItem } from '../props.js';
 import { R, camera, game, quality, scene, ui } from './context.js';
 import { drawResults } from './draw.js';
-import { spare, staff } from './views.js';
+import { bench, spare, staff } from './views.js';
 /* ---------- photographs ---------- */
 const photoCam = new THREE.PerspectiveCamera(34, 4 / 3, 0.2, 300),
   PW = quality > 2 ? 960 : 480,
@@ -127,7 +127,7 @@ export function warm() {
     const [kind, type] = k.split(':');
     at(createItem({ kind, type }));
   }
-  const cast = [...spare.values()].flat();
+  const cast = [...[...spare.values()].flat(), ...bench.filter(Boolean).map(s => s.ch)];
   for (const c of cast) {
     c.update(1 / 60, { speed: 0, pose: 'stand', wet: 0.5, fluff: 0.5, happy: 1, t: 1, look: null, workPhase: 0 });
     at(c.group);

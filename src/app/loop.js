@@ -177,7 +177,7 @@ export function update(dt, devs) {
   if (game.mode === 'attract') {
     stepAttract(dt);
     if (game.mode !== 'attract') return; // back to the title: the next frame starts there
-  } else if (game.mode === 'title' && game.warming) warmTitle();
+  } else if ((game.mode === 'title' || game.mode === 'learn') && game.warming) warmTitle();
   else if (game.mode === 'title') {
     simulate(dt, {});
     if (game.day.over || game.day.time > 200) {

@@ -265,6 +265,7 @@ export function createStage(scene, { quality = 2, ctx }) {
           return true;
         case 'lastCall':
           play('bell', L.stop.x, { gain: 0.6 });
+          if (ctx.ui.showing) return true; // meant for whoever is playing
           ctx.ui.float(
             L.stop.x + 0.9,
             1.7,

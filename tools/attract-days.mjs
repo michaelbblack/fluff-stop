@@ -13,14 +13,37 @@ import {
   skipTo,
 } from '../src/attract-days.js';
 import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
-import { createSim, step } from '../src/sim.js';
+import { DT, createSim, step } from '../src/sim.js';
 
 const args = process.argv.slice(2),
   loud = args.includes('verbose'),
   only = args.find(a => a !== 'verbose');
 const CLEAR = 3.4, // seconds a picture has before a cut
   READ = 3.9, // seconds a line stands at least
-  LONG = 62; // letters: one line on a television
+  LONG = 62, // letters: one line on a television
+  STALE = 0.5, // seconds a line may stand after it has stopped being true
+  // seconds before closing by which the last points come. In the Square nothing is left to win once all postcards are full
+  LAST = g => (g === 'square' ? 8.1 : 14);
+// when a line about how things stand is wrong, worked out here once more and not taken from the days
+const at = (S, state) => S.guests.filter(g => g.state === state),
+  WRONG = [
+    [/^The camera waits/, S => at(S, 'spot').length >= 4],
+    [/^Five lanterns glow/, S => S.trail.lit !== 5],
+    [/^No photos yet/, S => S.garland.open || S.garland.hung.filter(Boolean).length >= 9],
+    [/^Before the fair/, S => S.garland.open],
+    [/^Until then/, S => S.sunlight.phase === 'here'],
+    [/^The sun is on its way/, S => S.sunlight.phase !== 'coming'],
+    [/^Three friends/, S => !at(S, 'spot').some(g => g.friends)],
+    [/^Steam rings/, S => !S.guests.some(g => g.steam >= 1)],
+    [
+      /postcard (only|still) needs/,
+      (S, text) => {
+        const c = S.tour.cards.find(c => Object.keys(c).length < 5),
+          names = text.match(/needs a (.*)\./)[1].split(' and a ');
+        return !c || Object.keys(c).length + names.length !== 5 || names.some(n => c[n.split(' ').at(-1)]);
+      },
+    ],
+  ];
 let failed = 0;
 const ok = (name, v) => {
   if (!v) failed++;
@@ -32,7 +55,8 @@ function watch(d, slice = 120) {
   const S = createSim(setupOf(d)),
     bots = botsOf(),
     teller = createTeller(d),
-    out = { S, lines: [], photos: [], counting: [], hearts: 0, hidden: 0, ms: 0, worst: 0 };
+    out = { S, lines: [], photos: [], counting: [], hearts: 0, hidden: 0, ms: 0, worst: 0, stale: {}, last: 0 };
+  let score = 0;
   const note = e => e.type === 'photo' && out.photos.push({ t: S.time, trio: !!S.photos.at(-1).more?.friends });
   d.scenes.forEach(([from, to], n) => {
     const start = S.time;
@@ -52,6 +76,9 @@ function watch(d, slice = 120) {
       const text = teller.tell(S, S.events),
         was = out.lines.at(-1);
       S.events.length = 0;
+      if (S.score !== score) out.last = S.time;
+      score = S.score;
+      if (WRONG.some(([q, wrong]) => q.test(text) && wrong(S, text))) out.stale[text] = (out.stale[text] || 0) + DT;
       if (text && (was?.text !== text || was.n !== n)) out.lines.push({ n, text, from: S.time, to: S.time });
       else if (text) was.to = S.time;
     }
@@ -93,6 +120,11 @@ for (const garden of only ? [only] : SPAS) {
       `${name} a picture in the plan's scene or the last`,
       photos.some(p => sceneAt(d, p.t) === 2),
     );
+    ok(
+      `${name} something to win until the end, not only until ${r.last.toFixed(1)}`,
+      S.dayLength - r.last < LAST(garden),
+    );
+    for (const l in r.stale) ok(`${name} "${l}" is wrong for ${r.stale[l].toFixed(1)} s`, r.stale[l] <= STALE);
     ok(`${name} nobody loses a heart on screen`, !r.hearts);
     for (let n = 0; n < 3; n++) {
       const mine = lines.filter(l => l.n === n).length;

@@ -23,6 +23,7 @@ const FADE = 0.4, // of the veil, as in ui.css
 
 let idle = 0,
   between = false, // has a garden just been shown, with nobody touching anything since?
+  going = false, // the curtain is coming down in front of a garden
   hush = 0, // whoever pressed something has not let go yet, or only just: that press was for this and for nothing else
   held = 0;
 const seen = { pressed: 0, moved: 0 };
@@ -41,7 +42,7 @@ function wake() {
 addEventListener(
   'click',
   e => {
-    if (hush > 0 || game.mode === 'attract') e.stopPropagation();
+    if (hush > 0 || going || game.mode === 'attract') e.stopPropagation();
   },
   true,
 );
@@ -61,11 +62,9 @@ export function attention(dt) {
     // a finger ends in a click, however long it rests. A key that is stuck must not lock everybody out
     if (!inp.held || (held > 1.5 && !inp.touched)) hush -= dt;
   }
-  if (game.mode !== 'title' || game.savesOpen || game.warming || document.hidden) idle = 0;
-  else if (pressed || moved) {
-    idle = 0;
-    between = false;
-  } else if (ASKED) {
+  if (pressed || moved) between = false;
+  if (pressed || moved || game.mode !== 'title' || game.savesOpen || game.warming || document.hidden) idle = 0;
+  else if (ASKED) {
     idle += dt;
     if (idle > (between ? WAIT.next : game.slots.some(Boolean) ? WAIT.seated : WAIT.first)) startAttract();
   }
@@ -97,9 +96,11 @@ export function startAttract(id = draw(), k) {
   game.home ||= L.id;
   const called = () => inp.life.pressed !== seen.pressed; // somebody pressed something on the way
   let gone = false;
+  going = true;
   travel(
     id,
     () => {
+      going = false;
       if (gone && !called()) return begin(day);
       wake();
       news('pressed');
@@ -169,7 +170,7 @@ function leave() {
   audio.setSoft(false);
   go('title');
 }
-/** The title's garden catches up behind the veil, a slice a frame, while the title itself can be read and used. */
+/** The title's garden catches up behind the veil, a slice a frame, while the title itself, or How to play over it, can be read and used. */
 export function warmTitle() {
   const t = performance.now();
   while (game.warming && performance.now() - t < SLICE) {

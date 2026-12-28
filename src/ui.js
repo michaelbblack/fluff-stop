@@ -201,7 +201,7 @@ export function createUI() {
       '<div class="att"><div class="aend"></div><div class="alow"><p class="acap paper"></p><div class="abar"><div class="adem paper"><b>Demo</b><span></span></div><div class="ago disp"></div></div></div></div>',
     );
   hud.style.display = 'none';
-  root.append(hud, veil, att, scr, over, flash, cur);
+  root.append(hud, veil, scr, over, flash, att, cur); // the camera's flash must not wash out what a show says about itself
   const size = () => {
     root.style.fontSize = Math.max(8.5, Math.min(innerWidth / 1600, innerHeight / 900) * 16) + 'px';
   };

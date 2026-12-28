@@ -31,6 +31,9 @@ export function openDemo(back, dev, keep) {
     game.home ||= L.id;
     return travel('springs', () => openDemo(back, dev, keep));
   }
+  game.warming = 0; // whatever the title's garden still had to catch up with is of no use now
+  game.veiled = false;
+  ui.veil(false);
   game.demo = { d: createDemo(), back, dev, beat: -1, S: null, keep: keep || null, p: null };
   game.pics = [];
   game.splits = [];

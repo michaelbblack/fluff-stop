@@ -1686,30 +1686,34 @@ kbd {
   justify-content: center;
   margin-top: 0.6em;
 }
-/* a new photo comes in above the line and the prompt, and keeps clear of them all the way to its corner */
-@keyframes develophigh {
+/* a new photo comes up in its corner, a little larger: the next guest may be posing already, and the line and the prompt stay clear */
+@keyframes developnear {
   0% {
-    transform: translate(-9em, -17em) scale(1.7) rotate(-3deg);
+    transform: translateY(var(--lift, 0)) scale(1.25) rotate(-3deg);
     opacity: 0;
   }
   15% {
     opacity: 1;
   }
   55% {
-    transform: translate(-9em, -17em) scale(1.7) rotate(-3deg);
+    transform: translateY(var(--lift, 0)) scale(1.25) rotate(-3deg);
   }
   100% {
     transform: none;
   }
 }
 .hud.attract .dev {
-  animation-name: develophigh;
+  transform-origin: 100% 100%;
+  animation-name: developnear;
 }
 /* in a small window the score and the photo cards are drawn larger, and leave less room between them */
 @media (max-width: 1100px), (max-height: 620px) {
   .alow {
     left: 54%;
     font-size: 0.88em;
+  }
+  .hud.attract .dev {
+    --lift: -6em;
   }
 }
 /* smaller than in play: here the ring only has to be seen, and it must not lie across the cards */

@@ -1,5 +1,5 @@
 // The title screen that plays by itself, in the built game with emulated pads: when it starts, every way to end it, that it leaves no
-// trace, and that it can run for hours. node tools/attract.mjs [flow|trace|live|loops [how many]]   GAME=path tests another build
+// trace, and that it can run for hours. node tools/attract.mjs [flow|edges|trace|live|late|loops [how many]]   GAME=path tests another build
 import { createRequire } from 'module';
 import path from 'path';
 const { chromium } = createRequire('/')('playwright');
@@ -383,6 +383,89 @@ async function trace() {
   await k.close();
 }
 
+/** The moments in between: the curtain coming down, and the title's garden still catching up behind the veil. */
+async function edges() {
+  let k = await open('manual&quality=0&nodemo&attract=35');
+  const clear = () =>
+      k.ev(
+        () => !__game.game.veiled && !__game.game.warming && !document.querySelector('.veil').classList.contains('on'),
+      ),
+    /** To the end of a look, by itself, and not a frame further than the title. */
+    ended = async (id, n) => {
+      await k.start(id, n);
+      await k.ev(async () => {
+        while (__game.mode === 'attract' && __game.attract.phase !== 'out') {
+          __game.adv(0.1, 1 / 30);
+          await new Promise(r => setTimeout(r));
+        }
+        while (__game.mode === 'attract') __game.adv(1 / 60);
+      });
+      return k.ev(() => __game.mode === 'title' && __game.game.warming > 0);
+    };
+  await k.p.waitForTimeout(1200); // it slides into its place
+  const { x, y, width, height } = await k.p.locator('.mv').boundingBox();
+  await k.ev(() => __game.startAttract('lagoon', 0));
+  await k.p.mouse.click(x + width / 2, y + height / 2);
+  const during = await k.ev(() => __game.game.moving && !__game.game.savesOpen);
+  await k.settled();
+  await k.adv(0.5);
+  ok(
+    'a click on Move scores while the curtain comes down only calls it off',
+    during && (await k.mode()) === 'title' && !(await k.ev(() => __game.game.savesOpen)),
+  );
+  await k.p.mouse.click(x + width / 2, y + height / 2);
+  ok('and the next one opens it', await k.ev(() => __game.game.savesOpen));
+  await k.close();
+  k = await open('manual&quality=0&nodemo&attract=35');
+  let there = await ended('neon', 0);
+  await k.set(0, 2, true);
+  await k.adv(1 / 60);
+  await k.set(0, 2, false);
+  ok('X on the first picture of the title opens How to play', there && (await k.mode()) === 'learn');
+  await k.calm();
+  ok('and its veil lifts', (await k.mode()) === 'learn' && (await clear()));
+  await k.tap(0, 1, 0.5);
+  there = await ended('neon', 1);
+  await k.tap(0, 2, 0);
+  await k.adv(0.3);
+  await k.ev(() => (__game.game.warming ||= 60 * 42)); // as on a slow machine, which is not there yet
+  await k.tap(0, 13, 0);
+  await k.tap(0, 0, 0);
+  await k.settled();
+  await k.adv(0.5);
+  ok('Watch the demo straight after it is there to be seen', there && (await k.mode()) === 'demo' && (await clear()));
+  await k.tap(0, 1);
+  await k.settled();
+  await k.adv(0.5);
+  there = await ended('springs', 0);
+  await k.set(0, 0, true);
+  await k.adv(1 / 60);
+  await k.set(0, 0, false);
+  await k.calm();
+  const seated = (await k.slots()) === 'g0,';
+  await k.adv(40, 1 / 20);
+  ok(
+    'somebody who joins while the title is catching up gets the long wait',
+    there && seated && (await k.mode()) === 'title' && !(await k.ev(() => __game.game.moving)),
+  );
+  // a towel is hung, and the buzz that follows a moment later finds the title screen
+  await k.start('springs', 0);
+  await k.ev(async () => {
+    const G = __game;
+    for (let i = 0; i < 9000 && G.mode === 'attract'; i++) {
+      const n = document.querySelectorAll('.tk').length;
+      G.adv(1 / 60);
+      if (document.querySelectorAll('.tk').length > n) return;
+      if (i % 60 === 0) await new Promise(r => setTimeout(r));
+    }
+  });
+  const hung = await k.ev(() => __game.mode === 'attract' && !!document.querySelector('.tk'));
+  await k.tap(1, 0, 0);
+  await k.p.waitForTimeout(400);
+  ok('no pad shakes for a towel hung in the show', hung && !(await k.ev(() => window.__rumbles)));
+  await k.close();
+}
+
 /** On the real clock, with sound, as somebody would find it. */
 async function live() {
   const k = await open('quality=0&attract=2', {}, SMALL),
@@ -402,15 +485,65 @@ async function live() {
   await k.close();
 }
 
+/** Plays one look to its end, or ends it with a key, and says what had to be prepared late: in the show, or for the title after it. */
+const shaders = (k, press) =>
+  k.ev(async press => {
+    const G = __game,
+      I = G.R.renderer.info,
+      had = new Set(I.programs.map(q => q.id)),
+      out = { late: 0, stars: 0 },
+      look = () => {
+        for (const q of I.programs) if (!had.has(q.id)) (had.add(q.id), out.late++);
+      },
+      t0 = performance.now();
+    for (let n = 0; G.mode === 'attract' && performance.now() - t0 < 80000; n++) {
+      if (press && n === 40)
+        for (const type of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(type, { code: 'KeyQ' }));
+      G.adv(0.25, 1 / 24);
+      if (!G.game.veiled && G.mode === 'attract') G.render();
+      look();
+      if (G.attract?.phase === 'end') out.stars = document.querySelectorAll('.aend .i:not(.off)').length;
+      await new Promise(r => setTimeout(r));
+    }
+    while (G.game.warming) {
+      G.adv(1 / 60);
+      await new Promise(r => setTimeout(r));
+    }
+    for (let i = 0; i < 3; i++) {
+      G.adv(1 / 60);
+      G.render();
+      look();
+    }
+    return out;
+  }, press);
+const undrawn = k =>
+  k.ev(() => {
+    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'])
+      WebGL2RenderingContext.prototype[f] = () => {};
+  });
+/** No garden needs a new shader once its curtain is up, nor does the title when the players' own animals are back. */
+async function late() {
+  for (const quality of [1, 3]) {
+    const k = await open('manual&quality=' + quality, {}, SMALL),
+      bad = [];
+    await undrawn(k);
+    let i = 0;
+    for (const id of ['springs', 'lagoon', 'maple', 'square', 'rooftop', 'snow', 'neon', 'springs']) {
+      await k.start(id, i % 3);
+      const said = await shaders(k, i++ % 2 === 1);
+      if (said.late) bad.push(`${id} ${said.late}`);
+    }
+    ok(`quality ${quality}: no shader comes late, in a show or on the title after it ${bad}`, !bad.length);
+    await k.close();
+  }
+}
+
 /** For hours: whatever a garden brings along it has to take with it again. */
 async function loops() {
   const k = await open('manual&quality=1&attract=3', {}, SMALL),
     cdp = await k.p.context().newCDPSession(k.p);
   await cdp.send('Performance.enable');
-  await k.ev(() => {
-    for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'])
-      WebGL2RenderingContext.prototype[f] = () => {};
-  });
+  await undrawn(k);
   const rows = [];
   const count = async () => {
     for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage');
@@ -436,30 +569,17 @@ async function loops() {
       heap: +(m('JSHeapUsedSize') / 1e6).toFixed(1),
     };
   };
-  const late = [],
+  const tardy = [],
     lost = [];
   // always in the same order, so that every lap can be held against the one before it
   const order = ['lagoon', 'maple', 'square', 'rooftop', 'snow', 'neon', 'springs'];
   for (let i = 0; i < LAPS; i++) {
     const id = order[i % 7];
     await k.start(id, Math.floor(i / 7) % 3);
-    const said = await k.ev(async () => {
-      const I = __game.R.renderer.info,
-        had = new Set(I.programs.map(q => q.id)),
-        t0 = performance.now(),
-        out = { late: 0, stars: 0 };
-      for (let n = 0; __game.mode === 'attract' && performance.now() - t0 < 80000; n++) {
-        __game.adv(0.25, 1 / 24);
-        if (!__game.game.veiled && __game.mode === 'attract') __game.render();
-        out.late = I.programs.filter(q => !had.has(q.id)).length;
-        if (__game.attract?.phase === 'end') out.stars = document.querySelectorAll('.aend .i:not(.off)').length;
-        await new Promise(r => setTimeout(r));
-      }
-      return out;
-    });
+    const said = await shaders(k);
     await k.calm();
     await k.ev(() => __game.render());
-    if (said.late) late.push(id);
+    if (said.late) tardy.push(id);
     if (said.stars < 3) lost.push(id);
     if (i % 7 === 6) {
       rows.push(await count());
@@ -467,7 +587,7 @@ async function loops() {
     }
   }
   ok(`${LAPS} gardens, three stars or more in each ${lost}`, !lost.length);
-  ok(`no shader comes late ${late}`, !late.length);
+  ok(`no shader comes late ${tardy}`, !tardy.length);
   if (rows.length < 6) return ok('at least 42 of them, to compare', false);
   // after three laps every day of every garden has been seen once. From then on each lap is held against the same days three laps before
   for (const n in rows[0]) {
@@ -480,7 +600,7 @@ async function loops() {
   }
   await k.close();
 }
-const all = { flow, trace, live, loops };
+const all = { flow, edges, trace, live, late, loops };
 for (const n of only ? [only] : Object.keys(all))
   try {
     await all[n]();
