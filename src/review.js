@@ -53,7 +53,10 @@ export function slowest(served) {
   for (const step of STEPS) {
     if (own[step.key] === null) continue;
     const s = { ...step, ...own[step.key] };
-    const times = served.filter(g => g[s.from] != null && g[s.to] != null).map(g => g[s.to] - g[s.from]);
+    // friends wait for one another, and that is no fault of anybody's (sim/friends.js)
+    const times = served
+      .filter(g => g[s.from] != null && g[s.to] != null && !(step.key === 'photo' && g.friends))
+      .map(g => g[s.to] - g[s.from]);
     if (times.length < FEWEST) continue;
     const mean = times.reduce((a, b) => a + b, 0) / times.length,
       over = mean - s.usual;

@@ -11,8 +11,11 @@ import {
   groupAt,
   isFriend,
   kept,
+  slowest,
   together,
+  whyWait,
 } from '../../src/sim/friends.js';
+import { doA } from '../../src/sim/actions.js';
 import { admit, asks, createSim, dropIns, followersOf, pose, regulars, resolveA, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
@@ -126,6 +129,37 @@ garden('lagoon');
   ok('that single can sit down on a free mat again', resolveA(S, S.players[0])?.label === 'Rest here');
   step(S, [{ a: true }, {}]);
   ok('and does', !followersOf(S, 0).length);
+}
+{
+  garden('neon');
+  const S = day({ led: 1, mats: 0, ledStrange: 1 }),
+    g = S.guests.find(g => g.name === 'S0');
+  Object.assign(g, { state: 'mat', spot: 0, leader: -1 });
+  S.mats[0] = g.id;
+  S.players[0].x = L.mats[1].x;
+  doA(S, S.players[0], { act: 'mat', kind: 'mat', i: 1, x: L.mats[1].x, z: L.mats[1].z });
+  ok('whoever has a place under the arch does not sit down', S.guests.find(g => g.name === 'Gus').state === 'follow');
+  const q = day({ strange: 3, ledStrange: 1 }),
+    p = q.players[0],
+    dry = q.guests.at(-1);
+  doA(q, p, { act: 'mat', kind: 'mat', i: 1, x: L.mats[1].x, z: L.mats[1].z });
+  run(q, 20);
+  ok('a dryer is only a seat for somebody who is resting', dry.state === 'mat' && !dry.poof);
+}
+{
+  garden('snow');
+  const S = day({ posing: 2, mats: 1 });
+  ok(`the hints know whom they are waiting for: ${whyWait(S)}`, /^Bring Pip/.test(whyWait(S)));
+  const T = day();
+  for (const [i, k] of WHO.entries())
+    admit(T, [k, 0, k, null, null], { state: 'wait', cushion: i, ...L.cushions[i], friends: 1 });
+  ok(
+    'and whom to start with',
+    T.guests
+      .filter(g => slowest(T, g))
+      .map(g => g.species)
+      .join() === 'capybara',
+  );
 }
 for (const id of SPAS) {
   garden(id);
