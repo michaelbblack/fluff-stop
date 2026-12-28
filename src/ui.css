@@ -1435,6 +1435,7 @@ kbd {
   color: #7a4038;
 }
 @media (prefers-reduced-motion: reduce) {
+  .ago,
   .bob {
     animation: none;
   }
@@ -1578,6 +1579,128 @@ kbd {
 .hud.closing .ask,
 .hud.demo .ask,
 .hud.prac .ask {
+  display: none !important;
+}
+/* the title screen plays by itself: a soft cut, and the few words over the garden */
+.veil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#a9e3e6, #ffd9b8 60%, #ffb7cf);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.veil.on {
+  opacity: 1;
+}
+.veil.now {
+  transition: none;
+}
+.veil p {
+  margin: 0;
+  font-size: 2.6em;
+  color: #7a4038;
+}
+.att {
+  position: absolute;
+  inset: 0;
+  display: none;
+}
+.att.on {
+  display: block;
+}
+.abar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.adem {
+  min-width: 11em;
+  padding: 0.35em 1em 0.55em;
+  text-align: center;
+  white-space: nowrap;
+}
+.adem b {
+  display: block;
+  font: 400 1.7em 'Mochiy Pop One';
+  color: #d8503f;
+}
+.adem span {
+  font-size: 1.25em;
+}
+/* between the score with its paw and the photo cards */
+.alow {
+  position: absolute;
+  left: 53%;
+  bottom: 1.1em;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+}
+.ago {
+  padding: 0.42em 1.1em 0.5em;
+  font-size: 2.3em;
+  white-space: nowrap;
+  color: #fff8ec;
+  background: #d8503f;
+  border-radius: 2em;
+  box-shadow:
+    0 0.14em 0 #a8483c,
+    0 0.35em 0.8em rgba(70, 30, 50, 0.35);
+  animation: agopulse 2s ease-in-out infinite;
+}
+@keyframes agopulse {
+  50% {
+    transform: scale(1.06);
+  }
+}
+.acap {
+  margin: 0;
+  padding: 0.4em 1.1em 0.5em;
+  font-size: 1.55em;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.acap.on {
+  opacity: 1;
+}
+.aend {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.aend h1 {
+  font-size: 4.4em;
+  color: #fff8ec;
+  text-shadow:
+    0 0.06em 0 #a8483c,
+    0 0.15em 0.4em rgba(90, 30, 40, 0.6);
+}
+.aend .stars {
+  justify-content: center;
+  margin-top: 0.6em;
+}
+/* in a small window the score and the photo cards are drawn larger, and leave less room between them */
+@media (max-width: 1100px), (max-height: 620px) {
+  .alow {
+    left: 54%;
+    font-size: 0.88em;
+  }
+}
+/* smaller than in play: here the ring only has to be seen, and it must not lie across the cards */
+.hud.attract .dial {
+  font-size: 0.78em;
+}
+.hud.attract.closing .dial,
+.hud.attract .pawm b,
+.hud.attract .callout,
+.hud.attract .ask {
   display: none !important;
 }
 .curtain {

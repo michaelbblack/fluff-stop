@@ -17,6 +17,11 @@ Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers,
 
 In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (90 seconds).
 
+## The title screen plays by itself
+Nobody touches anything for 35 seconds (90 if somebody has already joined), and the title screen shows a day in one of the seven gardens, like an old arcade machine. It comes in three scenes, about 80 seconds in all, with the real rules and the real score. Any button, key, click or tap goes back to the title, and that press does nothing else. Left alone, the next garden follows about 28 seconds after the last one ended, and all seven come round before any comes again. Nothing about it is saved.
+
+`src/app/attract.js` runs it. `src/attract-days.js` holds three days per garden that are known to end with three or four stars, their scenes and their captions. A change to the rules, the bots or the gardens can spoil them: `tools/test.mjs` then fails, and `tools/attract-days.mjs` shows what each day does now. `?attract=5` makes it start after five seconds, `?attract=0` switches it off, and pages with `?manual` have to ask for it.
+
 ## The gardens
 Stars open gardens. Your best day in each garden counts, with the regulars or with drop-ins. "Open all gardens" on the garden screen (X) opens them early.
 
@@ -125,7 +130,7 @@ The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in
 
 ## Where things are
 - `src/sim.js` and `src/sim/`: the rules. Plain objects and numbers, no graphics, and the same presses always give the same day. `rules.js` has every number worth tuning.
-- `src/app/`: the running game. `context.js` holds everything shared, including `game`, the one object for state that changes. `loop.js` is one frame, `flow.js` moves between screens, `menus.js` handles input outside play, `effects.js` turns events into sound and sparkle.
+- `src/app/`: the running game. `context.js` holds everything shared, including `game`, the one object for state that changes. `loop.js` is one frame, `flow.js` moves between screens, `menus.js` handles input outside play, `attract.js` plays by itself while nobody is there, `effects.js` turns events into sound and sparkle.
 - `src/level.js` has the gardens, `src/tricks.js` their special rules, `src/bot.js` the helper, `src/ui.js` and `src/ui.css` the words and menus on screen.
 - `chars*` and `cat-*` are the characters, `env*` and `city-*` the scenery, `props*` and `gadgets.js` the things you use, `audio.js` all music and sound.
 - `tools/`: tests and previews.
@@ -138,7 +143,7 @@ The build also writes `dist/site`, the same game as an installable web app that 
 Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes so much that old scores cannot be reached or compared any more, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden. The scarf trio only adds a little on top, so best scores and stars stayed as they were. Only the Rooftop's golden lantern moved, from 5,000 to 5,500; whoever had reached it before keeps it (`fluff.lamps`).
 
 ## Check it
-`tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.
+`tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/attract.mjs [flow|trace|live|loops]` checks the title screen that plays by itself: every way to end it, that it leaves no trace, and that it can run for hours. `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.
 
 `tools/hooks.mjs` tries every place where a garden plan can join in, `tools/saves.mjs` moves stars about in a browser that won't write. `tools/bumps.mjs [garden]` tests collisions, `tools/tryouts.mjs [garden]` plays the garden lessons with clumsy pupils, `tools/tryout-live.mjs <garden>` does it in the real game, `tools/game.mjs tools/late-shaders.mjs 'manual&quality=1&nodemo&all&garden=neon' 240x135` looks for mid-day shader work.
 

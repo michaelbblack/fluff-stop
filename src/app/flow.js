@@ -9,13 +9,22 @@ import { drawChoose, drawGardens, drawPlan, drawResults } from './draw.js';
 import { tick } from './loop.js';
 import { clearViews, setStaff } from './views.js';
 export function go(m) {
-  if (game.home && game.home !== L.id) {
-    const h = game.home;
-    game.home = null;
+  const away = game.home && game.home !== L.id;
+  if (away && !(m === 'title' && game.abroad)) {
     game.prac = null;
-    return travel(h, () => go(m));
+    return travel(game.home, () => {
+      game.home = null;
+      go(m);
+    });
   }
-  game.home = null;
+  if (!away) {
+    game.home = null;
+    game.abroad = false;
+  }
+  const after = game.mode === 'attract'; // straight out of the garden it was playing: no waiting now, see warmTitle
+  game.warming = 0;
+  game.veiled = false;
+  ui.veil(false);
   game.mode = m;
   game.modeStart = game.time;
   game.prac = null;
@@ -28,9 +37,13 @@ export function go(m) {
   if (m === 'title') {
     audio.setScene('title');
     newDay(true);
-    for (let i = 0; i < 60 * 42; i++) tick();
+    if (after) {
+      game.warming = 60 * 42;
+      game.veiled = true;
+      ui.veil(true, '', true);
+    } else for (let i = 0; i < 60 * 42; i++) tick();
     game.day.events.length = 0;
-    look('title', cam.to ? 2.4 : 0);
+    look('title', cam.to && !after ? 2.4 : 0);
     ui.title(game.slots, inp);
   }
   if (m === 'choose') {

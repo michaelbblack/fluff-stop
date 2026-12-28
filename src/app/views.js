@@ -10,14 +10,14 @@ import { REST } from '../sim.js';
 import { strokePhase } from './feel.js';
 import { clearScarves, lookFor, syncScarves, waves } from './scarves.js';
 import { patternOf } from '../scarf.js';
-import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
+import { LOOKS, PCOL, castOf, clamp, game, ringGeo, scene, smooth } from './context.js';
 /* ---------- views: sim objects -> characters ---------- */
 export const staff = [null, null],
   gv = new Map(),
   itemObj = new Map(),
   heights = new Map();
 export function setStaff(i) {
-  const p = game.picks[i],
+  const p = castOf(i),
     [k, c] = LOOKS[p.look];
   const s = staff[i];
   if (s && s.k === k && s.c === c) {
@@ -289,7 +289,7 @@ export function syncViews(dt, al) {
         ? 'pet'
         : waves(g)
           ? 'wave'
-          : game.mode === 'outro' && REST[g.state]
+          : (game.mode === 'outro' || (game.mode === 'attract' && game.day.over)) && REST[g.state]
             ? 'wave'
             : g.state === 'soak'
               ? 'soak'

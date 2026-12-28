@@ -1567,6 +1567,7 @@ export function createProps(scene, { quality = 2 } = {}) {
       )
         o.geometry.dispose();
     });
+    for (const g of [...Object.values(paste), ...Object.values(bloomG)]) g.dispose(); // only the one in use hangs in the garden
   }
   return { root, update, setHighlight, setCameraVisible, dispose };
 }

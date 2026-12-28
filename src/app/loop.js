@@ -6,6 +6,7 @@ import { LEVEL as L, ORDER } from '../level.js';
 import { save } from '../saves.js';
 import { DT, bustle, neglect, step } from '../sim.js';
 import { createSmooth } from '../smooth.js';
+import { attention, stepAttract, warmTitle } from './attract.js';
 import { look, updateCam } from './camera.js';
 import { Q, R, audio, camera, game, hints, inp, quality, settings, ui } from './context.js';
 import { bestKey, isOpen, newDay } from './days.js';
@@ -28,7 +29,7 @@ export function tick() {
     game.prac.people = people();
     game.prac.before();
   }
-  game.day.tapWork = settings.work === 'tap';
+  game.day.tapWork = settings.work === 'tap' && game.mode !== 'attract'; // those days are proven with paws that hold on
   step(
     game.day,
     [0, 1].map(i => (game.bots[i] ? game.bots[i](game.day) : latch[i])),
@@ -87,7 +88,7 @@ export const smoother = createSmooth({
   R,
   setFurDetail,
   quality,
-  auto: () => settings.quality === 'auto' && !Q.has('quality'),
+  auto: () => settings.quality === 'auto' && !Q.has('quality') && game.mode !== 'attract',
   saveQ: q => q >= 0 && save('autoq3', { q, at: Date.now() }),
   state: () => (game.mode === 'play' ? game.day.time : -1),
 });
@@ -126,7 +127,8 @@ function energy(dt) {
     to = bustle(game.day);
     const left = game.day.dayLength - game.day.time;
     if (left < LAST) to = Math.max(to, left < 20 ? 0.85 : 0.6);
-  } else if (game.mode === 'demo') to = game.demo.d.fast ? 0.95 : 0.12;
+  } else if (game.mode === 'attract') to = bustle(game.day);
+  else if (game.mode === 'demo') to = game.demo.d.fast ? 0.95 : 0.12;
   else game.busy = 0;
   game.busy += (to - game.busy) * (1 - Math.exp(-dt / (to > game.busy ? 3 : 7)));
   return game.busy;
@@ -156,7 +158,7 @@ function rainChecks() {
 export function update(dt, devs) {
   if (game.moving) return;
   game.time += dt;
-  if (!game.savesOpen) menus(devs);
+  if (!attention(dt) && !game.savesOpen) menus(devs);
   // a menu choice can set off a trip to another garden: this frame has nothing left to update
   if (game.moving) return;
   ui.wake(inp.asleep);
@@ -165,13 +167,18 @@ export function update(dt, devs) {
       const d = devs[s];
       if (d) ui.heard(i, d.live && (!!(d.mx || d.mz) || d.a || d.b || d.x || d.y || d.start));
     });
-  if (game.mode !== 'play' || game.prac) audio.prewarm(game.mode === 'demo' || game.prac ? 3 : 7);
+  if (game.mode !== 'play' || game.prac)
+    audio.prewarm(game.mode === 'demo' || game.mode === 'attract' || game.prac ? 3 : 7);
   if (game.mode === 'title' && audio.state !== game.soundScene) {
     game.soundScene = audio.state;
     ui.muted = game.soundScene === 'suspended';
     ui.title(game.slots, inp);
   }
-  if (game.mode === 'title') {
+  if (game.mode === 'attract') {
+    stepAttract(dt);
+    if (game.mode !== 'attract') return; // back to the title: the next frame starts there
+  } else if (game.mode === 'title' && game.warming) warmTitle();
+  else if (game.mode === 'title') {
     simulate(dt, {});
     if (game.day.over || game.day.time > 200) {
       newDay(true);
@@ -246,7 +253,7 @@ export function update(dt, devs) {
   audio.setIntensity(energy(dt));
   audio.setTrouble(game.mode === 'play' && !game.prac ? neglect(game.day) : 0);
   lastMinute();
-  syncViews(dt, game.mode === 'play' || game.mode === 'title' || game.mode === 'demo' ? game.tickDebt / DT : 1);
+  syncViews(dt, ['play', 'title', 'demo', 'attract'].includes(game.mode) ? game.tickDebt / DT : 1);
   game.env.update(dt, game.day, camera);
   game.props.update(dt, game.day);
   game.extras.update(dt, game.day, game.fx);
@@ -266,7 +273,7 @@ export function update(dt, devs) {
           : null,
     );
   }
-  if (game.mode === 'play' || (game.mode === 'demo' && !game.demo.d.fast)) strokes(dt);
+  if (game.mode === 'play' || game.mode === 'attract' || (game.mode === 'demo' && !game.demo.d.fast)) strokes(dt);
   audio.loop('water', game.mode !== 'load');
   audio.loop('birds', sky < 0.75 && L.theme !== 'winter');
   audio.loop('crickets', sky > 0.8 && L.theme !== 'winter');
@@ -275,14 +282,16 @@ export function update(dt, devs) {
     game.mode === 'intro' ||
     game.mode === 'outro' ||
     game.mode === 'pause' ||
-    game.mode === 'demo'
+    game.mode === 'demo' ||
+    game.mode === 'attract'
   ) {
     const tm = tipMode(),
       hu = [0, 1].map(i => !game.bots[i] && game.slots[i] !== 'helper');
     if (game.mode === 'play')
       ui.tips = game.prac || tm === 'none' ? [null, null] : hints.update(game.day, dt, hu, tm === 'auto');
     else ui.tips = [null, null];
-    const ds = tm === 'none' || game.mode === 'demo' ? [] : game.slots.filter((q, i) => hu[i] && q);
+    const ds =
+      tm === 'none' || game.mode === 'demo' || game.mode === 'attract' ? [] : game.slots.filter((q, i) => hu[i] && q);
     ui.asking(
       ds.length
         ? [...new Set(ds.map(q => inp.glyph(q, 'h')))]
@@ -303,7 +312,7 @@ export function update(dt, devs) {
       dt,
       project,
       inp,
-      game.mode === 'demo' ? [game.demo.dev, game.demo.dev] : game.slots,
+      game.mode === 'demo' ? [game.demo.dev, game.demo.dev] : game.mode === 'attract' ? [null, null] : game.slots,
       heights,
       game.prevBest,
     );
@@ -329,20 +338,22 @@ export function frame(now) {
     dt = Math.min(0.1, real);
   game.lastFrame = now;
   const devs = inp.poll(now);
-  smoother.frame(real, { ...own }, game.mode === 'play' || game.mode === 'demo');
+  // what the title plays by itself is no measure of anything, and leaves no note in the diary
+  if (game.mode !== 'attract' && !game.warming)
+    smoother.frame(real, { ...own }, game.mode === 'play' || game.mode === 'demo');
   own.ui = own.photo = 0;
   const a = performance.now();
   update(dt, devs);
   own.sim = performance.now() - a - own.ui - own.photo;
-  if (game.moving) return;
+  if (game.moving || game.veiled) return;
   const sm = R.renderer.shadowMap;
   sm.autoUpdate = false;
-  sm.needsUpdate = (game.mode !== 'play' && game.mode !== 'demo') || (frame.n = (frame.n | 0) + 1) % 2 === 0;
+  const plays = game.mode === 'play' || game.mode === 'attract';
+  sm.needsUpdate = (!plays && game.mode !== 'demo') || (frame.n = (frame.n | 0) + 1) % 2 === 0;
   /* shadows every other frame while playing: from up here nobody can tell, and it is a fifth of the work */ if (
-    frame.far !==
-    (game.mode === 'play')
+    frame.far !== plays
   ) {
-    frame.far = game.mode === 'play';
+    frame.far = plays;
     smoother.far(frame.far);
   }
   const b = performance.now();

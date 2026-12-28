@@ -9,10 +9,12 @@ import { audio, clamp, game, inp, settings, ui } from './context.js';
 import { callOf } from './draw.js';
 import { smoother } from './loop.js';
 /* ---------- events -> sound, sparkle, UI ---------- */
+/** Nobody is playing: no rumble, and no words for whoever would hold the buttons. */
+const watching = () => game.mode === 'demo' || game.mode === 'attract';
 export const pan = x => clamp(x / 10, -0.7, 0.7),
   hap = (i, a, b, ms) => {
     if (game.slots[i] && game.slots[i] !== 'helper')
-      game.mode !== 'demo' && settings.rumble && inp.rumble(game.slots[i], a, b, ms);
+      !watching() && settings.rumble && inp.rumble(game.slots[i], a, b, ms);
   };
 const LATE = { nodOff: 'doze', boilOver: 'kettle', poof: 'poof', cool: 'stove', wilt: 'wilt' };
 const pawText = () => {
@@ -93,7 +95,7 @@ function showGift(e, y) {
   if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });
   const [w, sub] = e.sits ? SAYS.sits : e.hips ? SAYS.hips : SAYS[e.trait];
   // in words the first three times a day, at the feet of whoever has the gift; after that the sparkle says it
-  if (!w || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
+  if (!w || game.mode === 'attract' || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
   const day = (game.giftSaid ||= {}),
     p = game.day.players[e.p];
   if (day.S !== game.day) Object.assign(day, { S: game.day, 0: 0, 1: 0 });
@@ -209,7 +211,7 @@ export function handle(e) {
     case 'invite':
       play('voice_' + e.species);
       game.fx.burst('hearts', e.x, y + 1, e.z, { count: 3 });
-      if (game.mode !== 'demo') ui.used(e.p, 'Invite');
+      if (!watching()) ui.used(e.p, 'Invite');
       break;
     case 'out':
       play('hop');
@@ -264,7 +266,7 @@ export function handle(e) {
     case 'drop':
       // no buzz and a dull sound: it is only on the ground
       play('thunk', { gain: 0.55 });
-      if (['towel', 'pot'].includes(e.item.kind) && game.slots[e.p] !== 'helper')
+      if (['towel', 'pot'].includes(e.item.kind) && game.mode !== 'attract' && game.slots[e.p] !== 'helper')
         ui.float(e.x, 1.1, e.z, '<span class="think">Just on the ground</span>', '', 1.2);
       break;
     case 'tip':
@@ -304,7 +306,7 @@ export function handle(e) {
       break;
     case 'pause':
       ui.paused(e.p);
-      if (game.slots[e.p] === 'helper') break;
+      if (game.slots[e.p] === 'helper' || game.mode === 'attract') break;
       play('ui_back', { gain: 0.4 });
       if (e.early && (game.told.hold = (game.told.hold || 0) + 1) < 5)
         ui.float(e.x, 0, e.z + 0.5, '<span class="think">Hold the button down</span>', '', 1.6);
@@ -441,6 +443,7 @@ export function handle(e) {
       }
       break;
     case 'hint':
+      if (game.mode === 'attract') break;
       play('ui_move', { gain: 0.6 });
       ui.float(e.x, 1.9, e.z, `<span style="font-size:.7em">${e.text}</span>`, '', 1.5);
       break;

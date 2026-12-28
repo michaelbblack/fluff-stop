@@ -193,9 +193,15 @@ export function createUI() {
     hud = el('<div class="hud"></div>'),
     over = el('<div></div>'),
     flash = el('<div id="flash"></div>'),
-    cur = el('<div class="curtain"></div>');
+    cur = el('<div class="curtain"></div>'),
+    // a soft cut over the garden, but under the words of whatever screen is up
+    veil = el('<div class="veil"><p class="disp"></p></div>'),
+    // and what stands over a garden that plays by itself: whose turn it really is, which garden, and one line about it
+    att = el(
+      '<div class="att"><div class="aend"></div><div class="alow"><p class="acap paper"></p><div class="abar"><div class="adem paper"><b>Demo</b><span></span></div><div class="ago disp"></div></div></div></div>',
+    );
   hud.style.display = 'none';
-  root.append(hud, scr, over, flash, cur);
+  root.append(hud, veil, att, scr, over, flash, cur);
   const size = () => {
     root.style.fontSize = Math.max(8.5, Math.min(innerWidth / 1600, innerHeight / 900) * 16) + 'px';
   };
@@ -362,9 +368,38 @@ export function createUI() {
         'garden',
       );
     },
-    curtain(name) {
-      cur.innerHTML = name ? `<div><div class="mark">${ICON.mark}</div><p>Off to ${name}</p></div>` : cur.innerHTML;
-      cur.classList.toggle('on', !!name);
+    curtain(say) {
+      cur.innerHTML = say ? `<div><div class="mark">${ICON.mark}</div><p>${say}</p></div>` : cur.innerHTML;
+      cur.classList.toggle('on', !!say);
+    },
+    veil(on, say = '', now = false) {
+      veil.classList.toggle('now', now);
+      veil.classList.toggle('on', on);
+      if (on) veil.firstChild.textContent = say;
+    },
+    /** The garden plays by itself. d: { name, who: [names], go: what to do to start }, or null when somebody is there. */
+    attract(d) {
+      hud.classList.toggle('attract', (api.showing = !!d));
+      att.classList.toggle('on', !!d);
+      if (d) {
+        att.querySelector('.adem span').textContent = d.name;
+        att.querySelector('.ago').textContent = d.go;
+        tags.forEach((t, i) => (t.textContent = d.who[i]));
+      }
+      api.attractSay('');
+      api.attractEnd(null);
+    },
+    attractSay(text) {
+      const c = att.querySelector('.acap');
+      if (c._t === text) return;
+      c._t = text;
+      c.classList.toggle('on', !!text);
+      if (text) c.textContent = text; // an old line keeps its words while it fades
+    },
+    attractEnd(d) {
+      att.querySelector('.aend').innerHTML = d
+        ? `<h1 class="pop">${['One star', 'Two stars', 'Three stars', 'Four stars'][d.stars - 1]}!</h1><div class="stars">${LV.stars.map((s, i) => `<span class="i pop ${i < d.stars ? '' : 'off'}" style="animation-delay:${0.25 + i * 0.22}s">${ICON.star}</span>`).join('')}</div>`
+        : '';
     },
     plan(d, inp) {
       if (LV.page) return set(dayOffPlan(d, inp), 'plan');
@@ -1250,7 +1285,9 @@ export function createUI() {
         d = devs[i];
       let t = '';
       const o2 = S.players[1 - i];
-      if (d !== 'helper' && p.work) {
+      if (api.showing)
+        t = ''; // nobody holds these buttons
+      else if (d !== 'helper' && p.work) {
         const k = key(d, p.work.btn || (p.work.kind === 'pet' ? 'x' : 'a'), inp),
           asked = p.work.kind === 'ask';
         if (q.was !== p.work) {

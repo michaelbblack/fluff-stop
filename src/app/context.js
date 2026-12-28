@@ -102,7 +102,12 @@ export const game = {
   pendingPhoto: null,
   seedN: 0,
   moving: false,
-  home: null,
+  home: null, // the garden to go back to after a visit somewhere else
+  abroad: false, // the title screen may stay where the last look at a garden ended. Whoever goes on goes home first
+  attract: null, // what the title screen plays by itself (attract.js)
+  cast: null, // and who plays there, in place of the picks
+  warming: 0, // ticks the title's garden still has to play before it is worth seeing
+  veiled: false, // nothing of the garden is to be seen, so there is nothing to draw
   opened: [],
   gardenSel: 0,
   told: {},
@@ -124,5 +129,7 @@ export const game = {
   lastSec: 0,
   wasAsleep: false,
 };
+/** Who player i is: their own pick, or whoever stands in while the title screen plays by itself. */
+export const castOf = i => (game.cast || game.picks)[i];
 export const ringGeo = new THREE.RingGeometry(0.36, 0.47, 40).rotateX(-Math.PI / 2);
 export const hints = createHints();

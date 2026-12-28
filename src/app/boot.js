@@ -8,6 +8,7 @@ import { LEVEL as L, LEVELS, setLevel } from '../level.js';
 import { createProps } from '../props.js';
 import { carryOver, load } from '../saves.js';
 import { clearLine, findPath, guestById, needOf } from '../sim.js';
+import { startAttract } from './attract.js';
 import { cam, frameShots, look } from './camera.js';
 import { $, Q, R, audio, camera, game, hints, inp, quality, scene, settings, ui } from './context.js';
 import { isOpen, setStage, travel } from './days.js';
@@ -87,6 +88,12 @@ async function boot() {
     get demo() {
       return game.demo;
     },
+    /** What the title screen plays by itself, and start(garden, which day) to have it at once. */
+    get attract() {
+      return game.attract;
+    },
+    startAttract,
+    game,
     get prac() {
       return game.prac;
     },

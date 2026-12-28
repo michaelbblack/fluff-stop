@@ -704,35 +704,35 @@ function make(L, coat, apronColor, who) {
       uRim: { value: c3(info.rim) },
     });
   }
-  const g = new THREE.InstancedBufferGeometry();
-  g.setIndex(L.attrs.index);
-  for (const k in L.attrs) if (k !== 'index') g.setAttribute(k, L.attrs[k]);
-  const ca = coatOf(L, coat);
-  for (const k in ca) g.setAttribute(k, ca[k]);
-  g.instanceCount = 16;
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.5);
+  // What these are made of is shared with every other animal of the kind, so they cannot be thrown away one by one.
+  // They wait for the next animal that looks the same: otherwise every change of staff would leave some behind on the graphics card
+  const worn = [];
+  const wear = (kind, attrs, coats) => {
+    const free = ((L.bodies ||= {})[kind + coat] ||= []);
+    let q = free.pop();
+    if (!q) {
+      q = new THREE.InstancedBufferGeometry();
+      q.setIndex(attrs.index);
+      for (const k in attrs) if (k !== 'index') q.setAttribute(k, attrs[k]);
+      for (const k in coats) q.setAttribute(k, coats[k]);
+      q.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.5);
+    }
+    q.instanceCount = 16;
+    worn.push([free, q]);
+    return q;
+  };
+  const g = wear('', L.attrs, coatOf(L, coat));
   const fur = new THREE.Mesh(g, sp.real ? catFurMaterial(U, Q > 0) : furMaterial(TEX, U, Q > 0));
   fur.castShadow = fur.receiveShadow = true;
   fur.customDepthMaterial = sp.real ? catDepthMaterial(U) : furDepthMaterial(U);
   let geoLo = g,
     geoHi = null;
-  if (L.hi) {
-    geoHi = new THREE.InstancedBufferGeometry();
-    geoHi.setIndex(L.hiAttrs.index);
-    for (const k in L.hiAttrs) if (k !== 'index') geoHi.setAttribute(k, L.hiAttrs[k]);
-    for (const k in L.hiCoat) geoHi.setAttribute(k, L.hiCoat[k]);
-    geoHi.instanceCount = 16;
-    geoHi.boundingSphere = g.boundingSphere;
-  }
+  if (L.hi) geoHi = wear('hi ', L.hiAttrs, L.hiCoat);
   if (L.far) wearPlain();
   /** The plainer body for when this guest is small on screen. */
   function wearPlain() {
     geoHi = g;
-    geoLo = new THREE.InstancedBufferGeometry();
-    geoLo.setIndex(L.far.attrs.index);
-    for (const k in L.far.attrs) if (k !== 'index') geoLo.setAttribute(k, L.far.attrs[k]);
-    for (const k in L.far.coats[coat]) geoLo.setAttribute(k, L.far.coats[coat][k]);
-    geoLo.boundingSphere = g.boundingSphere;
+    geoLo = wear('far ', L.far.attrs, L.far.coats[coat]);
   }
   const face = new THREE.Mesh(faceOf(L, coat), sp.real ? catFaceMaterial(U) : faceMaterial(U));
   face.matrixAutoUpdate = false;
@@ -1108,6 +1108,7 @@ function make(L, coat, apronColor, who) {
       apron?.material.dispose();
       tufts?.forEach(m => m.material.dispose());
       brush?.material.dispose();
+      for (const [free, q] of worn.splice(0)) free.push(q);
     },
   }; // baked geometry stays shared
   if (staff) api.setApron = v => U.uApron.value.set(v);

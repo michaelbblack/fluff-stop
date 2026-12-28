@@ -50,7 +50,7 @@ export function strokes(dt) {
       return;
     }
     const T = STROKE[w.kind] || planHere().strokes?.[w.kind] || STROKE.pet,
-      mine = game.slots[i] !== 'helper' || game.mode === 'demo',
+      mine = (game.slots[i] !== 'helper' && game.mode !== 'attract') || game.mode === 'demo',
       strong = p.trait === 'bee' && knack(p, w.kind) > 1;
     if (h.kind !== w.kind) {
       h.kind = w.kind;

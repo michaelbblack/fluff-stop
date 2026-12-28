@@ -132,6 +132,8 @@ export function warm() {
     c.update(1 / 60, { speed: 0, pose: 'stand', wet: 0.5, fluff: 0.5, happy: 1, t: 1, look: null, workPhase: 0 });
     at(c.group);
   }
+  // Their own shadow materials were prepared for the lamps of the garden before this one, and only the next new guest would notice
+  for (const c of [...cast, ...staff.map(s => s?.ch)]) if (c) c.meshes.fur.customDepthMaterial.needsUpdate = true;
   // All shadows share one material, and it only gets a new shader when a single thing and one of many follow each other. So something
   // of many goes last, and the scenery, which comes first in the next pass, is prepared now and not when that happens in mid-day.
   const last = oneOfMany();

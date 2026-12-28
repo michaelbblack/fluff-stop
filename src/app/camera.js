@@ -24,7 +24,7 @@ export function updateCam(dt) {
     cam.l.lerpVectors(cam.from.l, cam.to.l, e);
     cam.f = cam.from.f + (cam.to.f - cam.from.f) * e;
   }
-  const sway = game.mode === 'play' ? 0.04 : 0.16;
+  const sway = game.mode === 'play' || game.mode === 'attract' ? 0.04 : 0.16;
   camera.position.set(
     cam.p.x + Math.sin(game.time * 0.17) * sway * 2,
     cam.p.y + Math.sin(game.time * 0.23) * sway,

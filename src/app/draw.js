@@ -3,7 +3,7 @@ import { LEVEL as L, LEVELS, ORDER } from '../level.js';
 import { choiceOf, guestBook, planHere } from '../plans/index.js';
 import { lamps, load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
-import { LOOKS, game, inp, quality, settings, ui } from './context.js';
+import { LOOKS, castOf, game, inp, quality, settings, ui } from './context.js';
 import { bestKey, bestOf, gardens, isOpen, litOf, starsOf, total } from './days.js';
 import { smoother } from './loop.js';
 import { isDead } from './menus.js';
@@ -25,8 +25,8 @@ export const drawGardens = () =>
     inp,
   );
 export const setRoles = () => [game.picks[0].role, game.picks[1].role],
-  traitOf = i => LOOKS[game.picks[i].look][2],
-  callOf = i => ['call_' + LOOKS[game.picks[i].look][0], { pitch: LOOKS[game.picks[i].look][3] }];
+  traitOf = i => LOOKS[castOf(i).look][2],
+  callOf = i => ['call_' + LOOKS[castOf(i).look][0], { pitch: LOOKS[castOf(i).look][3] }];
 export const people = () => {
   const a = [0, 1].filter(i => game.slots[i] !== 'helper');
   return a.length ? a : [0];

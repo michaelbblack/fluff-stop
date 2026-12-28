@@ -32,7 +32,15 @@ export const bestOf = id => Math.max(...['regulars', 'dropins'].map(m => load(be
 function loadLevel(id) {
   // a new garden is a new world; the animals, sounds and screens carry over
   clearViews();
+  const many = [];
+  scene.traverse(o => o.isInstancedMesh && many.push(o));
   for (const o of [game.stage, game.env, game.props, game.fx, game.extras]) o?.dispose();
+  // where each of the many stood is on the graphics card too, and does not go with their shape
+  for (const o of many) {
+    let top = o;
+    while (top.parent) top = top.parent;
+    if (top !== scene) o.dispose();
+  }
   setLevel(id);
   // the old garden's day knows nothing of the new one's pegs and pools
   game.day = createSim({ roles: setRoles(), traits: [0, 1].map(traitOf) });
@@ -41,7 +49,7 @@ function loadLevel(id) {
   build();
   frameShots();
   warm();
-  if (!game.home) save('garden', id);
+  if (!game.home) save('garden', id); // a visit, or the way back from one, is no choice of theirs
 }
 function build() {
   game.env = createEnv(scene, { quality, renderer: R.renderer });
@@ -58,13 +66,17 @@ export function setStage() {
   };
   game.stage = createStage(scene, o) || createPlanStage(scene, o);
 }
-export function travel(id, then) {
-  if (id === L.id) return then();
+/** say: the words on the curtain. always: a curtain even if they are there already. stop(): asked before the loading, true calls it off. first(): done just before it. */
+export function travel(id, then, { say = `Off to ${LEVELS[id].name}`, always, stop, first } = {}) {
+  if (id === L.id && !always) return then();
   game.moving = true;
-  ui.curtain(LEVELS[id].name);
+  ui.curtain(say);
   setTimeout(() => {
     try {
-      loadLevel(id);
+      if (!stop?.()) {
+        first?.();
+        if (id !== L.id) loadLevel(id);
+      }
     } finally {
       game.moving = false;
       smoother.rest(1.5);

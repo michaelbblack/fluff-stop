@@ -1058,7 +1058,8 @@ export function createAudio(context) {
     scene = 'title',
     t01 = 0,
     intensity = 0,
-    ducked = false;
+    ducked = false,
+    level = SFXG; // of the effects
   let bus = null,
     step = 0,
     secIx = 0,
@@ -1200,8 +1201,8 @@ export function createAudio(context) {
       musicLP = filter('lowpass', 6500, musicVol);
     const musicRev = gain(0.3, conv),
       musicSend = gain(musicOn ? MUSIC : 0, musicRev);
-    const sfxVol = gain(sfxOn ? SFXG : 0, master),
-      sfxRev = gain(sfxOn ? SFXG : 0, conv);
+    const sfxVol = gain(sfxOn ? level : 0, master),
+      sfxRev = gain(sfxOn ? level : 0, conv);
     const shaker = new Float32Array(Math.floor(sr * 0.12));
     noise(shaker, sr, 0, 0.12, 1, 4800, 0.9, 'bp', perc(0.22, 2.5), rng(3));
     const rim = new Float32Array(Math.floor(sr * 0.09));
@@ -1596,8 +1597,15 @@ export function createAudio(context) {
     setSfx(on) {
       sfxOn = !!on;
       if (!G) return;
-      ramp(G.sfxVol.gain, on ? SFXG : 0, 0.05);
-      ramp(G.sfxRev.gain, on ? SFXG : 0, 0.05);
+      ramp(G.sfxVol.gain, on ? level : 0, 0.05);
+      ramp(G.sfxRev.gain, on ? level : 0, 0.05);
+    },
+    /** Effects from the next room: nobody is playing, the title screen only shows how it goes. */
+    setSoft(on) {
+      const to = on ? SFXG * 0.35 : SFXG;
+      if (to === level) return;
+      level = to;
+      api.setSfx(sfxOn);
     },
     setScene(s) {
       if (!FORMS[s] || s === scene) return;

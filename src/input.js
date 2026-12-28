@@ -43,6 +43,43 @@ export function createInput() {
     clicks = [],
     devs = {};
   let last = 0;
+  // Is anybody there at all? Counts every press of anything, and every real move of a stick, the mouse or the wheel. For the title
+  // screen, which plays by itself while nobody touches a thing.
+  const life = { pressed: 0, moved: 0 },
+    touching = new Set();
+  let mouse = null;
+  addEventListener('keydown', e => e.repeat || life.pressed++);
+  addEventListener('pointerdown', e => {
+    life.pressed++;
+    touching.add(e.pointerId);
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => touching.delete(e.pointerId));
+  addEventListener('blur', () => touching.clear());
+  addEventListener('pointermove', e => {
+    // a page that changes under a resting mouse sends moves too, all from the same place
+    if (mouse && Math.hypot(e.screenX - mouse.x, e.screenY - mouse.y) < 3) return;
+    if (mouse) life.moved++;
+    mouse = { x: e.screenX, y: e.screenY };
+  });
+  addEventListener('wheel', () => life.moved++, { passive: true });
+  document.addEventListener('visibilitychange', () => life.moved++);
+  /** Any button counts, also the ones the game has no use for. A stick counts when it goes somewhere: one that rests off centre does not. */
+  function feel(r, gp) {
+    const was = r.buttons || [];
+    r.buttons = Array.from(gp.buttons, (b, i) => (i === 6 || i === 7 ? b.value > 0.4 : b.pressed || b.value > 0.4));
+    r.holds = r.buttons.some(Boolean);
+    if (r.buttons.some((v, i) => v && !was[i])) life.pressed++;
+    r.at ||= Array.from(gp.axes);
+    for (let i = 0; i + 1 < Math.min(4, gp.axes.length); i += 2) {
+      const [x, z] = [gp.axes[i], gp.axes[i + 1]],
+        out = Math.hypot(x, z);
+      if (Math.hypot(x - r.at[i], z - r.at[i + 1]) < 0.25) continue;
+      r.at[i] = x;
+      r.at[i + 1] = z;
+      if (out > 0.3) life.moved++;
+      if (out > 0.6) life.pressed++; // pushed on purpose
+    }
+  }
   const used = new Set(Object.values(KEYS).flatMap(k => Object.values(k).filter(v => typeof v === 'string')));
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -93,6 +130,7 @@ export function createInput() {
       if (!r) raw.set(gp.index, (r = { map: {}, rise: new Set(), stuck: null }));
       r.gp = gp;
       r.on = true;
+      feel(r, gp);
       if (r.stuck !== null && r.stuck !== keyOf(gp)) {
         r.stuck = null;
         blurred = false;
@@ -160,6 +198,14 @@ export function createInput() {
   );
   const api = {
     devs,
+    life,
+    get touched() {
+      return touching.size > 0;
+    },
+    /** Is a button, a key or a finger down right now? */
+    get held() {
+      return touching.size > 0 || down.size > 0 || [...raw.values()].some(r => r.on && r.holds);
+    },
     get asleep() {
       return blurred && !document.hasFocus();
     },
