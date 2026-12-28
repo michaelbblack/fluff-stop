@@ -14,6 +14,7 @@ export default async (page, shot) => {
     __game.go('plan');
     __game.adv(3);
   });
+  await page.waitForTimeout(900); // the page slides in on the browser's own clock
   await pic('plan');
   await run(() => {
     __game.go('intro');
