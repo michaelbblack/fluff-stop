@@ -1,6 +1,6 @@
-// Friends: three guests who came together and would like to be in one picture. Each of them has a visit like anybody else's, but
-// what the best of them earned counts once more when all of them are in the same picture.
-// A garden has them when its level says so: friends: { at, ... } (SETTINGS below), or { trams } where they come by tram.
+// Friends: three guests in matching scarves who came together and would like to be in one picture. Each of them has a visit like
+// anybody else's, but what the best of them earned counts once more when all of them are in the same picture.
+// A garden has them when its level says so: friends: { at, ... } (SETTINGS below).
 import { LEVEL as L } from '../level.js';
 import { planHere } from '../plans/index.js';
 import { guestById } from './events.js';
@@ -8,33 +8,32 @@ import { SPECIES } from './numbers.js';
 
 export const SIZE = 3;
 const SETTINGS = {
-  at: [4, 10], // where on the guest list the first of the three stands, counted from 0
-  from: 60, // seconds: nobody comes as a group before that
-  until: 170, // or after that, for it could not be finished: then the same guests come one by one
+  at: [4, 9], // where on the guest list the first of the three stands, counted from 0
+  from: 45, // seconds: nobody comes as a group before that
+  until: 150, // or after that, for it could not be finished: then the same guests come one by one
   slack: 2, // how many guests more than usual the garden may hold for a moment when they arrive
   skip: 2, // how many others may go first while there is no room for three
-  pay: 'best', // the best paid of them counts twice; or a number of points for the picture
 };
 /** What each garden has when friends come to it. A level switches them on with friends: OUTINGS.<garden>, or settings of its own. */
 export const OUTINGS = {
-  springs: { at: [9] }, // one group: with two, a plan from another garden comes too close at quick speed
   lagoon: {},
-  maple: {},
-  square: { trams: [2, 4], pay: 300 }, // by tram there: these two carry a club, and the three who get off are the friends
-  rooftop: {},
+  maple: { until: 170 },
+  rooftop: { until: 170 },
   snow: {},
   neon: {},
 };
+const NEARLY = 15, // seconds: the camera only asks about somebody who is this close to the arch
+  HELD = 45; // and nobody's place is kept for longer than this
 const LAST_CALL = 8; // seconds before closing when any picture is a good one
 /** The settings of this garden, or null where nobody comes in a group. */
 export const friendsHere = () => (L.friends ? { ...SETTINGS, ...L.friends } : null);
 /** What the book calls the group a guest at place k belongs to, or null. */
-export const groupAt = k => friendsHere()?.at?.findIndex(a => k >= a && k < a + SIZE) ?? -1;
+export const groupAt = k => friendsHere()?.at.findIndex(a => k >= a && k < a + SIZE) ?? -1;
 
 /** The guest list with the friends in it: they agree on a scent, are of different kinds, and only one of them wants a crown. */
 export function friendly(book) {
   const F = friendsHere();
-  if (!F?.at || F.trams) return book;
+  if (!F) return book;
   const out = book.map(g => [...g]);
   for (const a of F.at) {
     if (a + SIZE > out.length) continue;
@@ -60,9 +59,7 @@ const gone = g => g.state === 'wave' || g.state === 'leave' || g.state === 'gone
 /** The friends of a group who are in the garden, or null when they have been in different pictures. */
 export const together = (S, id) => {
   const q = id && S.friends[id];
-  return !q || q.split || q.done || q.off < q.n
-    ? null
-    : S.guests.filter(g => g.friends === id && !g.aboard && !gone(g));
+  return !q || q.split || q.done ? null : S.guests.filter(g => g.friends === id && !gone(g));
 };
 /** One of a group that can still have its picture. */
 export const isFriend = (S, g) => !!g?.friends && (together(S, g.friends)?.length || 0) > 1;
@@ -77,12 +74,15 @@ const groups = S =>
   free = S => S.photo.spots.filter(q => q === null).length,
   closing = S => S.dayLength - S.time < LAST_CALL;
 
-/** Whom the friends under the arch are waiting for, as long as there is a place left for each of them. */
+/** Whom the friends under the arch are waiting for, while there is a place for each of them, all can come before closing, and nobody
+ *  has been posing for too long: a partner who has put the pad down must not keep the arch to themselves. The last to come first. */
 export function awaited(S) {
   for (const all of groups(S)) {
     if (!all.some(at)) continue;
-    const out = all.filter(g => g.state !== 'spot');
-    if (out.length && out.filter(g => !at(g)).length <= free(S)) return out;
+    const out = all.filter(g => g.state !== 'spot').sort((a, b) => eta(S, b) - eta(S, a));
+    if (!out.length || out.filter(g => !at(g)).length > free(S)) continue;
+    if (eta(S, out[0]) > S.dayLength - S.time || all.some(g => g.state === 'spot' && g.t > HELD)) continue;
+    return out;
   }
   return [];
 }
@@ -90,7 +90,7 @@ export function awaited(S) {
 export const kept = S => awaited(S).filter(g => !at(g)).length;
 /** Who steps up from this parade on one press: friends first, and on a tap nobody takes a place that is being kept. */
 export function stepUp(S, list, forced = false) {
-  if (!S.friends) return list;
+  if (!S.friends) return list.slice(0, free(S));
   const mine = list.filter(g => isFriend(S, g)),
     rest = list.filter(g => !mine.includes(g)),
     // a friend who steps up now keeps a place for the others as well, if they all fit
@@ -103,7 +103,10 @@ export function askFriends(S, t, list) {
   if (!S.friends || closing(S)) return null;
   const out = awaited(S);
   if (!out.length) return null;
-  if (t.act === 'shutter') return `Wait for ${out[0].name}?`;
+  if (t.act === 'shutter')
+    return eta(S, out[0]) > Math.min(NEARLY, planHere().until?.(S) ?? NEARLY)
+      ? null
+      : `${out.length > 1 ? 'Two friends are' : `${out[0].name} is`} nearly here. Take it now?`;
   if (t.act === 'spot' && list.length && !stepUp(S, list).length)
     return `That is ${out.find(g => !at(g)).name}’s place. Pose here instead?`;
   return null;
@@ -122,17 +125,29 @@ export function picture(S, gs) {
       continue;
     }
     Q.done = S.time;
-    const { pay } = friendsHere();
-    more += pay === 'best' ? Math.max(...here.map(g => g.log.pts)) : pay;
+    more += Math.max(...here.map(g => g.log.pts));
   }
   return more;
 }
+
+/** For the hints: what the friends under the arch are waiting for. */
+export function whyWait(S) {
+  const g = awaited(S)[0];
+  if (!g) return null;
+  if (g.soaked && g.wet === 0) return `Bring ${g.name} to the arch. The scarf trio wants one picture`;
+  return `${g.name} is still ${g.soaked ? 'wet' : g.state === 'soak' ? 'in the bath' : started(g) ? 'waiting for a bath' : 'on a cushion'}. The scarf trio wants one picture`;
+}
+/** And whom of three it is best to start with, as long as nobody has. */
+export const slowest = (S, g) => {
+  const all = (isFriend(S, g) && together(S, g.friends)) || [];
+  return all.length === SIZE && !all.some(started) && all.every(q => eta(S, q) <= eta(S, g));
+};
 
 /* ---- the gate ---- */
 /** Which group is at the front of the queue, or -1. The guest list itself may be shuffled up by one or two while they wait. */
 export function due(S) {
   const F = friendsHere();
-  if (!F?.at || F.trams) return -1;
+  if (!F) return -1;
   return F.at.findIndex((a, k) => !S.friends[k + 1] && S.next === a + S.shifted && a + SIZE <= S.book.length);
 }
 /** Is there room for all three: a cushion for each, and hardly more guests than usual? */
@@ -161,7 +176,6 @@ export function eta(S, g) {
   return g.state === 'soak' || g.state === 'in' ? soak : soak + 2 * WALK;
 }
 const started = g => !['wait', 'arrive'].includes(g.state),
-  PATIENCE = 45,
   AHEAD = 60;
 /** What somebody who has the friends in mind makes of a job: a new value, or null to leave it for now. may: could the camera be used? */
 export function mindful(S, p, v, j, { trio, may }) {
@@ -171,7 +185,7 @@ export function mindful(S, p, v, j, { trio, may }) {
     const out = awaited(S);
     if (!out.length) return v;
     const secs = Math.max(...out.map(g => eta(S, g)));
-    return out.every(started) && secs < Math.min(PATIENCE, left, planHere().until?.(S) ?? 1e9) ? null : v;
+    return out.every(started) && secs < Math.min(HELD, left, planHere().until?.(S) ?? 1e9) ? null : v;
   }
   if (act === 'spot' || act === 'invite') {
     const mine =
@@ -194,9 +208,7 @@ export function mindful(S, p, v, j, { trio, may }) {
         )
           return null;
         if (out.length > free(S) && trio > 1 && left > 30) {
-          const others = S.guests.filter(
-            q => !at(q) && !gone(q) && !q.aboard && !all.includes(q) && started(q) && eta(S, q) < 25,
-          );
+          const others = S.guests.filter(q => !at(q) && !gone(q) && !all.includes(q) && started(q) && eta(S, q) < 25);
           if (others.length >= free(S)) return null;
         }
         // but whoever is wet behind you finds a mat first: that is the same press at the same place
@@ -215,7 +227,7 @@ export function mindful(S, p, v, j, { trio, may }) {
       const out = all.filter(q => !at(q)),
         secs = Math.max(0, ...out.map(q => eta(S, q)));
       if (!out.length || secs > left) continue;
-      if (secs < (all.some(at) ? PATIENCE : !all.every(started) ? 0 : may ? (trio > 1 ? 14 : 0) : AHEAD))
+      if (secs < (all.some(at) ? HELD : !all.every(started) ? 0 : may ? (trio > 1 ? 14 : 0) : AHEAD))
         if (free(S) - more < out.length && free(S) >= out.length) return null;
     }
     return v;

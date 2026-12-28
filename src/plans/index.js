@@ -37,7 +37,7 @@ export const partLabels = (P = planHere()) => ({
   hearts: 'Hearts kept',
   crown: 'Flower crowns',
   group: 'Sharing a picture',
-  friends: 'Friends together',
+  friends: 'Scarf trio',
   ...P.labels,
 });
 /** A guest list the way this garden wants it: some gardens have no use for scents or crowns, and in some a few friends come together. */

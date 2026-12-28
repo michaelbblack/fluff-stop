@@ -1,12 +1,14 @@
 // What friends who came together do to a garden. node tools/friends.mjs <garden|all> [days] [seed] [speeds] [settings as JSON]
-// The same pairs of bots as in plans.mjs, three times over: a day without groups, a day with groups played by a pair that has them
-// in mind, and the same day played by an equally quick pair that treats all three like anybody else (and holds through every question).
+// The same pairs of bots as in plans.mjs, four times over: a day without groups, a day with groups played by a pair that has them in
+// mind, and the same day played by two equally quick pairs that never think of them: one holds through every question, the other lets
+// go whenever the garden asks. Where that last one does as well as the thoughtful pair, the question is doing the thinking.
 import { createBot, HELPER } from '../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../src/level.js';
 import { OUTINGS } from '../src/sim/friends.js';
 import { createSim, dropIns, regulars, step } from '../src/sim.js';
 import { SPEED, TEAMS, W, HABITS, also, players } from './plans.mjs';
-import { PLANS } from '../src/plans/index.js';
+import { PLANS, planHere } from '../src/plans/index.js';
+import { askFriends } from '../src/sim/friends.js';
 export function day(k, seed, make) {
   const [roles, traits] = TEAMS[k % 3],
     S = createSim({ roles, traits, book: k < 3 ? regulars() : dropIns(seed + k * 13) }),
@@ -17,6 +19,22 @@ export function day(k, seed, make) {
   }
   return S;
 }
+/** A plan played by somebody who knows nothing about friends, but takes the garden at its word. */
+export const obeying = habit => i => {
+  const b = habit?.(i) || planHere();
+  return {
+    trio: b.trio,
+    stroll: (...a) => b.stroll?.(...a),
+    jobs: (...a) => b.jobs?.(...a),
+    job(S, p, k, v, j) {
+      const u = b.job ? b.job(S, p, k, v, j) : v,
+        act = j.acts?.[0];
+      if (u === null || (act !== 'shutter' && act !== 'spot')) return u;
+      const dry = S.guests.filter(g => g.state === 'follow' && g.leader === i && g.soaked && g.wet === 0);
+      return askFriends(S, { act }, dry) ? null : u;
+    },
+  };
+};
 export function run(days, seed, make) {
   const r = { score: 0, guests: 0, come: 0, whole: 0, more: 0 };
   for (let k = 0; k < days; k++) {
@@ -53,10 +71,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         };
       const p0 = go(home, false, false),
         p1 = go(home, false, true),
-        p2 = go(home, true, true);
+        p2 = go(home, true, true),
+        p3 = go(obeying(home), false, true);
       say('plan, no groups', p0);
       say('plan, groups ignored', p1, `${pc(p1.score, p0.score)} on a day without`);
       say('plan, groups in mind', p2, `${pc(p2.score, p1.score)} on ignoring them`);
+      say('plan, only obeying', p3, `${pc(p3.score, p2.score)} on groups in mind`);
       let best = 0;
       for (const [who, h] of Object.entries(HABITS)) {
         const a = go(h, false, false),

@@ -3,6 +3,7 @@ import { gameHere } from './games/index.js';
 import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
 import { createBot } from './bot.js';
 import { planHere } from './plans/index.js';
+import { slowest, whyWait } from './sim/friends.js';
 import { followersOf, guestById, needOf, poolAccepts, SPECIES } from './sim.js';
 const HOLD = 7,
   IDLE = 5; // seconds a hint stays after the button; seconds without progress before one is offered
@@ -38,7 +39,9 @@ export function say(S, i, j) {
   switch (a) {
     case 'invite':
       return !g?.soaked
-        ? `Invite ${n} in`
+        ? slowest(S, g)
+          ? `Start with ${n}, the slowest of the scarf trio`
+          : `Invite ${n} in`
         : needOf(g) === 'photo'
           ? `Lead ${n} to the flower arch`
           : `Lead ${n} to a ${has('dryer') ? 'dryer' : 'mat'}`;
@@ -57,6 +60,8 @@ export function say(S, i, j) {
     case 'mat':
     case 'matSwap': {
       const q = fl.find(q => needOf(q) === 'dry');
+      if (!q && fl.some(q => q.soaked))
+        return `${names(q => q.soaked)} can rest on a ${has('dryer') ? 'dryer' : 'mat'}`;
       return `Bring ${q?.name || 'your guest'} to a ${has('dryer') ? 'dryer' : 'mat to dry'}`;
     }
     case 'wake':
@@ -199,7 +204,9 @@ export function createHints() {
           const j = s.job,
             later = jobs.held; // the plan says to leave this one for now: say what everybody is waiting for
           s.tip = {
-            text: (!j && later && planHere().why?.(S, p, later[1])) || say(S, i, j),
+            text:
+              (!j && later && ((later[1].acts?.[0] === 'shutter' && whyWait(S)) || planHere().why?.(S, p, later[1]))) ||
+              say(S, i, j),
             mark:
               j?.acts && j.acts[0] !== 'DROP'
                 ? {

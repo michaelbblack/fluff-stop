@@ -6,7 +6,6 @@ import { KINDS, SEATS, TRAMS, cardsWorth, timetable } from './timetable.js';
 import { ev, guestById } from '../../sim/events.js';
 import { admit, cap, follow, followersOf, parade } from '../../sim/guests.js';
 import { poolAccepts } from '../../sim/actions.js';
-import { SIZE, friendsHere } from '../../sim/friends.js';
 import { DT, SPECIES } from '../../sim/numbers.js';
 
 export { KINDS, TRAMS } from './timetable.js';
@@ -76,8 +75,6 @@ export function holdTram(S, who) {
   Object.assign(S.tour, { phase: 'stand', left: TICKETS, off: 0, was: 0 });
   return board(S, who, 0);
 }
-/** Is this tram a club on an outing? Then the three who get off here are friends (sim/friends.js). */
-export const outing = n => !!friendsHere()?.trams?.includes(n);
 const trip = (S, n) => S.book.slice(n * SEATS, (n + 1) * SEATS);
 function board(S, list, off) {
   return list.map((who, i) => {
@@ -110,7 +107,6 @@ function alight(S, p, g) {
   g.pose = undefined;
   g.log.arrive = S.time;
   T.left--;
-  if (g.friends) S.friends[g.friends].off++;
   T.since = 0;
   follow(S, p, g);
   Object.assign(g, { state: 'out', t: 0, fx: g.x, fz: g.z, fy: g.y, tx: EDGE + 0.45, tz: g.z });
@@ -232,11 +228,7 @@ export default {
       if (T.n + 1 < TRAMS && S.time >= EVERY * (T.n + 1) - COME && S.dayLength - EVERY * (T.n + 1) > 12) {
         T.n++;
         T.off = T.was = -FAR;
-        const all = board(S, trip(S, T.n), T.off);
-        if (outing(T.n)) {
-          S.friends[T.n] = { n: SIZE, t: S.time, off: 0 };
-          for (const g of all) g.friends = g.log.friends = T.n;
-        }
+        board(S, trip(S, T.n), T.off);
         phase(S, 'come');
       }
     } else if (T.phase === 'come') {

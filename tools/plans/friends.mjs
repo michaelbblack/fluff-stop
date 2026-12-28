@@ -2,7 +2,17 @@
 import { HELPER, createBot } from '../../src/bot.js';
 import { LEVEL as L, SPAS, setLevel } from '../../src/level.js';
 import { guestBook, planHere } from '../../src/plans/index.js';
-import { OUTINGS, SIZE, awaited, friendsHere, groupAt, isFriend, together } from '../../src/sim/friends.js';
+import {
+  OUTINGS,
+  SIZE,
+  askFriends,
+  awaited,
+  friendsHere,
+  groupAt,
+  isFriend,
+  kept,
+  together,
+} from '../../src/sim/friends.js';
 import { admit, asks, createSim, dropIns, followersOf, pose, regulars, resolveA, step } from '../../src/sim.js';
 let f = 0;
 const ok = (n, v) => {
@@ -25,7 +35,7 @@ function day({ posing = 0, led = 0, mats = 0, strange = 0, ledStrange = 0, time 
   S.guests.length = 0;
   S.arriveIn = 1e9;
   S.time = time;
-  S.friends[1] = { n: SIZE };
+  S.friends[1] = { n: SIZE, t: time };
   let k = 0;
   const who = () => [WHO[k], 0, ['Gus', 'Fern', 'Pip'][k++], null, null],
     join = g => Object.assign(g, { friends: 1 });
@@ -59,7 +69,17 @@ garden('lagoon');
 }
 {
   const S = day({ posing: 2, mats: 1 });
-  ok('while one is missing the camera asks', asks(S, S.players[0], shutter) === 'Wait for Pip?');
+  ok(
+    'while the third is nearly there the camera asks',
+    asks(S, S.players[0], shutter) === 'Pip is nearly here. Take it now?',
+  );
+  ok('and with two of them', /^Two friends are/.test(asks(day({ posing: 1, mats: 2 }), S.players[0], shutter)));
+  const far = day({ posing: 2, mats: 1 });
+  Object.assign(far.guests.at(-1), { soaked: false, wet: 1, dryP: 0, state: 'wait' });
+  ok('but not while the third is still on a cushion', asks(far, far.players[0], shutter) === null && kept(far) === 1);
+  const long = day({ posing: 2, mats: 1 });
+  long.guests[0].t = 46;
+  ok('nor for ever', asks(long, long.players[0], shutter) === null && kept(long) === 0);
   S.photo.t = 0.01;
   step(S, [{}, {}]);
   const g = S.guests.find(g => g.name === 'Pip');
@@ -110,7 +130,7 @@ garden('lagoon');
 for (const id of SPAS) {
   garden(id);
   const F = L.friends;
-  if (!F || F.trams) continue;
+  if (!F) continue;
   const bad = [];
   for (const book of [regulars(), dropIns(5), dropIns(77)]) {
     const list = guestBook(book);
@@ -126,7 +146,8 @@ for (const id of SPAS) {
 for (const id of Object.keys(OUTINGS)) {
   // a whole day: when they come, that there is one group at a time, and that the helper never answers a question by pressing
   garden(id);
-  const S = createSim(),
+  const F = friendsHere(),
+    S = createSim(),
     bots = [createBot(0, { think: 0.5 }), createBot(1, HELPER.easy)],
     came = {};
   let most = 0,
@@ -141,7 +162,32 @@ for (const id of Object.keys(OUTINGS)) {
   const t = Object.values(came);
   ok(
     `${L.name}: ${t.length > 1 ? 'groups' : 'one group'} at ${t.map(Math.round).join(' and ')} s, ${Object.values(S.friends).filter(q => q.done).length} in one picture`,
-    t.length && t.every(q => q >= 60) && most < 2 && !asked,
+    t.length && t.every(q => q >= F.from && q <= F.until + 1) && most < 2 && !asked,
   );
+}
+for (const id of Object.keys(OUTINGS)) {
+  // somebody puts the pad down after a minute and a half, perhaps with a friend behind them: the helper must get to the camera again
+  garden(id);
+  let worst = 0;
+  for (let k = 0; k < 6; k++) {
+    const S = createSim({ book: dropIns(71000 + k * 13) }),
+      me = createBot(0, { think: 0.5 }),
+      helper = createBot(1, HELPER.easy);
+    let held = 0;
+    while (!S.over) {
+      const mine = S.time < 90 ? me(S) : {};
+      if (S.time >= 90) S.players[0].botGoal = null;
+      step(S, [mine, helper(S)]);
+      S.events.length = 0;
+      const asked =
+        S.time > 90 &&
+        S.photo.t === null &&
+        !planHere().early?.(S, S.players[1], shutter) &&
+        askFriends(S, shutter, []);
+      held = asked ? held + 1 / 60 : 0;
+      worst = Math.max(worst, held);
+    }
+  }
+  ok(`${L.name}: with one of you gone the camera is held for ${worst.toFixed(0)} s at most`, worst < 46);
 }
 process.exit(f ? 1 : 0);

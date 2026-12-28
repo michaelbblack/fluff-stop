@@ -338,7 +338,7 @@ export function resolveA(S, p) {
     L.mats.forEach(
       (m, i) => S.mats[i] === null && c(near(p, m) - 0.15, R('mat', i, m, 'mat', 'Sit here'), it ? 0.1 : -0.1),
     );
-  if (S.friends && !fl.some(g => needOf(g) === 'dry') && noPlace(S, fl, it).length)
+  if (!fl.some(g => needOf(g) === 'dry') && noPlace(S, fl, it).length)
     L.mats.forEach(
       (m, i) => S.mats[i] === null && c(near(p, m) - 0.15, R('mat', i, m, 'mat', 'Rest here'), it ? 0.3 : 0.1),
     );
@@ -632,12 +632,13 @@ export function doA(S, p, t) {
     case 'mat': {
       let any = 0;
       const fl = followersOf(S, p.i),
-        rest = S.friends && !fl.some(g => needOf(g) === 'dry') ? noPlace(S, fl, p.item) : [];
+        rest = !fl.some(g => needOf(g) === 'dry') ? noPlace(S, fl, p.item) : [];
       for (const g of fl)
         if (needOf(g) === 'dry' || rest.includes(g)) {
           let i = any ? -1 : t.i;
           if (i < 0 || S.mats[i] !== null) i = nearestFree(S.mats, L.mats, g);
           if (i < 0) break;
+          if (g.wet === 0) g.poofed = true; // resting, not drying: a dryer leaves them as they are
           S.mats[i] = g.id;
           g.state = 'toMat';
           g.spot = i;

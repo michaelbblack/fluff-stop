@@ -26,7 +26,7 @@ export function createSim({
     score: 0,
     book: guestBook(book),
     next: 0,
-    friends: friendsHere() ? {} : null, // the groups that have come so far: { n, split, done }
+    friends: friendsHere() ? {} : null, // the groups that have come so far: { n, t, split, done }
     shifted: 0, // guests who went ahead of a group on the list
     arriveIn: 0,
     roles,

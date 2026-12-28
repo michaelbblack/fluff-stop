@@ -75,6 +75,7 @@ export const TINT = {
 function photoWords(e) {
   const own = planHere().cheer?.(e, game.day),
     extra = Object.values(e.more || {}).reduce((a, b) => a + b, 0);
+  if (e.more?.friends) return [own?.[0] || `Lovely! +${e.total}`, `The whole scarf trio! +${e.more.friends}`];
   if (own) return own;
   return [
     e.n > 1 ? (e.full ? 'Perfect trio!' : 'Together!') : 'Lovely!',
