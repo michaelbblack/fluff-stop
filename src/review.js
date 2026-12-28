@@ -41,7 +41,8 @@ export const STEPS = [
     tip: 'Have crowns ready, or take the photo with fewer.',
   },
 ];
-const SLACK = 6,
+const SOONER = 4, // seconds: a later start than that made a difference
+  SLACK = 6,
   FEWEST = 3; // guests, before an average means anything
 
 const fmt = n => Math.round(n).toLocaleString('en-US');
@@ -58,11 +59,12 @@ export function partedTrio(S) {
   if (!id) return '';
   const all = [...S.served, ...S.leftovers].filter(g => g.friends === +id),
     from = g => g.soak ?? Infinity,
+    first = Math.min(...all.map(from)),
     home = g => g.photo ?? Infinity,
     slow = all.reduce((a, g) => (secsOf(g) > secsOf(a) ? g : a)),
     late = all.reduce((a, g) => (home(g) > home(a) ? g : a));
-  // whoever did start with the slow one needs other words
-  return SLOW[slow.species] && all.some(g => from(g) < from(slow))
+  // only if the slow one is who was missing, and could have started sooner
+  return SLOW[slow.species] && home(slow) > Math.min(...all.map(home)) && from(slow) > first + SOONER
     ? `Next time, start ${slow.name} first: ${SLOW[slow.species]}.`
     : `Next time, wait for ${late.name}: the scarf trio wants one picture.`;
 }

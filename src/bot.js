@@ -384,8 +384,11 @@ function spaBot(
         if (
           (g.state === 'mat' && g.wet === 0 && needOf(g) === 'photo') ||
           (g.state === 'idle' && needOf(g) === 'photo')
-        )
+        ) {
+          // whoever rests on a mat stays there while they would only be sent back to it
+          if (g.state === 'mat' && S.friends && mates && noPlace(S, [...fl, g], it).includes(g)) continue;
           add(66 + (rule('poof') && !g.poofed ? 14 : 0), J(g.x, g.z + 0.7, 'a', ['invite'], 0.35, g));
+        }
         if (
           (g.state === 'wait' || g.state === 'idle') &&
           !g.shy &&

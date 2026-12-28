@@ -1,5 +1,6 @@
 // Three who came together. node tools/plans/friends.mjs
 import { HELPER, createBot } from '../../src/bot.js';
+import { createHints } from '../../src/hint.js';
 import { LEVEL as L, LEVELS, SPAS, setLevel } from '../../src/level.js';
 import { guestBook, planHere } from '../../src/plans/index.js';
 import {
@@ -10,6 +11,7 @@ import {
   groupAt,
   isFriend,
   kept,
+  slower,
   slowest,
   together,
   whyWait,
@@ -193,6 +195,39 @@ for (const id of WITH) {
   ok(
     `${L.name}: ${t.length > 1 ? 'groups' : 'one group'} at ${t.map(Math.round).join(' and ')} s, ${Object.values(S.friends).filter(q => q.done).length} in one picture`,
     t.length && t.every(q => q >= F.from && q <= F.until + 1) && most < 2 && !asked,
+  );
+}
+for (const id of WITH) {
+  // nobody dry is lifted off a mat only to be sent back to it, and the hints begin with the slow one, as the plan page does
+  garden(id);
+  let again = 0,
+    quick = 0;
+  for (const book of [regulars(), dropIns(4004), dropIns(4008)]) {
+    const S = createSim({ book, roles: ['host', 'fluffer'], traits: ['bee', 'pj'] }),
+      bots = [0, 1].map(i => createBot(i, { think: 0.5 })),
+      hints = createHints(),
+      was = {},
+      ups = {};
+    while (!S.over) {
+      step(
+        S,
+        bots.map(b => b(S)),
+      );
+      S.events.length = 0;
+      hints.ask(0);
+      const name = /^Invite (\S+) in/.exec(hints.update(S, 1 / 60, [true, false], false)[0]?.text)?.[1],
+        g = name && S.guests.find(g => g.name === name && slower(S, g));
+      if (g && slower(S, g).state === 'arrive') quick++;
+      for (const g of S.guests) {
+        if (was[g.id] === 'mat' && g.state === 'follow' && g.wet === 0) ups[g.id] = (ups[g.id] || 0) + 1;
+        was[g.id] = g.state;
+      }
+    }
+    again = Math.max(again, ...Object.values(ups));
+  }
+  ok(
+    `${L.name}: a dry guest is lifted ${again} times at most, the slow one comes first in the hints`,
+    again < 4 && !quick,
   );
 }
 for (const id of WITH) {

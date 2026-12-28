@@ -22,15 +22,20 @@ export default {
   scarves({ S, m, st, wait, near, admit }) {
     if (!m.set) {
       m.set = true;
-      m.id = (m.id || 0) + 1;
+      m.id = (m.id || -1) + 2; // the first trio of a day, every time: the same scarves (scarf.js)
       m.photos = S.photos.length;
       m.t = 0;
       anyTime(S);
       (S.friends ||= {})[m.id] = { n: SIZE, t: S.time };
-      const mat = L.mats[0],
+      // after an early picture he is still about, and stays where he is
+      let gus = S.guests.find(g => g.id === m.g);
+      if (!gus) {
+        const mat = L.mats[0];
         gus = admit(S, LAST, { x: mat.x, z: mat.z, state: 'mat', spot: 0, soaked: true, fluff: 1, dryP: 1 });
-      S.mats[0] = m.g = gus.id;
-      for (const g of [...POSING.map((q, i) => pose(S, i, q)), gus]) g.friends = g.log.friends = m.id;
+        S.mats[0] = m.g = gus.id;
+      }
+      const places = L.photo.spots.map((_, i) => i).filter(i => S.photo.spots[i] === null);
+      for (const g of [...POSING.map((q, i) => pose(S, places[i], q)), gus]) g.friends = g.log.friends = m.id;
     }
     if (S.photos.length > m.photos) {
       const all = S.photos.at(-1).more.friends;
@@ -42,10 +47,8 @@ export default {
               'A lovely picture too, and nobody minds. But they wanted one of all three. Let’s try once more.',
             );
       if (all) return null;
-      m.set = false;
-      S.guests.forEach(g => g.state !== 'wave' && (g.state = 'leave'));
-      S.mats.fill(null);
-      S.photo.spots.fill(null); // Gus may have been on the way to one
+      // the two who have had their picture walk off first, or there would be two of each
+      m.set = S.photo.t !== null || S.guests.some(g => g.state === 'wave' || g.state === 'leave');
       return wait('again', 'Here they come again…');
     }
     if (S.photo.t !== null) return wait('smile', `Smile! The camera counts to ${RULES.photo}.`);

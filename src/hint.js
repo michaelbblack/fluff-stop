@@ -3,7 +3,7 @@ import { gameHere } from './games/index.js';
 import { LEVEL as L, SCENT, FLOWER, has } from './level.js';
 import { createBot } from './bot.js';
 import { planHere } from './plans/index.js';
-import { slowest, whyWait } from './sim/friends.js';
+import { slower, slowest, whyWait } from './sim/friends.js';
 import { followersOf, guestById, needOf, poolAccepts, SPECIES } from './sim.js';
 const HOLD = 7,
   IDLE = 5; // seconds a hint stays after the button; seconds without progress before one is offered
@@ -137,6 +137,14 @@ export function say(S, i, j) {
   }
   return 'Keep that towel handy. Someone will need it soon';
 }
+/** The slow one of a trio first, as the plan page says: another idea in place of a quicker friend, if there is one. */
+function slowFirst(S, job, all) {
+  const slowOf = j => j.acts?.[0] === 'invite' && slower(S, near(S, j) || {}),
+    slow = job && slowOf(job);
+  if (!slow) return job;
+  const other = all.find(([, j]) => j.acts?.[0] === 'invite' && near(S, j) === slow) || all.find(([, j]) => !slowOf(j));
+  return other?.[1] || (slow.state === 'arrive' ? null : job); // a moment later the slow one has sat down
+}
 export function createHints() {
   // made for the garden they are asked in: a bot keeps the plan it was made with
   let bots = [],
@@ -200,7 +208,8 @@ export function createHints() {
             jobs = bots[i].jobs(S),
             all = jobs.filter(([, j]) => !(o.tip && same(o.job, j) && j.acts?.[0] !== 'towel'));
           const keep = all.find(([, j]) => same(j, s.job) && j.acts?.[0] === s.job.acts?.[0]);
-          s.job = keep && keep[0] > all[0][0] - 18 ? keep[1] : all[0]?.[1] || null; // stay with one idea rather than flicker between two
+          // stay with one idea rather than flicker between two
+          s.job = slowFirst(S, keep && keep[0] > all[0][0] - 18 ? keep[1] : all[0]?.[1] || null, all);
           const j = s.job,
             later = jobs.held; // the plan says to leave this one for now: say what everybody is waiting for
           s.tip = {

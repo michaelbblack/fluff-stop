@@ -299,8 +299,9 @@ export function createUI() {
     for (let w = parseFloat(wall.style.getPropertyValue('--w')); w > 5; w -= 0.4) {
       wall.style.setProperty('--w', w + 'em');
       for (const q of wall.querySelectorAll('.pola > span:not(.i)')) {
-        q.parentNode.classList.remove('two'); // three or four names on a small picture take two lines
+        q.parentNode.classList.remove('two', 'three'); // three or four names on a small picture take two lines, or three
         q.parentNode.classList.toggle('two', q.scrollWidth > q.clientWidth);
+        q.parentNode.classList.toggle('three', q.scrollHeight > q.clientHeight + 1);
       }
       if (b.offsetTop + b.offsetHeight - a.offsetTop <= wall.clientHeight - 1.8 * em + 1) break;
     }
@@ -599,6 +600,7 @@ export function createUI() {
           d.low = d.asked || w.low;
           d.cls = (devs[i] === 'helper' ? ' mate' : '') + (d.low ? ' asks' : '');
           d.el.className = 'dial on' + d.cls;
+          d.em = parseFloat(getComputedStyle(d.el).fontSize);
         }
         if (d.icon !== icon) {
           d.icon = icon;
@@ -640,6 +642,8 @@ export function createUI() {
       if (d.off > 0) {
         project(...d.at, out);
         d.el.style.transform = `translate(${out.x.toFixed(1)}px,${out.y.toFixed(1)}px)`;
+        d.x = out.x;
+        d.y = out.y;
       }
     });
     return taken;
@@ -1345,6 +1349,14 @@ export function createUI() {
         const gap = W * (p.work?.kind === 'ask' ? 0.042 : 0.024); // beside the ring, not under it
         q.x = left ? out.x - gap - q.w : out.x + gap;
         q.y = out.y;
+        // a question has to be readable: it moves above the big ring of the other one, or below it
+        const D = dials[1 - i];
+        if (D.on && (p.target?.ask || p.work?.kind === 'ask')) {
+          const top = D.y - 6.8 * D.em,
+            low = D.y + 3 * D.em;
+          if (q.x < D.x + 4.2 * D.em && q.x + q.w > D.x - 4.2 * D.em && q.y < low && q.y + q.h > top)
+            q.y = top - q.h - 6 > H * 0.24 ? top - q.h - 6 : low + 6; // below is where whoever works there thinks aloud
+        }
         // where the two players' words would lie over each other, the second lot moves up or down out of the way
         const u = prompts[0];
         if (i && u.html && q.x < u.x + u.w && q.x + q.w > u.x && Math.abs(q.y - u.y) < Math.max(q.h, u.h))
@@ -1406,6 +1418,17 @@ export function createUI() {
       const f = floats[i];
       f.t += dt;
       project(f.x, f.y + f.t * 0.55, f.z, out);
+      // what a picture came to stays clear of the words beside the players
+      if (f.big) {
+        for (const u of prompts)
+          if (
+            u.html &&
+            Math.abs(u.x + u.w / 2 - out.x) < (u.w + f.w) / 2 &&
+            Math.abs(u.y + u.h / 2 - out.y + f.up) < (u.h + f.h) / 2
+          )
+            f.up = Math.max(f.up, out.y + f.h / 2 + 6 - u.y);
+        out.y -= f.up;
+      }
       f.el.style.transform = `translate(${out.x}px,${out.y}px) translate(-50%,-50%) scale(${Math.min(1, f.t * 6)})`;
       f.el.style.opacity = Math.min(1, (f.life - f.t) * 2.5);
       if (f.t > f.life) {
@@ -1426,7 +1449,8 @@ export function createUI() {
     }
     const e = el(`<div class="float ${cls}">${text}${sub ? `<small>${sub}</small>` : ''}</div>`);
     lay.append(e);
-    floats.push({ el: e, x, y, z, t: 0, life, rank });
+    const big = rank > 2 && !!sub;
+    floats.push({ el: e, x, y, z, t: 0, life, rank, big, up: 0, w: big && e.offsetWidth, h: big && e.offsetHeight });
   };
   api.tick = (x, y, z) => api.float(x, y, z, ic('check'), '', 0.75, 'tk'); // done, and done right
   api.pace = diff => {

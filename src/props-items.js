@@ -395,8 +395,14 @@ const BUILD = {
     });
   },
   // three friends who came together: round the neck of each, and the end of it across a place they keep (scarf.js)
-  ...Object.fromEntries(WEARERS.map(k => ['scarf:' + k, b => scarf(b, k)])),
-  'scarf:place': across,
+  ...Object.fromEntries(
+    WEARERS.flatMap(k => [
+      ['scarf:' + k, b => scarf(b, k)],
+      ['scarf:' + k + '-dots', b => scarf(b, k, true)],
+    ]),
+  ),
+  'scarf:place': b => across(b),
+  'scarf:place-dots': b => across(b, true),
   'towel:dry'(b) {
     b.at(M(0, 0, 0, 0, 0.55, 0), dryRoll);
   },

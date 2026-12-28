@@ -109,6 +109,10 @@ for (const id of SPAS) {
     `also one who is still here at closing: ${say(sheep, split, late)}`,
     /start Wool first: sheep take the longest to dry/.test(say(sheep, split, late)),
   );
+  const first = [pal('Pip', 'bunny', 60, 130), pal('Fern', 'panda', 62, 90), pal('Gus', 'capybara', 80, 90)];
+  ok(`the slow one was not who was missing: ${say(first, split)}`, /^Next time, wait for Pip:/.test(say(first, split)));
+  const soon = [pal('Pip', 'bunny', 60, 90), pal('Fern', 'panda', 62, 90), pal('Gus', 'capybara', 62, 130)];
+  ok(`or started right behind the others: ${say(soon, split)}`, /^Next time, wait for Gus:/.test(say(soon, split)));
   const early = [pal('Gus', 'capybara', 50, 90), pal('Fern', 'panda', 62, 90), pal('Pip', 'bunny', 70, 130)];
   ok(`who did start with the slow one: ${say(early, split)}`, /^Next time, wait for Pip:/.test(say(early, split)));
 }

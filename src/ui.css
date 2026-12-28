@@ -425,8 +425,15 @@ body {
 .trio > i::after {
   top: 100%;
 }
+/* the second three wear another scarf: big dots and pompoms */
 .trio.maybe > i {
-  opacity: 0.5;
+  opacity: 0.7;
+  background: radial-gradient(circle, #fff3d6 0.24em, transparent 0.28em) center top / 100% 1.05em #c4304f;
+}
+.trio.maybe > i::before,
+.trio.maybe > i::after {
+  height: 0.6em;
+  background: radial-gradient(circle, #4a2c22 0.24em, transparent 0.28em) center / 0.475em 100%;
 }
 .glist.pals {
   column-gap: 1.6em;
@@ -1306,6 +1313,15 @@ kbd {
 }
 .wall .two .badge {
   bottom: 2.6em;
+}
+.wall .pola.three {
+  padding-bottom: 3.75em;
+}
+.wall .pola.three span:not(.i) {
+  height: 3.4em;
+}
+.wall .three .badge {
+  bottom: 3.65em;
 }
 .tally {
   padding: 1.5em 1.8em;

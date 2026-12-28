@@ -132,9 +132,16 @@ for (const id of only ? [only] : SPAS) {
         if (p.target?.ask) said.push(p.target.ask);
         C.after(S.events);
         S.events.length = 0;
+        count();
         if (keys.at(-1) !== C.now?.key) keys.push(C.now?.key);
       }
     };
+  let gus = 0,
+    scarves = 0;
+  function count() {
+    gus = Math.max(gus, S.guests.filter(g => g.name === 'Gus').length);
+    scarves = Math.max(scarves, S.guests.filter(g => g.friends).length);
+  }
   run(50); // somebody who reads slowly: the place is still kept
   run(0.2, false);
   run(0.3, true);
@@ -151,9 +158,11 @@ for (const id of only ? [only] : SPAS) {
   while (!C.done && S.time < 200) {
     C.before();
     step(S, [kid(C), {}]);
+    count();
     C.after(S.events);
     S.events.length = 0;
   }
+  ok(`${id}: never more than one Gus and three scarves`, gus === 1 && scarves === 3);
   ok(
     `${id}: and then another go, with all three (${keys.join(' ')})`,
     C.done && keys.includes('again') && S.photos.at(-1).more.friends > 0,

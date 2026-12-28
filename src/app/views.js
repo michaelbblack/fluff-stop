@@ -9,6 +9,7 @@ import { planHere } from '../plans/index.js';
 import { REST } from '../sim.js';
 import { strokePhase } from './feel.js';
 import { clearScarves, lookFor, syncScarves, waves } from './scarves.js';
+import { patternOf } from '../scarf.js';
 import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
 /* ---------- views: sim objects -> characters ---------- */
 export const staff = [null, null],
@@ -352,7 +353,8 @@ export function syncViews(dt, al) {
       v.crown.scale.setScalar(clamp((v.ch.head.userData.radius / 0.235) * 1.08, 0.7, 1.25));
       v.ch.head.add(v.crown);
     }
-    if (g.friends && !v.scarf) v.ch.neck.add((v.scarf = createItem({ kind: 'scarf', type: g.species })));
+    if (g.friends && !v.scarf)
+      v.ch.neck.add((v.scarf = createItem({ kind: 'scarf', type: g.species + patternOf(g.friends) })));
     if (v.scarf) v.scarf.scale.setScalar(1 + clamp(v.fl, 0, 1) * (g.species === 'sheep' ? 0.36 : 0.27)); // it sits on top of the floof
     v.puff = (v.puff || 0) + ((g.poof ? 0.22 + 0.2 * g.poof : 0) - (v.puff || 0)) * Math.min(1, dt * 9);
     const big = (g.size ?? 1) + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);

@@ -50,7 +50,7 @@ Three friends in matching scarves want to be in one picture, and when all three 
 - **Where:** Lagoon, Maple, Rooftop, Snow and Neon, twice a day at most, never two trios at once. Not in Willow Springs, which already teaches waiting for four, and not in the Square, which has its trams.
 - **When:** guests 5 to 7 and 10 to 12 on the list (one later on the Rooftop), between 0:45 and 2:30 into the day (2:50 in Maple and on the Rooftop). After that the same guests come one by one.
 - **Under the arch:** once one of them poses, places are kept for the others, and only for 45 seconds. The camera asks "Gus is nearly here. Take it now?" when the missing one can be there within 15 seconds; before that it says nothing.
-- **Parted:** full ordinary pay, no heart lost, nobody sad.
+- **Parted:** full ordinary pay, no heart lost, nobody sad. They keep their scarf, so the second trio of the day wears another pattern: dots instead of stripes, also across the places kept for them (`patternOf` in `src/scarf.js`).
 
 The rules are in `src/sim/friends.js`, a level switches them on with `friends` (`src/level.js`), and the lesson is `src/plans/scarves-lesson.js`. It is offered once, in the first of the five gardens somebody opens. With bots, keeping the trio in mind is worth 3 to 21% over ignoring it, 9.5% on average, and least to quick pairs in Maple. `node tools/friends.mjs <garden>` measures that, `node tools/plans.mjs <garden>` whether the garden's own plan still wins (it does, 37% or more ahead of ordinary play), and `tools/plans/friends.mjs` tests the rules.
 
@@ -135,7 +135,7 @@ The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in
 ## Web version
 The build also writes `dist/site`, the same game as an installable web app that works offline. GitHub publishes it from `main` once the tests pass. An update downloads in the background and is used the next time the game opens. `tools/web.mjs` tests this in a browser, and `tools/icons.mjs` redraws the icons.
 
-Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden.
+Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes so much that old scores cannot be reached or compared any more, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden. The scarf trio only adds a little on top, so best scores, stars and lanterns stayed as they were.
 
 ## Check it
 `tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.

@@ -138,6 +138,10 @@ export const slowest = (S, g) => {
   return all.length === SIZE && !all.some(started) && all.every(q => secsOf(q) <= secsOf(g));
 };
 
+/** The slowest of a group nobody has started with, when this one is a quicker friend of theirs. */
+export const slower = (S, g) =>
+  (isFriend(S, g) && !slowest(S, g) && together(S, g.friends).find(q => slowest(S, q))) || null;
+
 /* ---- the gate ---- */
 /** Which group is at the front of the queue, or -1. The guest list itself may be shuffled up by one or two while they wait. */
 export function due(S) {

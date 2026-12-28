@@ -1,15 +1,17 @@
 // Three friends who came together, as they show in the world: the end of a scarf across every place that is being kept for one of them,
 // and how they look out for each other and wave. The scarves they wear are put on in views.js; the rules are in sim/friends.js.
+import { Group } from 'three';
 import { groundY } from '../env.js';
 import { LEVEL as L } from '../level.js';
 import { createItem } from '../props.js';
+import { patternOf } from '../scarf.js';
 import { awaited, together } from '../sim/friends.js';
 import { game, scene, smooth } from './context.js';
 
 const LOOK = 0.12, // seconds between two looks round: soon enough, and it keeps the frames in between free of work
   WAVE = 1.7,
   BATH = { in: 1, soak: 1, ready: 1 };
-const ends = [], // one piece for each place under the arch: { mesh, k: how far it is laid out, on }
+const ends = [], // one piece for each place under the arch: { mesh: with a child in each pattern, k: how far it is laid out, on }
   eye = { x: 0, y: 0, z: 0 },
   was = new Map(); // guest id -> 0 before or in the bath, 1 wet, 2 dry
 let next = 0, // on the clock of the day
@@ -52,6 +54,7 @@ function choose(S, n) {
     }
     if (best < 0) return;
     ends[best].on = true;
+    for (const c of ends[best].mesh.children) c.visible = c.name === patternOf(group);
     n--;
   }
 }
@@ -80,7 +83,12 @@ export function syncScarves(dt, S) {
   }
   while (ends.length < L.photo.spots.length) {
     const { x, z } = L.photo.spots[ends.length],
-      mesh = createItem({ kind: 'scarf', type: 'place' });
+      mesh = new Group();
+    for (const id of [1, 2]) {
+      const c = createItem({ kind: 'scarf', type: 'place' + patternOf(id) });
+      c.name = patternOf(id);
+      mesh.add(c);
+    }
     mesh.position.set(x, groundY(x, z) + 0.01, z);
     mesh.rotation.y = 0.3;
     mesh.visible = false;
