@@ -22,7 +22,8 @@ const jobs = [
   ...readdirSync(path.join(root, 'tools/plans'))
     .filter(f => f.endsWith('.mjs'))
     .map(f => `plans/${f.replace('.mjs', '')}`),
-  ...SPAS.map(g => `plans ${g} quick`),
+  // three days say enough where a plan is far ahead; the Rooftop is close to its mark, and only a full count is fair there
+  ...SPAS.map(g => `plans ${g} quick${g === 'rooftop' ? ' 33' : ''}`),
   ...ORDER.filter(g => !SPAS.includes(g)).map(g => `games/${g}`),
   ...SPAS.flatMap(g => [`gardens ${g}`, `fuzz 5 0 ${g}`, `bumps ${g}`, `tryouts ${g} 20`, `helper ${g} 3`]),
 ].filter(j => j.includes(only));
