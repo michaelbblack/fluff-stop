@@ -1613,7 +1613,7 @@ kbd {
 .abar {
   display: flex;
   align-items: center;
-  gap: 1em;
+  gap: 1.4em;
 }
 .adem {
   min-width: 11em;
@@ -1654,7 +1654,7 @@ kbd {
 }
 @keyframes agopulse {
   50% {
-    transform: scale(1.06);
+    transform: scale(1.045);
   }
 }
 .acap {
@@ -1685,6 +1685,25 @@ kbd {
 .aend .stars {
   justify-content: center;
   margin-top: 0.6em;
+}
+/* a new photo comes in above the line and the prompt, and keeps clear of them all the way to its corner */
+@keyframes develophigh {
+  0% {
+    transform: translate(-9em, -17em) scale(1.7) rotate(-3deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(-9em, -17em) scale(1.7) rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.hud.attract .dev {
+  animation-name: develophigh;
 }
 /* in a small window the score and the photo cards are drawn larger, and leave less room between them */
 @media (max-width: 1100px), (max-height: 620px) {
