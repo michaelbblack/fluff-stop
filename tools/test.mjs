@@ -16,6 +16,7 @@ const jobs = [
   'playtest',
   'keepup',
   'demo-check',
+  'attract-days',
   'practice 20 7',
   'practice 20 40',
   // one for each plan, found by itself: tools/plans/<name>.mjs
