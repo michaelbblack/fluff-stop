@@ -55,6 +55,7 @@ const hire = (sp, va) => {
   rest = v => {
     scene.remove(v.ch.group);
     v.ch.group.scale.setScalar(1);
+    v.ch.group.rotation.z = 0;
     v.crown?.removeFromParent();
     v.scarf?.removeFromParent();
     const k = v.key;
@@ -250,6 +251,7 @@ export function syncViews(dt, al) {
         crown: null, // what stands on the head: 'crown:daisy', 'wear:cap'
         wears: null,
         scarf: null, // round the neck of three who came together
+        hey: 0, // how much of a wave there is in it just now
         dep: 0,
         fl: 0,
         wet: 0,
@@ -351,13 +353,19 @@ export function syncViews(dt, al) {
       v.ch.head.add(v.crown);
     }
     if (g.friends && !v.scarf) v.ch.neck.add((v.scarf = createItem({ kind: 'scarf', type: g.species })));
-    if (v.scarf) v.scarf.scale.setScalar(1 + clamp(v.fl, 0, 1) * (g.species === 'sheep' ? 0.36 : 0.2)); // it sits on top of the floof
+    if (v.scarf) v.scarf.scale.setScalar(1 + clamp(v.fl, 0, 1) * (g.species === 'sheep' ? 0.36 : 0.27)); // it sits on top of the floof
     v.puff = (v.puff || 0) + ((g.poof ? 0.22 + 0.2 * g.poof : 0) - (v.puff || 0)) * Math.min(1, dt * 9);
     const big = (g.size ?? 1) + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);
     v.ch.group.scale.setScalar(big);
     if (g.tilt !== undefined) v.ch.group.rotation.z = g.tilt;
     if (g.scoot) v.ch.group.position.y += Math.sin((1 - g.scoot.t / 0.25) * Math.PI) * 0.14;
     if (g.poof) st.fluff = 1.25;
+    if (g.friends) {
+      // a wave with a bounce and a sway in it: a paw alone is lost in all that floof
+      v.hey += ((waves(g) ? 1 : 0) - v.hey) * Math.min(1, dt * 8);
+      v.ch.group.position.y += Math.abs(Math.sin(game.time * 7.5)) * 0.13 * v.hey;
+      v.ch.group.rotation.z = Math.sin(game.time * 7.5) * 0.13 * v.hey;
+    }
     v.ch.update(dt, st);
     heights.set(g.id, gy + y + v.ch.height * big + (v.crown ? 0.3 : inW ? 0.32 : 0.2));
   }

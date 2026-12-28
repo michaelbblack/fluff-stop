@@ -11,12 +11,12 @@ const LOOK = 0.12, // seconds between two looks round: soon enough, and it keeps
   BATH = { in: 1, soak: 1, ready: 1 };
 const ends = [], // one piece for each place under the arch: { mesh, k: how far it is laid out, on }
   eye = { x: 0, y: 0, z: 0 },
-  was = new Map(); // guest id -> in the bath a moment ago?
+  was = new Map(); // guest id -> 0 before or in the bath, 1 wet, 2 dry
 let next = 0, // on the clock of the day
   day = null,
   missing = null, // whom the ones under the arch are looking for
   group = 0,
-  waver = null, // who has just come out of the bath, and since when the others have been waving
+  waver = null, // who has just come out of the bath or is dry, and since when the others have been waving
   since = -9;
 
 export function clearScarves() {
@@ -60,14 +60,15 @@ function lookRound(S) {
   missing = out[0] || null;
   group = missing?.friends || 0;
   choose(S, S.photo.t === null ? out.filter(g => g.state !== 'toSpot').length : 0);
-  // somebody comes out of the bath, and a friend is somewhere to see it: hello!
+  // one of them comes out of the bath, or is dry: hello, over there!
   for (const g of S.guests) {
     if (!g.friends) continue;
-    if (BATH[g.state]) was.set(g.id, 1);
-    else if (was.delete(g.id) && (together(S, g.friends)?.length || 0) > 1) {
+    const at = !g.soaked || BATH[g.state] ? 0 : g.wet > 0 ? 1 : 2;
+    if (at > (was.get(g.id) ?? at) && g.state !== 'spot' && (together(S, g.friends)?.length || 0) > 1) {
       waver = g;
       since = S.time;
     }
+    was.set(g.id, at);
   }
 }
 export function syncScarves(dt, S) {
@@ -97,7 +98,7 @@ export function syncScarves(dt, S) {
   }
 }
 const calm = { spot: 1, wait: 1, mat: 1, idle: 1 };
-/** Is this one waving to a friend just now? First those who were waiting, then the one who came out waves back. */
+/** Is this one waving to a friend just now? First those who were waiting, then the other one waves back. */
 export function waves(g) {
   if (!g.friends || !waver) return false;
   const t = game.day.time - since;
