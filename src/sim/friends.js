@@ -18,7 +18,7 @@ const SETTINGS = {
 export const OUTINGS = {
   lagoon: {},
   maple: { until: 170 },
-  rooftop: { until: 170 },
+  rooftop: { at: [5, 10], until: 170 }, // a place later: otherwise they suit the garland plan too well there
   snow: {},
   neon: {},
 };
