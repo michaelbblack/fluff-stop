@@ -315,6 +315,7 @@ export function update(dt, devs) {
     const p0 = performance.now();
     takePhoto(e);
     own.photo = performance.now() - p0;
+    if (e.type === 'photo') game.fx.burst('confetti', e.x, 1.8, e.z); // after the picture, or it shows as a smudge
     smoother.note('photo');
   }
   if (game.flash > 0) {
