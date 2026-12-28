@@ -8,6 +8,7 @@ import { createItem } from '../props.js';
 import { planHere } from '../plans/index.js';
 import { REST } from '../sim.js';
 import { strokePhase } from './feel.js';
+import { clearScarves, lookFor, syncScarves, waves } from './scarves.js';
 import { LOOKS, PCOL, clamp, game, ringGeo, scene, smooth } from './context.js';
 /* ---------- views: sim objects -> characters ---------- */
 export const staff = [null, null],
@@ -55,6 +56,7 @@ const hire = (sp, va) => {
     scene.remove(v.ch.group);
     v.ch.group.scale.setScalar(1);
     v.crown?.removeFromParent();
+    v.scarf?.removeFromParent();
     const k = v.key;
     if (!spare.has(k)) spare.set(k, []);
     spare.get(k).push(v.ch);
@@ -65,6 +67,7 @@ export function clearViews() {
   heights.clear();
   for (const o of itemObj.values()) o.removeFromParent();
   itemObj.clear();
+  clearScarves();
   for (const s of staff)
     if (s?.obj) {
       s.obj.removeFromParent();
@@ -232,6 +235,7 @@ export function syncViews(dt, al) {
     }
     v.ch.update(dt, st);
   });
+  syncScarves(dt, game.day);
   const seen = (syncViews.seen ||= new Set());
   seen.clear();
   for (const g of game.day.guests) {
@@ -245,6 +249,7 @@ export function syncViews(dt, al) {
         key: g.species + g.variant,
         crown: null, // what stands on the head: 'crown:daisy', 'wear:cap'
         wears: null,
+        scarf: null, // round the neck of three who came together
         dep: 0,
         fl: 0,
         wet: 0,
@@ -266,7 +271,7 @@ export function syncViews(dt, al) {
     v.ch.group.rotation.y = h;
     st.t += dt;
     st.speed = g.speed;
-    st.happy = g.happy;
+    st.happy = g.friends && g.state === 'spot' ? 1 : g.happy; // whoever waits for a friend looks forward to it
     const wT = g.wet * (1 - (g.dryP || 0) * 0.85) * (g.wet > 0 ? 1 : 0);
     v.wet += (wT - v.wet) * Math.min(1, dt * 5);
     st.wet = v.wet;
@@ -279,29 +284,31 @@ export function syncViews(dt, al) {
       g.pose ||
       (g.petT > 0
         ? 'pet'
-        : game.mode === 'outro' && REST[g.state]
+        : waves(g)
           ? 'wave'
-          : g.state === 'soak'
-            ? 'soak'
-            : g.state === 'ready'
-              ? g.asleep
-                ? 'doze'
-                : 'soak'
-              : g.state === 'mat'
-                ? g.dryBy > 0
-                  ? 'towel'
-                  : 'sit'
-                : g.state === 'spot'
-                  ? game.day.photo.t !== null
-                    ? 'pose'
+          : game.mode === 'outro' && REST[g.state]
+            ? 'wave'
+            : g.state === 'soak'
+              ? 'soak'
+              : g.state === 'ready'
+                ? g.asleep
+                  ? 'doze'
+                  : 'soak'
+                : g.state === 'mat'
+                  ? g.dryBy > 0
+                    ? 'towel'
                     : 'sit'
-                  : g.state === 'wave'
-                    ? 'wave'
-                    : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
-                      ? 'sit'
-                      : 'stand');
+                  : g.state === 'spot'
+                    ? game.day.photo.t !== null
+                      ? 'pose'
+                      : 'sit'
+                    : g.state === 'wave'
+                      ? 'wave'
+                      : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
+                        ? 'sit'
+                        : 'stand');
     let lk = null;
-    const eye = planHere().look?.(game.day, g);
+    const eye = planHere().look?.(game.day, g) || lookFor(g);
     if (eye) {
       v.look.x = eye.x;
       v.look.y = eye.y ?? 0.7;
@@ -343,6 +350,8 @@ export function syncViews(dt, al) {
       v.crown.scale.setScalar(clamp((v.ch.head.userData.radius / 0.235) * 1.08, 0.7, 1.25));
       v.ch.head.add(v.crown);
     }
+    if (g.friends && !v.scarf) v.ch.neck.add((v.scarf = createItem({ kind: 'scarf', type: g.species })));
+    if (v.scarf) v.scarf.scale.setScalar(1 + clamp(v.fl, 0, 1) * (g.species === 'sheep' ? 0.36 : 0.2)); // it sits on top of the floof
     v.puff = (v.puff || 0) + ((g.poof ? 0.22 + 0.2 * g.poof : 0) - (v.puff || 0)) * Math.min(1, dt * 9);
     const big = (g.size ?? 1) + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);
     v.ch.group.scale.setScalar(big);

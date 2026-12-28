@@ -767,6 +767,13 @@ function make(L, coat, apronColor, who) {
     group.add(hands);
   }
 
+  // a guest's neck: what hangs there turns with the chest, as the head turns above it
+  const neck = staff ? null : new THREE.Object3D();
+  if (neck) {
+    neck.matrixAutoUpdate = false;
+    group.add(neck);
+  }
+
   const flair = who && createFlair(who);
   if (flair) headO.add(flair);
 
@@ -1021,6 +1028,10 @@ function make(L, coat, apronColor, who) {
       } else if (i === chest && hands) {
         hands.matrix.copy(_m).multiply(_I.makeTranslation(0, 0.335, 0.37));
         hands.matrixWorldNeedsUpdate = true;
+      } else if (i === chest && neck) {
+        const h = head * 3;
+        neck.matrix.copy(_m).multiply(_I.makeTranslation(piv[h], piv[h + 1], piv[h + 2]));
+        neck.matrixWorldNeedsUpdate = true;
       }
     }
     // face
@@ -1086,6 +1097,7 @@ function make(L, coat, apronColor, who) {
     height: sp.height,
     head: headO,
     hands,
+    neck,
     update,
     meshes: { fur, face, apron },
     dispose() {

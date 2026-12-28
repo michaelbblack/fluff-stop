@@ -472,6 +472,14 @@ const SFX = {
       sparkle(o, sr, r, 0.28, 4, 0.2);
     },
   ],
+  // three friends who came together are all in the picture: one soft chord under everything else
+  trio: [
+    2.4,
+    0.2,
+    0.002,
+    0.45,
+    (o, sr) => [53, 60, 65, 69, 72].forEach((m, i) => tone(o, sr, 0, 2.3, hz(m), i ? 0.5 : 0.7, 0.05, 0.7)),
+  ],
   // the low sun on the rooftop (plans/sunlight): on its way, there, nearly gone
   sun_coming: [2.2, 0.17, 0.003, 0.4, notes([60, 65, 69, 72, 77], 0.24, 0.4, 0.8)],
   sun_here: [

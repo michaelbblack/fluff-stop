@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { carriedPot } from './kettle.js';
 import { SCENT, FLOWER } from './level.js';
+import { WEARERS, across, scarf } from './scarf.js';
 import {
   Builder,
   CELL,
@@ -393,6 +394,9 @@ const BUILD = {
       for (const a of [0.6, 2.7, 4.7]) leaf(b, M(0, 0, 0, 0.05, a, 0, 0.26), '#2f8a6a', '#7cc6a0', { hi: true });
     });
   },
+  // three friends who came together: round the neck of each, and the end of it across a place they keep (scarf.js)
+  ...Object.fromEntries(WEARERS.map(k => ['scarf:' + k, b => scarf(b, k)])),
+  'scarf:place': across,
   'towel:dry'(b) {
     b.at(M(0, 0, 0, 0, 0.55, 0), dryRoll);
   },

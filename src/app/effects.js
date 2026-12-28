@@ -429,6 +429,7 @@ export function handle(e) {
     case 'photo':
       play('shutter');
       setTimeout(() => audio.play('score'), 260);
+      if (e.more?.friends) play('trio', { at: 0.3 });
       game.flash = e.full ? 1.2 : 1;
       game.fx.burst('confetti', e.x, 1.8, e.z);
       ui.float(e.x, 2.7, e.z - 0.3, ...photoWords(e), 2.4, '', 3);
