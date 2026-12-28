@@ -1300,6 +1300,9 @@ kbd {
   background: #fffdf7;
   box-shadow: 0 0.1em 0.3em rgba(60, 20, 40, 0.35);
 }
+.wall .two .badge {
+  bottom: 2.6em;
+}
 .tally {
   padding: 1.5em 1.8em;
   align-self: center;
