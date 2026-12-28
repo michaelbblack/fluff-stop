@@ -289,7 +289,7 @@ async function trace() {
     picks = await k.ev(() => JSON.stringify(__game.picks)),
     staff = () => k.ev(() => __game.S.players.map(p => p.trait).join());
   await k.start('neon', 0);
-  ok('the animals of that day play', (await staff()) === 'pj,bee' && (await k.at()) === 'neon');
+  ok('the animals of that day play', (await staff()) === 'pj,koda' && (await k.at()) === 'neon');
   const end = await watch(k);
   ok(`Neon Lane to the end: ${end?.score}, ${end?.stars} stars`, end?.stars >= 3);
   await k.calm();

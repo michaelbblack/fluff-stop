@@ -82,13 +82,14 @@ function draw() {
       const j = Math.floor(Math.random() * (i + 1));
       [bag[i], bag[j]] = [bag[j], bag[i]];
     }
-    if (bag.at(-1) === last) bag.unshift(bag.pop());
   }
-  return (last = bag.pop());
+  if (bag.at(-1) === last) bag.unshift(bag.pop()); // never the same one twice running
+  return bag.pop();
 }
 /** Off to a garden, any or this one, and one of its days. */
 export function startAttract(id = draw(), k) {
   idle = 0;
+  last = id;
   const list = attractDays(id);
   turn[id] = k ?? turn[id] ?? Math.floor(Math.random() * list.length);
   const day = list[turn[id]++ % list.length],
