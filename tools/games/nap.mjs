@@ -18,6 +18,7 @@ import {
 import { makeGuest } from '../../src/games/nap/guests.js';
 import { layDown } from '../../src/games/nap/rules.js';
 import { dice } from '../../src/games/common.js';
+import { HELPER as HELPERS } from '../../src/bot.js';
 import { TRAITS } from '../../src/sim/rules.js';
 import { grip, hand } from './nap-hand.mjs';
 setLevel('nap');
@@ -90,7 +91,7 @@ const bots = o => {
   const b = [0, 1].map(i => createBot(i, o));
   return S => b.map(f => f(S));
 };
-const HELPER = { think: 1.2, grace: 10, walk: 0.84 };
+const { easy: HELPER, ...FASTER } = HELPERS;
 
 /* the rules, one by one */
 {
@@ -251,9 +252,9 @@ const HELPER = { think: 1.2, grace: 10, walk: 0.84 };
     !err && S.score > 14000 && S.score < 25000,
     `${S.score}, ${S.tucks} tucked, longest wait ${gap.toFixed(1)}s ${err}`,
   );
-  const e = play(bots(HELPER));
+  const e = play(bots({ ...HELPER, as: '' }));
   ok(
-    'two gentle helpers play a decent day',
+    'two who take their time play a decent day',
     !e.err && e.S.score > 7000,
     `${e.S.score}, longest wait ${e.gap.toFixed(1)}s ${e.err}`,
   );
@@ -345,6 +346,13 @@ const HELPER = { think: 1.2, grace: 10, walk: 0.84 };
         b = createBot(1, HELPER);
       return S => [h(S), b(S)];
     });
+  for (const [k, how] of Object.entries(FASTER)) {
+    const got = days.map(seed => {
+      const b = createBot(1, how);
+      return play(S => [NONE, b(S)], { seed }).S.score;
+    });
+    ok(`nor does the ${k} one`, Math.max(...got) < two, got.join(' '));
+  }
   ok(
     'a gentle helper does not win two stars alone',
     Math.min(...idle) > one && Math.max(...idle) < two,
@@ -361,15 +369,20 @@ for (const [k, o] of Object.entries({
   'on a pad': { think: 1.5, whim: 10 },
   'on four keys': { think: 1.5, whim: 10, keys: true },
 })) {
-  const h = [0, 1].map(i => hand(i, { ...o, seed: 3 })),
-    { S, err } = play(S => h.map(f => f(S))),
-    trips = h.flatMap(f => f.log.trips).sort((a, b) => a - b),
-    right = h.reduce((a, f) => a + f.log.right, 0),
-    all = right + h.reduce((a, f) => a + f.log.wrong, 0);
+  // three days: a single one is a matter of luck
+  const days = [0, 1, 2].map(seed => {
+      const h = [0, 1].map(i => hand(i, { ...o, seed: seed + 3 }));
+      return { h, ...play(S => h.map(f => f(S)), { seed }) };
+    }),
+    logs = days.flatMap(d => d.h.map(f => f.log)),
+    err = days.map(d => d.err).join(''),
+    trips = logs.flatMap(l => l.trips).sort((a, b) => a - b),
+    right = logs.reduce((a, l) => a + l.right, 0),
+    all = right + logs.reduce((a, l) => a + l.wrong, 0);
   ok(
     `people ${k} get guests where they mean to`,
     !err && right / all > 0.75 && trips[(trips.length * 0.9) | 0] < 6,
-    `${S.score}, ${S.tucks} tucked, ${Math.round((100 * right) / all)}% where meant, 9 in 10 within ${trips[(trips.length * 0.9) | 0].toFixed(1)}s ${err}`,
+    `${all} tucked, ${Math.round((100 * right) / all)}% where meant, 9 in 10 within ${trips[(trips.length * 0.9) | 0].toFixed(1)}s ${err}`,
   );
 }
 /* drop-in days */
@@ -510,6 +523,84 @@ for (const [k, o] of Object.entries({
     `${Math.round(100 * mean(lazy.map(r => r.last)))}% and ${Math.round(100 * mean(plan.map(r => r.last)))}% of the score`,
   );
 }
+/* what the place promises is what is paid */
+{
+  let tucks = 0,
+    off = 0,
+    broken = 0,
+    err = '';
+  const sum = a => a.reduce((n, k) => n + PAY[k.hearts], 0);
+  for (let seed = 0; seed < 8; seed++) {
+    const h = [0, 1].map(i => hand(i, { think: 1, late: 0.3, wobble: 0.15, seed: seed + 1 })),
+      first = [0, 0],
+      now = [0, 0],
+      busy = [null, null];
+    const r = play(
+      S => {
+        S.players.forEach((p, i) => {
+          const w = p.work?.kind === 'tuck' && !p.work.help ? p.work : null;
+          now[i] = w ? sum(p.ghost.pays) : 0;
+          if (w && w !== busy[i]) first[i] = now[i];
+          busy[i] = w;
+        });
+        return h.map(f => f(S));
+      },
+      { seed },
+      S => {
+        // two at the very same moment: the second one's numbers were already different
+        const done = S.events.filter(e => e.type === 'tucked');
+        if (done.length !== 1) return;
+        const { p } = done[0],
+          got = S.events.filter(e => e.type === 'paid').reduce((n, e) => n + e.pts, 0);
+        tucks++;
+        if (got !== now[p]) off++;
+        if (got < first[p]) broken++;
+      },
+    );
+    err ||= r.err;
+  }
+  ok(
+    'a tuck pays what the place promised',
+    !err && tucks > 300 && !off && broken <= tucks * 0.01,
+    `${tucks} tucks, ${off} other than shown, ${broken} less than at the press ${err}`,
+  );
+}
+/* the other one is quicker */
+{
+  const S = create({}),
+    [p, o] = S.players,
+    b = lead(S, p, 'bunny');
+  Object.assign(p, { x: 0, z: 0, heading: Math.PI });
+  Object.assign(o, { x: 1.4, z: -1, heading: -Math.PI / 2 });
+  for (let k = 0; k < 60 && b.at !== 'asleep'; k++) step(S, [{ a: k > 5 }, NONE]);
+  const at0 = b.spot;
+  Object.assign(o, { x: at0.x + 0.7, z: at0.z, heading: -Math.PI / 2 });
+  for (let k = 0; k < 20; k++) step(S, [NONE, { x: true }]);
+  const cuddling = o.work?.g === b.id;
+  step(S, [{ x: true }, { x: true }]);
+  let err = '';
+  try {
+    for (let k = 0; k < 120; k++) step(S, [NONE, { x: true }]);
+  } catch (e) {
+    err = e.message;
+  }
+  ok(
+    'undo while the other one cuddles the same guest does no harm',
+    cuddling && !err && p.lead[0] === b.id && !o.work && !wrong(S),
+    err || wrong(S),
+  );
+}
+{
+  const S = create({}),
+    [p, o] = S.players,
+    b = makeGuest(S, 'bunny');
+  layDown(S, b, spot('bunny', 0, 0, 0), p);
+  const offered = p.last?.g === b.id;
+  layDown(S, makeGuest(S, 'duck'), spot('duck', 0, 1, 0), o);
+  const open = p.last?.g === b.id;
+  layDown(S, makeGuest(S, 'duck'), spot('duck', 1, 0, 1), o);
+  ok('undo is no longer offered once the other one has made that guest pay', offered && open && b.paid && !p.last);
+}
 /* two who want the same squares, second thoughts, handing over */
 {
   let elsewhere = 0,
@@ -612,6 +703,20 @@ for (const [k, o] of Object.entries({
   ok('nobody waiting shares a name with another of their kind', !twice, twice);
 }
 /* hints and music */
+{
+  // the words count the hearts right: a sheep beside a sheep has two
+  const say = (one, ...beside) => {
+    const S = create({});
+    // little is free but the corner, with these beside it
+    beside.forEach((s, k) => layDown(S, makeGuest(S, s), spot(s, 0, k ? 0 : 2, k ? 2 : 0)));
+    S.cells = S.cells.map((id, n) => id || (n === 4 || (n % 10 < 2 && n < 30) ? 0 : 999));
+    S.byId[999] = { id: 999, species: 'duck', at: 'asleep', paid: true, hearts: 0, spot: spot('duck', 0, 8, 4) };
+    lead(S, S.players[0], one);
+    return hint(S, 0).text;
+  };
+  const got = [say('sheep', 'sheep'), say('sheep', 'capybara')];
+  ok('a hint counts the hearts right', /two hearts/.test(got[0]) && !/two hearts/.test(got[1]), got.join(' | '));
+}
 {
   const seen = new Set();
   let odd = '';

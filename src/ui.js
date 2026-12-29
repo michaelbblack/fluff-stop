@@ -292,7 +292,7 @@ export function createUI() {
       late = d.seen ? 0 : 1;
     return `<div class="scrim" style="background:rgba(50,30,80,.3)"></div><div class="res"><div class="hd"><h1>${S.score >= LV.lantern ? 'Absolutely perfect' : S.score >= LV.stars[2] ? 'Just look at that' : T.title || 'What a lovely time'}</h1><div class="stars">${LV.stars.map((s, i) => `<span class="i pop ${S.score >= s ? '' : 'off'}" style="animation-delay:${0.5 + i * 0.28}s">${ICON.star}</span>`).join('')}${S.score >= LV.lantern ? `<span class="i pop" style="animation-delay:1.8s">${ICON.lantern}</span>` : ''}</div></div>
       <div class="mid"><div class="lcol"><div class="pola one pop"><img${d.pics[0] ? ` src="${d.pics[0]}"` : ''}><span>${T.caption || LV.name}</span>${T.patch || ''}</div></div>
-      <div class="side">${opened(d, inp)}<div class="tally paper rise"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best yet!' : `Best: ${fmt(d.best)}`}</div>${T.lines.map(q => L(q)).join('')}${T.left?.length ? L(['<b>Still on the table</b>', '']) + T.left.map(q => L(q, 'miss')).join('') : ''}${T.note ? `<p class="note">${T.note}</p>` : ''}</div></div></div>
+      <div class="side">${opened(d, inp)}<div class="tally paper rise${T.roomy ? ' roomy' : ''}"><div class="big disp">${fmt(S.score)}</div><div style="margin:.3em 0 .5em;color:var(--soft);font-size:1.15em">${d.isBest ? 'Your best yet!' : `Best: ${fmt(d.best)}`}</div>${T.lines.map(q => L(q)).join('')}${T.left?.length ? L(['<b>Still on the table</b>', '']) + T.left.map(q => L(q, 'miss')).join('') : ''}${T.note ? `<p class="note">${T.note}</p>` : ''}</div></div></div>
       <div class="foot2 paper fade" style="animation-delay:${late * 2.4}s"><span>${key(d.dev, 'a', inp)} Again</span><span>${key(d.dev, 'y', inp)} ${d.garden ? 'Gardens' : 'Change the plan'}</span><span>${key(d.dev, 'b', inp)} Title</span></div></div>`;
   };
   /** The photo wall never loses a face or a name: with many pictures they get smaller until all of them fit. */
@@ -1301,8 +1301,9 @@ export function createUI() {
             ? ''
             : `<div class="busy ${p.strain > 0.25 ? 'tug' : ''}">${p.strain > 0.25 ? `Let go of ${k} to walk` : `${k} Keep holding`}</div>`;
       } else if (d !== 'helper' && S.kind) {
-        // a day off says for itself what the buttons do: p.lines = [{ b, label, hold, small }] or { say }
+        // a day off says for itself what the buttons do: p.lines = [{ b, label, hold, small }] or { say, aside }. aside: not while a hint says more
         t = (p.lines || [])
+          .filter(r => !(r.aside && api.tips[i]?.text))
           .map(r =>
             r.say
               ? `<div class="busy">${r.say}</div>`
@@ -1441,7 +1442,7 @@ export function createUI() {
         e.innerHTML = txt ? `<span>${txt}</span>` : '';
       }
       if (txt) {
-        project(p.x, 0, p.z + 0.62, out);
+        project(p.x, 0, LV.hintZ ?? p.z + 0.62, out);
         const o = S.players[1 - i],
           w = e._w && e._n === txt ? e._w : ((e._n = txt), (e._w = e.offsetWidth)),
           x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, out.x));

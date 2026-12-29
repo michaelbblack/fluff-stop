@@ -25,9 +25,14 @@ export function standFor(p, q) {
 }
 // Beside somebody who only watches, a gentle helper is company and does not play their day for them: long pauses near
 // them, plain spots, and every three hearts left for them to finish. As soon as they join in it is all there again.
-const COMPANY = { after: 12, pause: 5, sit: 2.6, taste: { ...TASTE, save: 1000, pay: 0, later: 0 } };
-/** think: pause between jobs. walk: how far the stick is pushed. grace: how long it waits before finishing off a sheep or capybara beside you. */
-export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = TASTE } = {}) {
+// Beside somebody who plays, a helper still leaves most three hearts for them to finish.
+const HELPING = { ...TASTE, save: 130 },
+  COMPANY = { after: 12, pause: 5, sit: 2.6, taste: { ...TASTE, save: 1000, pay: 0, later: 0 } };
+/** as: 'helper' when it stands in for a missing player, whatever its pace. think: pause between jobs. walk: how far the stick is pushed. grace: how long it waits before finishing off a sheep or capybara beside you. */
+export function createBot(
+  i,
+  { think = 0.12, walk = 1, grace = 0, as = '', taste: mine = as === 'helper' ? HELPING : TASTE } = {},
+) {
   let wait = 0,
     more = 2, // patience left for fetching a second guest
     job = null,
@@ -55,7 +60,7 @@ export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = 
     const doing = `${o.tucks} ${o.lead[0] || 0} ${!!o.work}`;
     quiet = doing === did ? quiet + DT : 0;
     did = doing;
-    if (company !== (company = grace >= 8 && quiet > COMPANY.after && !S.lesson)) {
+    if (company !== (company = as === 'helper' && quiet > COMPANY.after && !S.lesson)) {
       wait = Math.min(wait, think);
       if (!p.lead.length) job = null;
     }
@@ -138,7 +143,9 @@ export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = 
     if (g) {
       if (look <= 0 || !job?.q || !fits(S.cells, job.q, avoid)) {
         look = 0.5;
-        const b = bestSpots(S, g.species, p, taste, avoid, 2, g.id).find(k => `${k.q.c},${k.q.r},${k.q.turn}` !== skip),
+        const two = bestSpots(S, g.species, p, taste, avoid, 2, g.id),
+          // the only spot there is gets another try
+          b = two.find(k => `${k.q.c},${k.q.r},${k.q.turn}` !== skip) || two[0],
           keep = job?.q && fits(S.cells, job.q, avoid);
         if (!keep || (b && b.s > job.s * 1.35)) job = b ? { q: b.q, s: b.s, t: job?.t } : null;
       }

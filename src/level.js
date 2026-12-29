@@ -661,11 +661,12 @@ export const LEVELS = {
     line: 'Autumn. One giant quilt.',
     need: 6,
     hints: 'auto',
-    stars: [250, 4000, 9000, 14000],
-    lantern: 21000,
+    stars: [200, 4000, 9500, 13000],
+    lantern: 19000,
     theme: 'autumn',
     tod: [0.55, 0.93],
     deck: { x: 0, z: -0.3, hx: 7.1, hz: 4.35 },
+    hintZ: 5.2, // in front of the quilt: words at their feet would cover the place they talk about
     starts: [
       { x: -1.2, z: 3.4 },
       { x: 1.2, z: 3.4 },
@@ -679,17 +680,24 @@ export const LEVELS = {
           'Tuck in',
           'Press {a} beside a guest, then hold {a} to tuck it in. The tile shows how much room it needs.',
         ],
-        ['napgap', 'Leave no gap', 'No gap beside a guest? It pays, there and then. The edge of the quilt is no gap.'],
+        [
+          'napgap',
+          'Leave no gap',
+          'No gap on any side of a guest? It pays, there and then. The edge of the quilt is no gap.',
+        ],
         ['naphearts', 'Hearts pay more', 'A heart each: beside its own kind, beside a sheep, beside a capybara.'],
       ],
       // hearts and what they pay: the same numbers as PAY in games/nap/grid.js
       rungs: [
         [0, 5],
         [1, 10],
-        [2, 50],
+        [2, 30],
         [3, 300],
       ],
-      tips: ['{y} turns a guest who needs more than one square.', 'Whoever has paid soon gets up and leaves room.'],
+      tips: [
+        '{y} turns a guest who needs more than one square.',
+        'Whoever has paid soon gets up and leaves room. The hearts they gave stay.',
+      ],
       regulars: 'The same sleepy guests, in the same order, every time.',
       dropins: 'A new line of sleepy guests.',
     },

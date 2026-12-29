@@ -9,10 +9,10 @@ const HEART = `float heart(vec2 q){ q.x=abs(q.x); q.y+=.42; if(q.y+q.x>1.) retur
 float box(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
 vec4 over(vec4 a,vec4 b){ return b+a*(1.-b.a); } // premultiplied
 vec4 ink(vec3 c,float a){ return vec4(c*a,a); }
-// three hearts nobody can mix up. 0 friend: pink. 1 pillow: white and woolly. 2 warm: orange, with a flame on top
+// three hearts nobody can mix up. 0 friend: pink. 1 pillow: blue and woolly. 2 warm: orange, with a flame on top
 float token(int i,vec2 q){ if(i==1){ vec2 c=q-vec2(0.,.12); return heart(q*1.02)/1.02-.02-.085*abs(sin(atan(c.y,c.x)*4.+.4)); }
- if(i==2){ float y=(q.y-.3)/.85; float f=max(abs(q.x-.09*sin(y*5.))-.34*(1.-y),-y); return min(heart(q*1.08+vec2(0.,.06))/1.08,f*.8); } return heart(q); }
-vec3 tint(int i,float y){ y=smoothstep(-.4,.6,y); return i==0?mix(vec3(1.,.12,.30),vec3(1.,.45,.54),y):i==1?mix(vec3(.80,.78,1.),vec3(1.,.99,.96),y):mix(vec3(1.,.30,.02),vec3(1.,.80,.16),y); }
+ if(i==2){ float y=(q.y-.3)/.62; float f=max(abs(q.x-.07*sin(y*5.))-.27*(1.-y),-y); return min(heart(q*1.02+vec2(0.,.03))/1.02,f*.8); } return heart(q); }
+vec3 tint(int i,float y){ y=smoothstep(-.4,.6,y); return i==0?mix(vec3(1.,.12,.30),vec3(1.,.45,.54),y):i==1?mix(vec3(.24,.30,.95),vec3(.62,.72,1.),y):mix(vec3(1.,.30,.02),vec3(1.,.80,.16),y); }
 vec3 rim(int i){ return i==1?vec3(.17,.12,.42):vec3(.24,.03,.05); }
 // a face where a heart is still missing: this is who could give it. 0 bunny, 1 duck, 2 sheep, 3 capybara
 vec4 face(int s,vec2 q,float w){ vec2 m=vec2(abs(q.x),q.y); vec3 c=s==0?vec3(.95,.80,.78):s==1?vec3(1.,.72,.12):s==2?vec3(1.,.97,.92):vec3(.62,.33,.15); float d;

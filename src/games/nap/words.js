@@ -1,19 +1,23 @@
 // What the game says: the one sensible thing to do next, and how the day went.
 import { heartRow } from '../../icons.js';
-import { FULL, KINDS, PAY } from './grid.js';
+import { FULL, KINDS, PAY, givers } from './grid.js';
 import { guest } from './guests.js';
 import { TASTE, bestSpots, fetches, theirSquares } from './plan.js';
 
 const said = new WeakMap(); // the last spot pointed at, so that the mark does not wander while they walk
 const KIND = { bunny: 'bunny', duck: 'duck', sheep: 'sheep', capybara: 'capybara' };
 const points = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
-function why(S, g, t) {
+function why(S, g, { q, t }) {
   const pays = t.pays.reduce((a, k) => a + PAY[k.hearts], 0);
   if (pays) return `Tuck ${g.name} in here, no gap left: +${pays}`;
   if (t.own === 3) return `Tuck ${g.name} in here for three hearts`;
+  const n = t.own === 2 ? 'two hearts' : 'a heart';
   const by = [...t.L.beside].map(id => guest(S, id).species);
-  if (by.includes(g.species)) return `Tuck ${g.name} in beside another ${KIND[g.species]}: a heart`;
-  for (const s of ['sheep', 'capybara']) if (by.includes(s)) return `Tuck ${g.name} in beside a ${KIND[s]}: a heart`;
+  // one neighbour who gives both, or two who give one each
+  if (t.own === 2 && new Set(Object.values(givers(g.species, q, t.L, id => guest(S, id))).filter(Boolean)).size > 1)
+    return `Tuck ${g.name} in here for two hearts`;
+  if (by.includes(g.species)) return `Tuck ${g.name} in beside another ${KIND[g.species]}: ${n}`;
+  for (const s of ['sheep', 'capybara']) if (by.includes(s)) return `Tuck ${g.name} in beside a ${KIND[s]}: ${n}`;
   return `Tuck ${g.name} in here`;
 }
 /** Two pairs of empty paws never get the same errand: the nearer one keeps the best cushion, the other gets the best of the rest, sooner from the other side. */
@@ -42,7 +46,7 @@ export function hint(S, i) {
       b = old && old.s > all[0].s * 0.7 ? old : all[0];
     if (b) {
       said.set(p, { g: g.id, q: b.q });
-      return { text: why(S, g, b.t), x: b.q.x, z: b.q.z, act: 'floor' };
+      return { text: why(S, g, b), x: b.q.x, z: b.q.z, act: 'floor' };
     }
     const f = fetches(S, { ...p, lead: [] }, TASTE, avoid)[0];
     if (f) return { text: `No room for ${g.name}. Swap for ${f.g.name}`, x: f.P.x, z: f.P.z, act: 'high' };
@@ -91,10 +95,10 @@ const PATCH =
   '<b style="position:absolute;right:-1.1em;bottom:2.1em;width:5.6em;height:5.6em;border-radius:50%;display:grid;place-content:center;text-align:center;line-height:1.05;background:#ffcf5e;color:#5a2b1c;border:.28em solid #a53f6c;outline:.14em dashed #fff6e2;outline-offset:-.62em;rotate:9deg;box-shadow:0 .25em .6em rgba(60,20,40,.4)">Full<br>quilt!</b>';
 /** Every line ends in points, and together they are the score. */
 export function tally(S) {
-  const asleep = S.guests.filter(g => g.at === 'asleep').length;
+  const paid = S.pays.reduce((a, n) => a + n);
   return {
     title: !S.tucks ? 'A quiet afternoon' : S.free ? 'Sweet dreams, everybody' : 'Not a gap to be seen!',
-    caption: !asleep ? 'The quilt is ready for next time' : `${plural(asleep, 'guest')} in one big pile`,
+    caption: !paid ? 'The quilt is ready for next time' : `${plural(paid, 'guest')} had a good nap`,
     patch: S.free ? '' : PATCH,
     lines: [
       ...[3, 2, 1, 0].map(k => [
@@ -104,6 +108,7 @@ export function tally(S) {
       ['Full quilt', points(S.earned.full)],
     ],
     left: [],
+    roomy: true,
     note: tip(S),
   };
 }

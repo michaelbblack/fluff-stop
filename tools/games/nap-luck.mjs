@@ -3,10 +3,11 @@
 import { LEVELS, setLevel } from '../../src/level.js';
 import { create, createBot, step } from '../../src/games/nap/rules.js';
 import { TASTE } from '../../src/games/nap/plan.js';
+import { HELPER as HELPERS } from '../../src/bot.js';
 import { hand } from './nap-hand.mjs';
 setLevel('nap');
 const [days = 6, tries = 4, only] = process.argv.slice(2),
-  HELPER = { think: 1.2, grace: 10, walk: 0.84 },
+  HELPER = HELPERS[process.env.LEVEL || 'easy'],
   IDLE = () => ({ mx: 0, mz: 0 }),
   person = (i, k, o) => hand(i, { think: 1, late: 0.3, wobble: 0.15, ...o, seed: k + 1 }),
   two = o => k => [0, 1].map(i => person(i, k, o)),

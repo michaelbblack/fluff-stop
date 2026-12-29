@@ -94,19 +94,23 @@ export function ghostFor(S, p, g, now) {
     else p.sway = 0;
   } else p.sway = 0;
   if (was && same(was, best) && p.ghost.rev === S.rev) return p.ghost;
-  const t = tryOut(S.cells, g.species, best, id => S.byId[id]);
+  return ghostOn(S, g, best);
+}
+/** The ghost of a guest at q, with all that tucking them in there would bring now. */
+export function ghostOn(S, g, q) {
+  const t = tryOut(S.cells, g.species, q, id => S.byId[id]);
   return {
     g: g.id,
     ok: true,
-    cells: squares(best),
-    spot: best,
-    turn: best.turn,
+    cells: squares(q),
+    spot: q,
+    turn: q.turn,
     hearts: t.own,
     kinds: t.kinds,
     others: t.others,
-    pays: t.pays.map(q => ({ ...q, id: q.id || g.id })),
-    x: best.x,
-    z: best.z,
+    pays: t.pays.map(k => ({ ...k, id: k.id || g.id })),
+    x: q.x,
+    z: q.z,
     rev: S.rev,
   };
 }

@@ -63,10 +63,15 @@ export function layDown(S, g, q, p) {
   // a tuck that somebody has paid for is not taken back
   if (p) p.last = pays.length ? null : { g: g.id, t: NAP.undo };
 }
+/** Nobody can take this guest's tuck back any more, whoever tucked them in. */
+function settle(S, g) {
+  for (const p of S.players) if (p.last?.g === g.id) p.last = null;
+}
 /** k: how many have paid for the same tuck before this one, so that the screen can show them one after another. */
 function pay(S, g, k, p) {
   const pts = PAY[g.hearts];
   g.paid = true;
+  settle(S, g);
   // the very first one gets up early, so that everybody soon sees that this leaves room
   g.restT = S.lesson ? NAP.lesson : S.pays.some(n => n) ? NAP.rest : NAP.first;
   S.pays[g.hearts]++;
@@ -86,6 +91,7 @@ export function undo(S, p) {
   return g;
 }
 export function lift(S, g) {
+  settle(S, g);
   for (const [c, r] of squares(g.spot)) S.cells[at(c, r)] = 0;
   Object.assign(g, {
     at: 'leaving',
@@ -104,6 +110,8 @@ export function lift(S, g) {
 /** Whoever has paid sleeps on for a while, then gets up and leaves room. Hearts they gave stay with the others. */
 export function stepRest(S, g) {
   if (g.at !== 'asleep' || !g.paid || S.stay || (g.restT -= DT) > 0) return;
+  // not while a tuck is on its way: nobody opens a gap between the promise and the pay
+  if (S.players.some(p => p.work?.kind === 'tuck')) return;
   for (const id of lie(S.cells, g.spot).beside) {
     const n = guest(S, id),
       gave = gives(g.species, n.species);

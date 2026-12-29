@@ -101,9 +101,15 @@ export function hand(
         want = b?.q || null;
       }
       if (!want) {
-        const P = S.porch.find(q => q.held === id) || S.porch[0];
-        if (p.pick) press('a');
-        else go(P.x, P.z);
+        // no room for this one: change places with somebody who fits, or sit them back down. Close by, stop and only look that way
+        const P = near(S, p) || S.porch.find(q => q.held === id) || S.porch[0],
+          d = far(P, p);
+        if (p.pick === P) press('a');
+        else if (d > (P.id ? 0.9 : 0.35)) go(P.x, P.z);
+        else if (P.id) {
+          I.mx = (P.x - p.x) * 0.3;
+          I.mz = (P.z - p.z) * 0.3;
+        }
         return I;
       }
       if (G?.ok && G.c === want.c && G.r === want.r && G.turn === want.turn) {

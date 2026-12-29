@@ -3,7 +3,7 @@ import { DT, ev, highPaw } from '../common.js';
 import { gave } from '../../sim/events.js';
 import { knack, rate } from '../../sim/gifts.js';
 import { SHAPES, cellAt, fits, fitsSomewhere } from './grid.js';
-import { ghostFor, spokenFor, steadyAim } from './ghost.js';
+import { ghostFor, ghostOn, spokenFor, steadyAim } from './ghost.js';
 import { guest, seat, sendHome } from './guests.js';
 import { feel, layDown, lift, undo } from './pile.js';
 
@@ -77,6 +77,8 @@ function stop(p) {
 function stepWork(S, p, b) {
   const w = p.work,
     stick = b.m > 0.45;
+  // the other one was quicker with this sleeper: nobody left to cuddle awake
+  if (w.kind === 'cuddle' && (guest(S, w.g)?.at !== 'asleep' || guest(S, w.g).paid)) return stop(p);
   if (b.m < 0.3) w.free = true;
   // a firm push of the stick means: not here after all
   w.push = w.free && b.m > 0.75 ? (w.push || 0) + DT : 0;
@@ -126,7 +128,7 @@ function stepWork(S, p, b) {
     S.sinceTuck = 0;
     if (p.trait === 'bee' || (p.trait === 'marmalade' && usual > PAWS.tuck)) gave(S, p, w, { sec: usual - secs });
     ev(S, 'tucked', g, { p: p.i, g: g.id, species: g.species, hearts: g.hearts, pair: !!w.pair });
-  } else if (!g.paid) {
+  } else {
     lift(S, g);
     feel(S);
     take(S, p, g);
@@ -268,6 +270,8 @@ export function stepPaws(S, p, b) {
   if (p.work) {
     p.lines = [];
     p.lineT = 9;
+    // what the place promises follows what the other one does meanwhile
+    if (p.work.spot && p.ghost?.rev !== S.rev) p.ghost = ghostOn(S, g, p.work.spot);
     stepWork(S, p, b);
     return;
   }
@@ -330,8 +334,8 @@ export function stepPaws(S, p, b) {
   else if (G?.ok) {
     // after a few times the button alone will do, and more of the quilt shows
     const known = p.tucks > 5 && !S.lesson;
-    lines.push({ b: 'a', label: known ? '' : 'Tuck in', hold: true, small: known });
-    if (turns) lines.push({ b: 'y', label: 'Turn', small: true });
+    lines.push({ b: 'a', label: known ? '' : 'Tuck in', hold: true });
+    if (turns) lines.push({ b: 'y', label: 'Turn' });
     if (press || (heldOn && p.steady > PAWS.settle)) {
       p.sinceA = 9;
       begin(p, { kind: 'tuck', icon: 'zzz', x: G.x, z: G.z, y: 2.3, g: g.id, spot: G.spot });
@@ -342,10 +346,16 @@ export function stepPaws(S, p, b) {
   } else if (G) {
     // no need to say so while they are only passing by
     if (p.still > 0.15 || b.held.a)
-      lines.push({ say: fitsSomewhere(S.cells, g.species) ? 'Too big for here' : 'No room yet. Swap at a cushion' });
+      lines.push({
+        aside: true,
+        say: fitsSomewhere(S.cells, g.species) ? 'Too big for here' : 'No room yet. Swap at a cushion',
+      });
     if (b.hit.a) ev(S, 'nope', p, { p: p.i });
   } else if (g)
-    lines.push({ say: fitsSomewhere(S.cells, g.species) ? 'Onto the quilt' : 'No room yet. Swap at a cushion' });
+    lines.push({
+      aside: true,
+      say: fitsSomewhere(S.cells, g.species) ? 'Onto the quilt' : 'No room yet. Swap at a cushion',
+    });
   else emptyPaws(S, p, b, lines, press);
   if (p.work) p.lines = [];
   else say(p, lines);

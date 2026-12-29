@@ -27,7 +27,7 @@ const ease = t => {
 };
 const SPECIES = ['bunny', 'duck', 'sheep', 'capybara'],
   // the colours of the three hearts, for the threads that lead to whoever gives them
-  HEARTS = Object.entries({ friend: '#ff3d62', pillow: '#c9c2ff', warm: '#ff9320' }).map(([k, c]) => [
+  HEARTS = Object.entries({ friend: '#ff3d62', pillow: '#7f93ff', warm: '#ff9320' }).map(([k, c]) => [
     k,
     new THREE.Color(c),
   ]),
@@ -57,7 +57,7 @@ export function createStage(scene, { quality = 2, ctx }) {
     props = createProps(root, quality),
     shades = createShades(root, PC),
     beds = createBeds(root, { quality }),
-    pay = createPay(ctx.ui, headOf),
+    pay = createPay(ctx.ui, headOf, onScreen),
     voice = createVoice(ctx, beds, quilt, pay),
     // the two footprints glide from spot to spot
     ghosts = [0, 1].map(() => ({ on: 0, x: 0, z: 0, w: 0.6, h: 0.6, hearts: 0, ok: true, from: null, gives: {} })),
@@ -160,6 +160,10 @@ export function createStage(scene, { quality = 2, ctx }) {
       gaps.delete(-1);
     }
     for (const k of gaps) ground.put(midX(k % NX), midZ((k / NX) | 0), 0.52, 0.52, GOLD, MARK.gap, 1);
+  }
+  function onScreen(x, y, z) {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (v.x * camera.aspect) / 2, y: v.y / 2 };
   }
   /** The top of somebody's head, with the breath and the squash taken in. */
   function headOf(g) {
@@ -281,8 +285,9 @@ export function createStage(scene, { quality = 2, ctx }) {
       if (live && !over) {
         drawGaps(S);
         for (const g of S.guests) if (g.at === 'asleep') drawSleeper(g);
-        pay.update(dt);
       }
+      // also just after closing: whoever paid at the last moment still shows it
+      if (live || over) pay.update(dt);
       if (live && !over)
         for (const g of S.guests) {
           if (g.at !== 'porch') continue;

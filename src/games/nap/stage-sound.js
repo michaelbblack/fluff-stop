@@ -1,11 +1,11 @@
 // What a nap pile sounds and feels like. Notes come from one soft chord, so that however fast they follow each other it stays a lullaby.
+import { FULL, kinds as kindsOf } from './grid.js';
 const CHORD = [1, 1.26, 1.5, 1.68, 2],
   LOW = { bunny: 0.95, duck: 0.85, sheep: 0.85, capybara: 0.8 };
 
 export function createVoice(ctx, beds, quilt, pay) {
   const { audio, fx, hap, pan, ui } = ctx,
     soon = []; // things to do a little later: [seconds, function]. Cleared with the day
-  let said = 0;
   const later = (t, f) => soon.push([t, f]),
     play = (n, x, gain = 1, pitch = 1, at = 0) => audio.play(n, { pan: pan(x), gain, pitch, at }),
     both = (a, b, ms) => {
@@ -81,12 +81,13 @@ export function createVoice(ctx, beds, quilt, pay) {
       if (g && g.t > 0.1) v.pop = 1.7;
     },
     /** One after another, each a step higher: the blanket comes up, the number pops, and three hearts are a feast. */
-    paid(e) {
+    paid(e, S) {
+      const kinds = kindsOf(S.byId[e.g]);
       beds.of(e.g).wait = pay.when(e.k);
       later(pay.when(e.k), () => {
         const n = e.hearts;
         beds.of(e.g).vel += 1.2;
-        pay.pop(e);
+        pay.pop({ ...e, kinds });
         for (let k = 0; k <= n; k++)
           play('star', e.x, 0.24 + n * 0.05, CHORD[Math.min(4, e.k)] * (1 + k * 0.25), k * 0.08);
         if (n < 2) return;
@@ -116,7 +117,7 @@ export function createVoice(ctx, beds, quilt, pay) {
     // a gift at work: a sparkle and no words, there is enough to look at
     gift: e => fx.burst('sparkle', e.x, 1, e.z, { count: 6 }),
     stay() {
-      ui.callout('zzz', 'Now everyone stays', 'Fill every gap!', 5);
+      ui.callout('zzz', 'Now everyone stays', `Fill every gap: +${FULL}`, 5);
       play('sunset', 0, 0.55);
       both(0.1, 0.25, 200);
     },
@@ -125,8 +126,8 @@ export function createVoice(ctx, beds, quilt, pay) {
       fx.burst('sparkle', e.x, 1, e.z, { count: 6 });
     },
     fullQuilt(e) {
-      ui.board(`<b>Full quilt! +${e.pts}</b>`);
-      said = 4;
+      // over the quilt like everything else that pays, after those who paid for the same tuck
+      later(1.2, () => pay.pop({ ...e, hearts: 3, text: 'Full quilt!' }));
       play('best', 0, 0.8);
       for (let k = 0; k < 5; k++)
         later(k * 0.13, () => fx.burst('confetti', (k - 2) * 2.6, 1.7, -0.8 + (k % 2) * 1.4, { count: 26 }));
@@ -150,8 +151,6 @@ export function createVoice(ctx, beds, quilt, pay) {
       play('leave', e.x, 0.6);
     },
     closing(e, S) {
-      ui.board('');
-      said = 0;
       play('sunset', 0);
       breath(S);
       later(4.2, () => play('do_wake', 0, 0.8, 0.55));
@@ -173,7 +172,6 @@ export function createVoice(ctx, beds, quilt, pay) {
           soon.splice(i, 1);
           f();
         }
-      if (said > 0 && (said -= dt) <= 0) ui.board('');
       if (end < 0 || (flyT -= dt) > 0) return;
       flyT = 0.09; // dreams drift off the quilt like fireflies
       const g = S.guests[(Math.random() * S.guests.length) | 0];
@@ -181,8 +179,6 @@ export function createVoice(ctx, beds, quilt, pay) {
     },
     reset() {
       soon.length = 0;
-      if (said > 0) ui.board('');
-      said = 0;
     },
   };
 }
