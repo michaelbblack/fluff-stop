@@ -39,6 +39,15 @@ const crown = (f, c2, kind) => {
         .join(''),
   );
 };
+const HEART = 'M24 41C10 31 5 24 5 17a9.5 9.5 0 0 1 19-3 9.5 9.5 0 0 1 19 3c0 7-5 14-19 24Z';
+/** Hearts in a row, n of them full. of: how many places there are. */
+export const heartRow = (n, of = 3) =>
+  `<svg class="hrow" viewBox="0 0 ${of * 44 + 4} 48" aria-label="${n} of 3 hearts">${[...Array(of).keys()]
+    .map(
+      k =>
+        `<path transform="translate(${k * 44})" d="${HEART}" ${k < n ? `fill="#ff5f78" ${O}` : 'fill="rgba(74,44,34,.10)" stroke="#4a2c22" stroke-width="2.4" stroke-dasharray="5 4" opacity=".55"'}/>`,
+    )
+    .join('')}</svg>`;
 export const ICON = {
   lavender: S(
     `<path d="M24 44V22" ${O} stroke="#4f8a4a" fill="none"/><path d="M24 40c-6 0-9-4-10-8 6 0 9 3 10 8Zm0-4c5 0 8-3 9-7-6 0-8 3-9 7Z" fill="#7dbb66" ${O}/>` +
@@ -94,15 +103,14 @@ export const ICON = {
     `<path d="M9 25l10 10 20-22" fill="none" stroke="#4f9a55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   ),
   sparkle: S(`<path d="M24 4c2 12 6 17 20 20-14 3-18 8-20 20-2-12-6-17-20-20C18 21 22 16 24 4Z" fill="#ffd95e" ${O}/>`),
-  // the nap pile: a bunny and its one square, the three hearts, somebody closed in on every side
+  // the nap pile: a bunny and its one square, the three hearts, no gap on any of the four sides
   napfetch: S(
     `<rect x="4" y="25" width="19" height="19" rx="4" fill="#ff7fae" ${O}/><path d="M8 29h11v11H8Z" fill="none" stroke="#fff8ec" stroke-width="1.800" stroke-dasharray="3 2.500"/><path d="M29 22c-4-9-3-17 0-18 4 0 5 8 5 14 1-6 3-13 7-13 3 2 2 11-2 18Z" fill="#fff" ${O}/><path d="M24 33c0-8 5-13 11-13s10 5 10 12-4 12-10 12-11-4-11-11Z" fill="#fff" ${O}/><path d="M30 32q2 2 4 0M38 32q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2.200" stroke-linecap="round"/>`,
   ),
   // wider than the others: each heart over whoever gives it
   naphearts: `<svg viewBox="-24 0 96 48" style="width:200%;margin-left:-50%"><path d="M-8 21c-6-3.500-9.500-7-9.500-11 0-6 7-7 9.500-2.500 2.500-4.500 9.500-3.500 9.500 2.500 0 4-3.500 7.500-9.500 11Z" fill="#ff4f73" ${O}/><path d="M24 21c-3 0-3-2.500-4.500-3.500-3-1-3.500-3.500-3.500-5.500-1-3 1-5.500 4-5.500 1.500-2 3 0 4 1.500 1-1.500 2.500-3.500 4-1.500 3 0 5 2.500 4 5.500 0 2-.500 4.500-3.500 5.500-1.500 1-1.500 3.500-4.500 3.500Z" fill="#fffdf7" stroke="#6a5aa8" stroke-width="2.600"/><path d="M56 22c-6-4-9.500-7-9.500-11 0-5 5-6.500 7.500-3.500-.500-3 1-5 2.500-7 3 2.500 3.500 4.500 2.500 7 3-2.500 7 0 7 4s-4 7-10 10.500Z" fill="#ff9a2e" ${O}/><path d="M-14 33c-3-5-2-9 0-9 3 0 4 4 4 8M-2 33c3-5 2-9 0-9-3 0-4 4-4 8" fill="#fff" ${O}/><circle cx="-8" cy="38" r="9" fill="#fff" ${O}/><path d="M-14 38q2 2 4 0M-6 38q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2" stroke-linecap="round"/><path d="M24 27c3-2 6 0 6.500 2.500 4 .500 5 4 3.500 6.500 2 3 .500 6.500-3 7-1.500 3.500-5 4.500-7 3-2 1.500-5.500.500-7-3-3.500-.500-5-4-3-7-1.500-2.500-.500-6 3.500-6.500C18 27 21 25 24 27Z" fill="#fffdf7" ${O}/><ellipse cx="24" cy="38" rx="6.500" ry="6" fill="#5b4048"/><path d="M19 37q2 2 4 0M25 37q2 2 4 0" fill="none" stroke="#fff6e2" stroke-width="2" stroke-linecap="round"/><circle cx="48.500" cy="30" r="3.500" fill="#a5673a" ${O}/><circle cx="63.500" cy="30" r="3.500" fill="#a5673a" ${O}/><rect x="45" y="28.500" width="22" height="18.500" rx="8" fill="#a5673a" ${O}/><path d="M50 36q2 2 4 0M58 36q2 2 4 0" fill="none" stroke="#4a2c22" stroke-width="2" stroke-linecap="round"/><rect x="51" y="39.500" width="10" height="6" rx="3" fill="#7a4526"/></svg>`,
-  napgold: S(
-    `<g ${O}><rect x="3" y="3" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="17.500" y="3" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="32" y="3" width="13" height="13" rx="3" fill="#ff7fae"/><rect x="3" y="17.500" width="13" height="13" rx="3" fill="#c8743a"/><rect x="32" y="17.500" width="13" height="13" rx="3" fill="#6f8df0"/><rect x="3" y="32" width="13" height="13" rx="3" fill="#c8743a"/><rect x="17.500" y="32" width="13" height="13" rx="3" fill="#ff7fae"/><rect x="32" y="32" width="13" height="13" rx="3" fill="#6f8df0"/></g><rect x="13" y="13" width="22" height="22" rx="5" fill="#ffd95e" ${O}/><path d="M24 16.500l2.400 4.800 5.200.8-3.800 3.700.9 5.200-4.700-2.500-4.700 2.500.9-5.200-3.800-3.700 5.200-.8Z" fill="#fff8ec" stroke="#c8781e" stroke-width="1.800"/>`,
-  ),
+  // four full sides, empty corners; and in the corner of the quilt, where the edge does for two of them
+  napgap: `<svg viewBox="-28 0 104 48" style="width:217%;margin-left:-58.5%"><g ${O}><rect x="-9" y="2" width="14" height="14" rx="3" fill="#6f8df0"/><rect x="-25" y="17.500" width="14" height="14" rx="3" fill="#ffb81f"/><rect x="7" y="17.500" width="14" height="14" rx="3" fill="#c8743a"/><rect x="-9" y="33" width="14" height="14" rx="3" fill="#6f8df0"/><rect x="-9" y="17.500" width="14" height="14" rx="3" fill="#fff"/></g><path d="M-6 25q2 2 3.500 0M-1.500 25q2 2 3.500 0" fill="none" stroke="#4a2c22" stroke-width="1.900" stroke-linecap="round"/><path d="M38 46V9h34" fill="none" stroke="#8f3a5f" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M38 44V9h32" fill="none" stroke="#ffd6aa" stroke-width="1.800" stroke-dasharray="3 3.500"/><g ${O}><rect x="43" y="14" width="14" height="14" rx="3" fill="#fff"/><rect x="59" y="14" width="14" height="14" rx="3" fill="#ffb81f"/><rect x="43" y="30" width="14" height="14" rx="3" fill="#6f8df0"/></g><path d="M46 21.500q2 2 3.500 0M50.500 21.500q2 2 3.500 0" fill="none" stroke="#4a2c22" stroke-width="1.900" stroke-linecap="round"/></svg>`,
   two: S(
     `<circle cx="16" cy="17" r="8" fill="#ff8f6b" ${O}/><circle cx="33" cy="17" r="8" fill="#4fc3ff" ${O}/><path d="M4 41c0-8 5-13 12-13s8 3 8.500 5c1-3 4-5 8.500-5 7 0 12 5 12 13Z" fill="#fff8ec" ${O}/>`,
   ),

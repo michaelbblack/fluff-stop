@@ -233,6 +233,13 @@ export function paintQuilt(px, edge) {
         g.scale(-1, 1);
       }
       BLOCK[block](g, ...f);
+      // shapes only just show: the brightest thing on the quilt should be where somebody could lie, not a star or a moon
+      if (block !== 'plain') {
+        g.globalAlpha = 0.68;
+        g.fillStyle = f[0][0];
+        g.fillRect(-1, -1, 102, 102);
+        g.globalAlpha = 1;
+      }
       // washed many times: no two patches faded alike
       g.fillStyle = R() < 0.5 ? `rgba(255,236,214,${R() * 0.1})` : `rgba(30,10,50,${R() * 0.12})`;
       g.fillRect(-1, -1, 102, 102);

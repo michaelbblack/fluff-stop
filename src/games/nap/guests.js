@@ -3,13 +3,13 @@ import { REGULARS } from '../../sim/rules.js';
 import { DT, clamp, dice, ev } from '../common.js';
 import { SHAPES, fitsSomewhere } from './grid.js';
 export const NAP = {
-  sleep: 10, // seconds a golden guest sleeps on
-  stay: 200, // from here on golden guests stay put, so that the quilt can fill
+  rest: 10, // seconds a guest who has paid sleeps on
+  first: 5, // the first one of the day
+  lesson: 6, // and in the lesson
+  stay: 200, // from here on everybody stays, so that the quilt can fill
   refill: 0.7, // before the next one comes out to an empty cushion
   stuck: 3.5, // nobody waiting fits anywhere for this long: somebody the right size steps forward
-  stuckLate: 6, // the same once golden guests stay
-  first: 5, // the first golden sleep of the day
-  sure: 2, // a golden sleep pays this long after it began, once golden guests stay
+  stuckLate: 6, // the same once everybody stays
   undo: 1.5, // how long a tuck can be taken back
 };
 const KIND = { B: 'bunny', D: 'duck', S: 'sheep', C: 'capybara' };
@@ -78,11 +78,9 @@ export function makeGuest(S, species, o = {}) {
     pillow: false,
     warm: false,
     hearts: 0,
-    golden: false,
-    goldT: 0, // seconds left of the golden sleep
-    goldAge: 0, // seconds since turning golden
-    paid: 0, // points a golden sleep has brought in so far (from 3:20 on)
-    inspired: false,
+    kept: {}, // hearts from somebody who has got up since: once won, a heart stays
+    paid: false, // no gap was left beside them. Their hearts are settled now
+    restT: 0, // seconds until they get up
     t: 0, // seconds in this state
     wake: 0, // 0..1 stretching before getting up
     nudge: 0, // 1 just after somebody tiptoed past or lay down beside, fading to 0
@@ -176,7 +174,7 @@ export function stepGuest(S, g) {
     g.y = Math.sin(k * Math.PI) * 0.45;
     g.speed = 0;
     g.size = ease(g.size, SHAPES[g.species].size, 9);
-    g.wake = g.golden && !S.stay ? clamp(1 - g.goldT / 1.6) : 0;
+    g.wake = g.paid && !S.stay ? clamp(1 - g.restT / 1.6) : 0;
   } else if (g.at === 'leaving') {
     g.size = ease(g.size, 1, 6);
     g.pose = g.t < 0.9 ? 'wave' : undefined;
@@ -202,13 +200,13 @@ export function stepPorch(S) {
   const waiting = S.porch.map(P => guest(S, P.id)).filter(g => g?.at === 'porch'),
     fit = g => fitsSomewhere(S.cells, g.species),
     none = S.free > 0 && !waiting.some(fit),
-    // somebody has nothing to do, everybody has arrived, and no golden guest is about to make room
+    // somebody has nothing to do, everybody has arrived, and nobody is about to make room
     dead =
       none &&
       waiting.length > 0 &&
       waiting.length + S.porch.filter(P => P.held).length === 6 &&
       S.players.some(p => !p.lead.some(id => fit(guest(S, id)))) &&
-      (S.stay || !S.guests.some(g => g.golden && g.goldT < 1.5));
+      (S.stay || !S.guests.some(g => g.paid && g.restT < 1.5));
   S.noneT = none || !S.free ? S.noneT + 0.2 : 0;
   if (!none) S.stuckT = 0;
   else if (dead) S.stuckT += 0.2;

@@ -1,22 +1,18 @@
 // What is worth doing next: weighs every guest on the cushions against every free spot. Shared by the helper, the hints and the balance tools.
-import { DREAMS, NX, NZ, HEART, at, spots, squares, tryOut } from './grid.js';
-import { NAP, guest } from './guests.js';
+import { NX, NZ, PAY, at, spots, squares, tryOut } from './grid.js';
+import { guest } from './guests.js';
 
 /** How a planner thinks. The balance tools try many of these; the helper uses this one. */
 export const TASTE = {
-  heart: 1.79, // what a heart is worth, for each breath it should last
-  far: 6.57, // how many breaths ahead to count
-  gold: 3.43, // what a golden sleep pays, there and then
-  later: 0.44, // the same, for those not golden yet
-  hub: 0.02, // regret over losing the hearts a golden guest gives and has
-  open: 1.62, // points off for each open side: keeps the pile together
-  nook: 2.68, // points off for each single square left walled in, past the first
-  area: 0.85, // points for each square filled
-  fill: 0.74, // the same once golden guests stay put
-  haste: 0.65, // seconds added to every trip: higher cares less about walking
-  like: { bunny: -9.5, duck: -10.2, sheep: -1.9, capybara: -8.1 }, // points for a species, just because
+  pay: 0.42, // for each point paid there and then
+  later: 0.21, // for each point that somebody still waiting has in prospect
+  open: 1.6, // points off for each gap beside the newcomer: keeps the pile together
+  nook: 3.13, // points off for each single square left walled in, past the first
+  area: 0.53, // points for each square filled
+  fill: 0.78, // the same once everybody stays
+  haste: 0.76, // seconds added to every trip: higher cares less about walking
+  like: { bunny: -17.6, duck: -22.2, sheep: -5.7, capybara: 1.8 }, // points for a species, just because
 };
-const breathsLeft = S => (S.time < 240 ? 4 - S.breath.n : 0);
 
 function nooks(cells, q, mine) {
   // free squares beside the newcomer that would have nothing free next to them
@@ -28,34 +24,21 @@ function nooks(cells, q, mine) {
   return n;
 }
 /**
- * Points a tuck should bring in, all told. W.turnover: a planner who counts every golden sleep the same (balance tools).
- * W.save: leaves the sweetest dreams for somebody else to finish. */
+ * Points a tuck should bring in, all told. W.sees: what a planner believes the ladder to be (balance tools).
+ * W.save: leaves three hearts for somebody else to finish. */
 export function worth(S, species, q, W, id) {
-  const of = k => (k === id ? { species } : guest(S, k)),
-    t = tryOut(S.cells, species, q, of),
-    soon = S.breath.next < NAP.sleep - 1,
-    left = Math.min(W.far, breathsLeft(S)),
-    each = HEART * W.heart;
-  let v = 0;
-  const lasts = k => (t.gold.includes(k) && !S.stay ? (soon ? 1 : 0) : left);
-  v += t.own * each * lasts(0);
-  for (const k of t.others) v += each * lasts(k);
-  // a heart on somebody who will turn golden later sweetens that sleep too
-  const later = (n, m) => (DREAMS[Math.min(3, m)] - DREAMS[n]) * W.later;
-  if (!t.gold.includes(0)) v += later(0, t.own);
-  for (const k of new Set(t.others)) {
-    const g = guest(S, k);
-    if (!t.gold.includes(k)) v += later(g.hearts, g.hearts + t.others.filter(j => j === k).length);
+  const t = tryOut(S.cells, species, q, k => (k === id ? { species } : guest(S, k))),
+    ladder = W.sees || PAY,
+    wish = n => ladder[n] * W.later,
+    paid = new Map(t.pays.map(k => [k.id, k.hearts]));
+  let v = paid.has(0) ? 0 : wish(t.own);
+  for (const k of t.others) {
+    const had = guest(S, k.id).hearts;
+    if (!paid.has(k.id)) v += wish(had + k.n) - wish(had);
   }
-  for (const k of t.gold) {
-    const n = k ? guest(S, k).hearts + t.others.filter(j => j === k).length : t.own;
-    if (W.save && n >= 3) v -= W.save;
-    const g = k ? guest(S, k) : { species, hearts: 0 };
-    v += (W.turnover ?? DREAMS[Math.min(3, n)]) * W.gold;
-    if (S.stay) continue;
-    // it gets up and goes, and takes its hearts and its warmth along
-    if (k) v -= g.hearts * each * (left - (soon ? 1 : 0)) * W.hub;
-    if (k && (g.species === 'sheep' || g.species === 'capybara')) v -= 2 * each * (left - (soon ? 1 : 0)) * W.hub;
+  for (const [k, n] of paid) {
+    v += ladder[n] * W.pay - (k ? wish(guest(S, k).hearts) : 0);
+    if (W.save && n > 2) v -= W.save;
   }
   const mine = new Set(squares(q).map(([c, r]) => at(c, r)));
   v -= t.open * W.open + Math.max(0, nooks(S.cells, q, mine)) * W.nook * (S.stay ? 0.3 : 1);

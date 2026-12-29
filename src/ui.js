@@ -3,7 +3,7 @@ import f1 from '@fontsource/mochiy-pop-one/files/mochiy-pop-one-latin-400-normal
 import f2 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-normal.woff2';
 import f3 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2';
 import f4 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-900-normal.woff2';
-import { ICON } from './icons.js';
+import { ICON, heartRow } from './icons.js';
 import { LEVEL as LV, LEVELS, SCENT, FLOWER, APRON, hearthOf } from './level.js';
 import t1 from './thumbs/springs.jpg';
 import t2 from './thumbs/maple.jpg';
@@ -237,7 +237,7 @@ export function createUI() {
   const dayOffPlan = (d, inp) => {
     const P = LV.page;
     return `<div class="scrim"></div><div class="book off paper rise"><h2>${LV.name}${d.mode === 'dropins' ? ': a new one' : ''}</h2><p class="sub">${P[d.mode]}</p>
-      <div class="how">${P.steps.map(([i, t, p], k) => `<div><em>${k + 1}</em>${ic(i)}<b>${t}</b><p>${keyed(p, d.dev, inp)}</p></div>`).join('')}</div>
+      <div class="how">${P.steps.map(([i, t, p], k) => `<div><em>${k + 1}</em>${ic(i)}<b>${t}</b><p>${keyed(p, d.dev, inp)}</p></div>`).join('')}</div>${P.rungs ? `<div class="rungs">${P.rungs.map(([n, pts]) => `<span>${heartRow(n)}<b>${pts}</b></span>`).join('')}</div>` : ''}
       <ul>${P.tips.map(t => `<li>${keyed(t, d.dev, inp)}</li>`).join('')}</ul>
       <div class="goals">${LV.stars.map(s => `<span>${ic('star', d.best >= s ? '' : 'off')} ${fmt(s)}</span>`).join('')}<span>${ic('lantern', d.lit ? '' : 'off')} ${fmt(LV.lantern)}</span></div>
       <div class="foot">${d.view ? `<span>${key(d.dev, 'b', inp)} Back</span>` : `<span>${key(d.dev, 'x', inp)} ${d.mode === 'regulars' ? 'Try a new one' : 'Back to the regular one'}</span><span>${key(d.dev, 'y', inp)} How to play</span><span>${key(d.dev, 'b', inp)} Back</span><span class="go">${key(d.dev, 'a', inp)} Let’s go!</span>`}</div></div>`;

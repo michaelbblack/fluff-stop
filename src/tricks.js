@@ -64,10 +64,10 @@ export const TRICKS = {
     name: 'Snowballs',
     text: 'Roll a ball until it chimes, push it to a glowing spot and let go.',
   },
-  nap: {
+  quilt: {
     icon: 'zzz',
     name: 'Tucking in',
-    text: 'Friends side by side make hearts. Snug on every side turns a sleeper golden.',
+    text: 'Leave no gap beside a guest, and it pays. The more hearts, the more.',
   },
   ribbon: {
     icon: 'ribbon',

@@ -24,8 +24,8 @@ export function standFor(p, q) {
   return best;
 }
 // Beside somebody who only watches, a gentle helper is company and does not play their day for them: long pauses near
-// them, plain spots, and every sweetest dream left for them to finish. As soon as they join in it is all there again.
-const COMPANY = { after: 12, pause: 5, sit: 2.6, taste: { ...TASTE, save: 1000, gold: 0, later: 0, heart: 0.4 } };
+// them, plain spots, and every three hearts left for them to finish. As soon as they join in it is all there again.
+const COMPANY = { after: 12, pause: 5, sit: 2.6, taste: { ...TASTE, save: 1000, pay: 0, later: 0 } };
 /** think: pause between jobs. walk: how far the stick is pushed. grace: how long it waits before finishing off a sheep or capybara beside you. */
 export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = TASTE } = {}) {
   let wait = 0,
@@ -93,10 +93,6 @@ export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = 
       wait = think * 1.8 * (0.7 + (0.6 * ((S.tucks * 7) % 5)) / 5);
       if (company) wait = COMPANY.pause;
       job = null;
-      return I;
-    }
-    if (o.raise > 0 && dist(p, o) < 5 && !p.lead.length) {
-      if (steer(o.x, o.z, 1.4)) press('y');
       return I;
     }
     if (wait > 0) {
@@ -173,7 +169,7 @@ export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = 
     if (look <= 0 || !job?.P || job.P.id !== job.g) {
       look = 0.45;
       const all = fetches(S, p, taste, avoid).filter(
-          f => !(grace && f.t.gold.some(k => k && big(guest(S, k)) && dist(guest(S, k), o) < 3)),
+          f => !(grace && f.t.pays.some(({ id }) => id && big(guest(S, id)) && dist(guest(S, id), o) < 3)),
         ),
         f = all[0],
         same = job?.P && all.find(k => k.P === job.P && k.g.id === job.g);
@@ -185,8 +181,7 @@ export function createBot(i, { think = 0.12, walk = 1, grace = 0, taste: mine = 
       return I;
     }
     job = null;
-    // nothing fits: have a paw ready, then stroll along the front of the quilt until something does
-    if (S.spirit >= 1 && dist(p, o) < 1.7 && !(p.raise > 0)) press('y');
+    // nothing fits: stroll along the front of the quilt until something does
     const t = Math.floor(S.time / 4) % 2;
     steer((i ? 2.4 : -2.4) + (t ? 1 : -1), 3.7, 0.3);
     I.mx *= 0.5;

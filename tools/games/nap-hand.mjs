@@ -6,15 +6,16 @@ import { dice } from '../../src/games/common.js';
 import { TASTE } from '../../src/games/nap/plan.js';
 /**
  * lazy: never thinks about where. Fetches whoever is nearest and fits, and presses at the first spot the ghost shows.
+ * taste: what they think pays (plan.js).
  */
 export function hand(
   i,
-  { keys = false, seed = 1, think = 0.6, late = 0.2, wobble = 0.25, whim = 0, lazy = false } = {},
+  { keys = false, seed = 1, think = 0.6, late = 0.2, wobble = 0.25, whim = 0, lazy = false, taste: own = TASTE } = {},
 ) {
   const roll = dice(seed * 31 + i),
     seen = [],
     log = { trips: [], aim: [], wrong: 0, right: 0, turns: 0 },
-    taste = { ...TASTE, whim };
+    taste = { ...own, whim };
   let want = null,
     slot = null,
     wait = 0,

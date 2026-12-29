@@ -111,7 +111,8 @@ function lastMinute() {
   if (n === game.lastSec) return;
   if (left < LAST && !(game.lastSec && game.lastSec <= LAST)) {
     audio.play('minute');
-    ui.callout('lantern', 'One minute left!', L.last || 'Finish what you have started and get those photos in.', 4.2);
+    if (L.last !== null)
+      ui.callout('lantern', 'One minute left!', L.last || 'Finish what you have started and get those photos in.', 4.2);
     hap(0, 0.2, 0.4, 200);
     hap(1, 0.2, 0.4, 200);
   }

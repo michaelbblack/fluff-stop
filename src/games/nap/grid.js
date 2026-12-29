@@ -11,9 +11,8 @@ export const SHAPES = {
   sheep: { w: 2, h: 2, size: 1.75 },
   capybara: { w: 3, h: 2, size: 2.1 },
 };
-export const HEART = 8, // what a heart pays at every breath
-  DREAMS = [3, 8, 40, 250], // what being snug all round pays, by hearts. Only from two hearts on does it look golden too
-  FULL = 4; // for every heart on the quilt, when it is full for the first time
+export const PAY = [5, 10, 50, 300], // what somebody without a gap beside them pays, by hearts
+  FULL = 300; // the quilt is full
 export const at = (c, r) => r * NX + c,
   midX = c => X0 + (c + 0.5) * CELL,
   midZ = r => Z0 + (r + 0.5) * CELL,
@@ -53,8 +52,8 @@ export function spots(cells, species, taken) {
   return out;
 }
 export const fitsSomewhere = (cells, species) => spots(cells, species).length > 0;
-/** Calls f(square) for each square along the sides (and corners, if asked). -1 is the edge of the quilt. */
-export function around(q, corners, f) {
+/** Calls f(square) for each square along the sides. -1 is the edge of the quilt. */
+export function around(q, f) {
   const see = (c, r) => f(c < 0 || r < 0 || c >= NX || r >= NZ ? -1 : at(c, r));
   for (let c = q.c; c < q.c + q.w; c++) {
     see(c, q.r - 1);
@@ -64,86 +63,87 @@ export function around(q, corners, f) {
     see(q.c - 1, r);
     see(q.c + q.w, r);
   }
-  if (corners)
-    for (const c of [q.c - 1, q.c + q.w]) {
-      see(c, q.r - 1);
-      see(c, q.r + q.h);
-    }
 }
-/** How a sleeper lies: who is beside it, who is near it, and how many of its sides are open. mine: squares to count as filled. */
+/** How a sleeper lies: who is beside it, and how many of the squares along its sides are gaps. mine: squares to count as filled. */
 export function lie(cells, q, mine) {
-  const beside = new Set(),
-    near = new Set();
+  const beside = new Set();
   let open = 0,
-    n = 0;
-  around(q, false, k => {
-    n++;
+    sides = 0;
+  around(q, k => {
+    sides++;
     if (k < 0 || mine?.has(k)) return;
     if (cells[k]) beside.add(cells[k]);
     else open++;
   });
-  around(q, true, k => k >= 0 && cells[k] && near.add(cells[k]));
-  return { beside, near, open, sides: n };
+  return { beside, open, sides };
 }
+/** The square that is the only gap left beside somebody, or -1. */
+export function lastGap(cells, q) {
+  let gap = -1,
+    n = 0;
+  around(q, k => {
+    if (k < 0 || cells[k]) return;
+    gap = k;
+    n++;
+  });
+  return n === 1 ? gap : -1;
+}
+export const KINDS = ['friend', 'pillow', 'warm'];
+/** The three hearts somebody of one kind gives to a neighbour of another. The same for everybody: its own kind, a sheep, a capybara. */
+export const gives = (species, to) => ({
+  friend: species === to,
+  pillow: species === 'sheep',
+  warm: species === 'capybara',
+});
 /** Who gives which heart: { friend, pillow, warm }, an id or 0 each. Of several, whoever lies nearest. */
 export function givers(species, q, L, of) {
   const out = { friend: 0, pillow: 0, warm: 0 },
     best = { friend: 1e9, pillow: 1e9, warm: 1e9 };
-  const see = (kind, id) => {
-    const s = of(id).spot,
-      d = Math.hypot(s.x - q.x, s.z - q.z);
-    if (d >= best[kind]) return;
-    best[kind] = d;
-    out[kind] = id;
-  };
   for (const id of L.beside) {
-    const s = of(id).species;
-    if (s === species) see('friend', id);
-    else if (s === 'sheep') see('pillow', id);
+    const g = of(id),
+      has = gives(g.species, species),
+      d = Math.hypot(g.spot.x - q.x, g.spot.z - q.z);
+    for (const k of KINDS)
+      if (has[k] && d < best[k]) {
+        best[k] = d;
+        out[k] = id;
+      }
   }
-  for (const id of L.near) if (of(id).species === 'capybara') see('warm', id);
   return out;
 }
 /** The three hearts, each yes or no. L: from lie(). of(id): the guest. */
 export function heartsFor(species, L, of) {
-  let friend = false,
-    pillow = false,
-    warm = false;
+  const out = { friend: false, pillow: false, warm: false };
   for (const id of L.beside) {
-    const s = of(id).species;
-    if (s === species) friend = true;
-    else if (s === 'sheep') pillow = true;
+    const has = gives(of(id).species, species);
+    for (const k of KINDS) out[k] ||= has[k];
   }
-  for (const id of L.near) if (of(id).species === 'capybara') warm = true;
-  return { friend, pillow, warm };
+  return out;
 }
 /** The same three as one number, for the screen: 1 friend, 2 pillow, 4 warm. */
 export const kinds = f => (f.friend ? 1 : 0) + (f.pillow ? 2 : 0) + (f.warm ? 4 : 0);
 export const count = f => (f.friend ? 1 : 0) + (f.pillow ? 1 : 0) + (f.warm ? 1 : 0);
 /**
  * What tucking this species in at q would do.
- * own: hearts the newcomer gets, kinds: which ones. others: ids that win a heart, theirs: which one each of them wins. gold: ids that would be snug all round (0 is the newcomer). open: its open sides.
+ * own: hearts the newcomer gets, kinds: which ones. others: [{ id, kinds }] who wins hearts, and which.
+ * pays: [{ id, hearts }] who would have no gap left (id 0 is the newcomer, always last). open: gaps beside the newcomer.
  */
 export function tryOut(cells, species, q, of) {
   const L = lie(cells, q),
     mine = new Set(squares(q).map(([c, r]) => at(c, r))),
-    mineToo = heartsFor(species, L, of),
-    own = count(mineToo),
+    has = heartsFor(species, L, of),
+    own = count(has),
     others = [],
-    theirs = [],
-    gold = L.open ? [] : [0];
-  for (const id of L.near) {
-    const g = of(id),
-      beside = L.beside.has(id);
-    const win = (yes, kind) => {
-      if (!yes) return;
-      others.push(id);
-      theirs.push(kind);
-    };
-    win(beside && !g.friend && g.species === species, 1);
-    win(beside && !g.pillow && species === 'sheep' && g.species !== 'sheep', 2);
-    win(!g.warm && species === 'capybara', 4);
-    if (beside && !g.golden && !lie(cells, g.spot, mine).open) gold.push(id);
+    pays = [];
+  for (const id of L.beside) {
+    const g = of(id);
+    if (g.paid) continue;
+    const more = gives(species, g.species);
+    for (const k of KINDS) more[k] &&= !g[k];
+    const n = count(more);
+    if (n) others.push({ id, kinds: kinds(more), n });
+    if (!lie(cells, g.spot, mine).open) pays.push({ id, hearts: g.hearts + n });
   }
-  return { own, kinds: kinds(mineToo), others, theirs, gold, open: L.open, sides: L.sides, L };
+  if (!L.open) pays.push({ id: 0, hearts: own });
+  return { own, kinds: kinds(has), others, pays, open: L.open, sides: L.sides, L };
 }

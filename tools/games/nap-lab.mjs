@@ -28,16 +28,12 @@ export function day(tastes, { seed = 0, opt = {}, traits = [null, null], roles =
   return S;
 }
 export const line = S =>
-  `${String(S.score).padStart(5)}  tucks ${String(S.tucks).padStart(3)}  hearts ${S.breaths.join('/').padEnd(12)}  rested ${Object.entries(
-    S.rested,
-  )
-    .map(([k, v]) => k[0] + v)
-    .join(' ')}  free ${S.free}  idle ${S.worstIdle.toFixed(1)}`;
+  `${String(S.score).padStart(5)}  tucks ${String(S.tucks).padStart(3)}  paid with 0/1/2/3 hearts ${S.pays.join('/').padEnd(12)}  free ${S.free}  idle ${S.worstIdle.toFixed(1)}`;
 const T = o => ({ ...TASTE, ...o, like: { ...TASTE.like, ...o.like } });
 export const WAYS = {
   mixed: T({}),
-  'all turnover': T({ heart: 0, hub: 0, later: 0, turnover: 20 }),
-  'all hearts': T({ gold: 0, hub: 1.5, later: 0, far: 3 }),
+  'closing gaps only': T({ sees: [90, 90, 90, 90], later: 0 }),
+  'best pay now': T({ later: 0 }),
   'bunnies first': T({ like: { bunny: 80, duck: 20 } }),
   'ducks first': T({ like: { duck: 80 } }),
   'sheep first': T({ like: { sheep: 80 } }),
@@ -48,7 +44,7 @@ export const WAYS = {
   'only big': T({ only: ['sheep', 'capybara'] }),
   'no capybaras': T({ only: ['bunny', 'duck', 'sheep'] }),
   'no sheep': T({ only: ['bunny', 'duck', 'capybara'] }),
-  'packing only': T({ heart: 0, gold: 0, hub: 0, later: 0 }),
+  'packing only': T({ pay: 0, later: 0 }),
 };
 if (process.argv[1]?.endsWith('nap-lab.mjs')) {
   if (process.argv[2] === 'climb') {
@@ -81,9 +77,9 @@ if (process.argv[1]?.endsWith('nap-lab.mjs')) {
   } else if (process.argv[2] === 'people') {
     // from two who are new to it up to two who know it by heart
     for (const [k, think, walk, whim, o] of [
-      ['all thumbs', 14, 0.6, 90, { heart: 0, gold: 0, hub: 0, open: 0, nook: 0, later: 0 }],
-      ['very first go', 8, 0.7, 60, { heart: 0.1, gold: 0.1, hub: 0, open: 0, nook: 0 }],
-      ['first evening', 3.4, 0.75, 45, { heart: 0.5, gold: 0.5, hub: 0 }],
+      ['all thumbs', 14, 0.6, 90, { pay: 0, open: 0, nook: 0, later: 0 }],
+      ['very first go', 8, 0.7, 60, { pay: 0.03, open: 0, nook: 0 }],
+      ['first evening', 3.4, 0.75, 45, { pay: 0.15 }],
       ['getting it', 2.4, 0.85, 30, {}],
       ['good', 1.6, 0.9, 15, {}],
       ['very good', 0.9, 1, 6, {}],

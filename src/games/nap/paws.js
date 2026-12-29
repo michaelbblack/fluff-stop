@@ -1,5 +1,5 @@
 // What two pairs of paws can do: fetch, tuck in, help, take over, cuddle awake. And the words beside them that say so.
-import { DT, ev, highPaw, inspire } from '../common.js';
+import { DT, ev, highPaw } from '../common.js';
 import { gave } from '../../sim/events.js';
 import { knack, rate } from '../../sim/gifts.js';
 import { SHAPES, cellAt, fits, fitsSomewhere } from './grid.js';
@@ -125,9 +125,8 @@ function stepWork(S, p, b) {
     S.steps++;
     S.sinceTuck = 0;
     if (p.trait === 'bee' || (p.trait === 'marmalade' && usual > PAWS.tuck)) gave(S, p, w, { sec: usual - secs });
-    if (w.pair && !S.lesson) inspire(S, 1); // a capybara tucked in together: a third of a high paw
     ev(S, 'tucked', g, { p: p.i, g: g.id, species: g.species, hearts: g.hearts, pair: !!w.pair });
-  } else if (!g.golden) {
+  } else if (!g.paid) {
     lift(S, g);
     feel(S);
     take(S, p, g);
@@ -176,7 +175,7 @@ function sleeperAt(S, p) {
   ]) {
     const k = cellAt(a, c),
       g = k >= 0 && guest(S, S.cells[k]);
-    if (g && !g.golden && !S.players.some(q => q.work?.g === g.id)) return g;
+    if (g && !g.paid && !S.players.some(q => q.work?.g === g.id)) return g;
   }
   return null;
 }
@@ -261,8 +260,7 @@ function emptyPaws(S, p, b, lines, press) {
   }
 }
 export function stepPaws(S, p, b) {
-  const o = S.players[1 - p.i],
-    g = own(S, p),
+  const g = own(S, p),
     was = p.pick;
   p.pick = p.calm = null;
   p.busy = false;
@@ -292,18 +290,17 @@ export function stepPaws(S, p, b) {
     press = b.held.a && p.sinceA < 0.2 && !(p.lock > 0),
     heldOn = b.held.a && p.free && !(p.lock > 0) && p.speed < 0.9;
   p.pickT = P && P === was ? p.pickT + DT : 0;
-  // Y: a paw for a partner who is waiting or when the meter is full, otherwise turn the shape
-  const near = Math.hypot(o.x - p.x, o.z - p.z) < 1.8,
-    turns = p.ghost && long(g);
+  // Y turns the shape. With empty paws it is a paw for the other one, just for fun
+  const turns = p.ghost && long(g);
   if (b.hit.y) {
-    if (turns && !(near && (o.raise > 0 || (S.spirit >= 1 && !(p.raise > 0))))) {
+    if (turns) {
       const G = p.ghost;
       p.turn = 1 - G.turn;
       p.turnAt = { x: p.x, z: p.z };
       p.ghost = ghostFor(S, p, g, true);
       p.steady = 0;
       ev(S, 'turn', G, { p: p.i, ok: p.ghost?.turn !== G.turn });
-    } else highPaw(S, p);
+    } else if (!g) highPaw(S, p);
   }
   const G = p.ghost;
   if (P) {

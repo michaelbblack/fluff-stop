@@ -1,9 +1,8 @@
 // What a nap pile sounds and feels like. Notes come from one soft chord, so that however fast they follow each other it stays a lullaby.
-export const ROLL = 6.2; // metres a second: how fast a breath rolls across the quilt
 const CHORD = [1, 1.26, 1.5, 1.68, 2],
   LOW = { bunny: 0.95, duck: 0.85, sheep: 0.85, capybara: 0.8 };
 
-export function createVoice(ctx, beds, quilt) {
+export function createVoice(ctx, beds, quilt, pay) {
   const { audio, fx, hap, pan, ui } = ctx,
     soon = []; // things to do a little later: [seconds, function]. Cleared with the day
   let said = 0;
@@ -13,27 +12,23 @@ export function createVoice(ctx, beds, quilt) {
       hap(0, a, b, ms);
       hap(1, a, b, ms);
     };
-  /** A breath goes round the pile: hearts rise from the west edge to the east, each a note of the chord. The last one starts in the middle. */
-  function breath(S, big) {
+  /** The last breath of the day goes round the pile from the middle outwards, each sleeper a note of the chord. */
+  function breath(S) {
     play('do_wake', 0, 0.9, 0.62);
-    play('floof', 0, big ? 0.55 : 0.35, 0.55);
+    play('floof', 0, 0.55, 0.55);
     for (let k = 0; k < 6; k++)
       later(k * 0.11, () =>
         both(0.1 + 0.05 * Math.sin((k / 5) * Math.PI), 0.32 * Math.sin(((k + 0.7) / 6.4) * Math.PI), 130),
       );
-    let n = 0;
-    const way = g => (big ? Math.hypot(g.x, g.z + 0.8) * 0.2 : (g.x + 6) / ROLL),
-      list = S.guests.filter(g => g.at === 'asleep' && g.hearts).sort((a, b) => way(a) - way(b));
-    const step = Math.ceil(list.length / 10);
-    for (const g of list) {
-      const t = 0.15 + way(g),
-        k = n++;
-      later(t, () => {
-        beds.of(g.id).sigh = 1.3; // its hearts rise and are gone
+    const way = g => Math.hypot(g.x, g.z + 0.8) * 0.2,
+      list = S.guests.filter(g => g.at === 'asleep').sort((a, b) => way(a) - way(b)),
+      step = Math.ceil(list.length / 10);
+    list.forEach((g, k) =>
+      later(0.15 + way(g), () => {
         beds.of(g.id).vel += 0.9;
         if (k % step === 0) play('heart', g.x, 0.42, CHORD[(k / step) % 5] * (k / step < 5 ? 0.75 : 1));
-      });
-    }
+      }),
+    );
   }
   const ON = {
     pick(e) {
@@ -70,7 +65,8 @@ export function createVoice(ctx, beds, quilt) {
         play('floof', q.x, 0.4 + size * 0.05, 1.15 - size * 0.07);
         play('voice_' + e.species, q.x, 0.45, LOW[e.species]);
         fx.burst('floof', q.x, 0.25, q.z, { count: 5 + size * 2 });
-        for (let k = 0; k < e.hearts; k++) play('heart', q.x, 0.6, CHORD[k * 2] * 0.9, 0.1 + k * 0.1);
+        // who pays at once has a sound of their own
+        if (!g.paid) for (let k = 0; k < e.hearts; k++) play('heart', q.x, 0.6, CHORD[k * 2] * 0.9, 0.1 + k * 0.1);
         if (e.pair) both(0.35, 0.4, 190);
         else hap(e.p, 0.12 + size * 0.05, 0.3, 90 + size * 14);
       });
@@ -84,34 +80,27 @@ export function createVoice(ctx, beds, quilt) {
         g = S.byId[e.g];
       if (g && g.t > 0.1) v.pop = 1.7;
     },
-    golden(e, S) {
-      later(0.34, () => {
-        const n = S.byId[e.g]?.hearts ?? 0;
+    /** One after another, each a step higher: the blanket comes up, the number pops, and three hearts are a feast. */
+    paid(e) {
+      beds.of(e.g).wait = pay.when(e.k);
+      later(pay.when(e.k), () => {
+        const n = e.hearts;
         beds.of(e.g).vel += 1.2;
-        // closed in, but with one heart at most: a contented sigh. The chord is for a sleep that pays
-        if (n < 2) return play('floof', e.x, 0.3, 1.2);
-        for (let k = 0; k <= n; k++) play('star', e.x, 0.34, CHORD[k], k * 0.09);
-        fx.burst('sparkle', e.x, 0.9, e.z, { count: n > 2 ? 20 : 8, color: '#ffcf5e' });
-        if (n > 2) fx.burst('wave', e.x, 0.12, e.z, { r: 1.5, color: '#ffc04a', life: 1, a: 0.4 });
-        if (e.p >= 0) hap(e.p, 0.1, 0.14 + n * 0.12, 90 + n * 45);
+        pay.pop(e);
+        for (let k = 0; k <= n; k++)
+          play('star', e.x, 0.24 + n * 0.05, CHORD[Math.min(4, e.k)] * (1 + k * 0.25), k * 0.08);
+        if (n < 2) return;
+        fx.burst('sparkle', e.x, 1.1, e.z, { count: n * 6, color: '#ffcf5e' });
+        if (n < 3) return hap(e.p, 0.1, 0.35, 140);
+        play('best', e.x, 0.45);
+        fx.burst('confetti', e.x, 1.5, e.z, { count: 40 });
+        fx.burst('wave', e.x, 0.14, e.z, { r: 1.8, color: '#ffc04a', life: 1, a: 0.35 });
+        both(0.25, 0.55, 240);
       });
     },
-    rested(e) {
-      play('voice_' + e.species, e.x, 0.95, 1.12);
-      if (e.hearts < 2) return; // a nap without a dream: a quiet goodbye
-      play('best', e.x, 0.12 + e.hearts * 0.13);
-      fx.burst('sparkle', e.x, 1.1, e.z, { count: e.hearts * 7, color: '#ffcf5e' });
-      if (e.hearts > 2) {
-        fx.burst('confetti', e.x, 1.5, e.z, { count: 46 });
-        fx.burst('wave', e.x, 0.14, e.z, { r: 2, color: '#ffc04a', life: 1, a: 0.35 });
-        both(0.25, 0.55, 260);
-      } else both(0.05, 0.2, 90);
-    },
-    dream(e) {
-      if (e.hearts < 2) return;
-      play('ready', e.x, 0.4, 0.8 + e.hearts * 0.12);
-      fx.burst('sparkle', e.x, 1.3, e.z, { count: 5 + e.hearts * 4, color: '#ffcf5e' });
-      if (e.hearts > 2) both(0.15, 0.4, 200);
+    gotUp(e) {
+      play('voice_' + e.species, e.x, 0.6, 1.12);
+      fx.burst('hearts', e.x, 1.2, e.z, { count: 2 });
     },
     nudge(e) {
       play('do_pet', e.x, 0.3, 1.2);
@@ -124,8 +113,10 @@ export function createVoice(ctx, beds, quilt) {
       fx.burst('hearts', e.x, 1.2, e.z, { count: 3 });
       hap(e.p, 0.05, 0.3, 130);
     },
-    breath: (e, S) => breath(S, false),
+    // a gift at work: a sparkle and no words, there is enough to look at
+    gift: e => fx.burst('sparkle', e.x, 1, e.z, { count: 6 }),
     stay() {
+      ui.callout('zzz', 'Now everyone stays', 'Fill every gap!', 5);
       play('sunset', 0, 0.55);
       both(0.1, 0.25, 200);
     },
@@ -133,9 +124,9 @@ export function createVoice(ctx, beds, quilt) {
       play('arrive', e.x, 0.6);
       fx.burst('sparkle', e.x, 1, e.z, { count: 6 });
     },
-    fullQuilt() {
-      ui.board('<b>Not a square to spare!</b>');
-      said = 3;
+    fullQuilt(e) {
+      ui.board(`<b>Full quilt! +${e.pts}</b>`);
+      said = 4;
       play('best', 0, 0.8);
       for (let k = 0; k < 5; k++)
         later(k * 0.13, () => fx.burst('confetti', (k - 2) * 2.6, 1.7, -0.8 + (k % 2) * 1.4, { count: 26 }));
@@ -162,7 +153,7 @@ export function createVoice(ctx, beds, quilt) {
       ui.board('');
       said = 0;
       play('sunset', 0);
-      breath(S, true);
+      breath(S);
       later(4.2, () => play('do_wake', 0, 0.8, 0.55));
     },
   };

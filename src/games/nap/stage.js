@@ -5,12 +5,12 @@ import { gv, staff } from '../../app/views.js';
 import { clamp } from '../common.js';
 import { createBeds } from './stage-beds.js';
 import { MARK, SIGN, createMarks } from './stage-marks.js';
-import { createBreath } from './stage-breath.js';
+import { PAY_CSS, createPay } from './stage-pay.js';
 import { createProps } from './stage-props.js';
 import { BOUNDS, createQuilt, liftAt } from './stage-quilt.js';
 import { createShades } from './stage-shade.js';
-import { ROLL, createVoice } from './stage-sound.js';
-import { SHAPES, givers, lie } from './grid.js';
+import { createVoice } from './stage-sound.js';
+import { SHAPES, givers, kinds, lastGap, lie, midX, midZ, NX } from './grid.js';
 
 const PC = ['#ff6a3d', '#2fb0ff'].map(c => new THREE.Color(c)),
   DULL = new THREE.Color('#6d6480'),
@@ -25,23 +25,19 @@ const ease = t => {
   t = clamp(t);
   return t * t * (3 - 2 * t);
 };
-const KIND = g => (g.friend ? 1 : 0) + (g.pillow ? 2 : 0) + (g.warm ? 4 : 0),
-  SPECIES = ['bunny', 'duck', 'sheep', 'capybara'],
-  // how a sleeper who is snug all round shines, by hearts: plain cotton for none or one, gold for two, the full blaze for all three
-  GLOW = [0, 0, 0.45, 1],
-  THREAD = [0.55, 0.65, 0.75, 1],
+const SPECIES = ['bunny', 'duck', 'sheep', 'capybara'],
   // the colours of the three hearts, for the threads that lead to whoever gives them
   HEARTS = Object.entries({ friend: '#ff3d62', pillow: '#c9c2ff', warm: '#ff9320' }).map(([k, c]) => [
     k,
     new THREE.Color(c),
   ]),
   // the ghost itself fills up while somebody is tucked in, so no dial has to stand in front of the squares
-  CSS = '.dial{display:none!important}',
+  // a full paw does nothing here, and the big clock of the last minute would stand on a cushion
+  CSS = '.dial,.pawm{display:none!important}.clock.last{transform:none}' + PAY_CSS,
   // the last picture belongs to the sleepers: one line of words, down on the grass
   CSS_END =
     '.hud .float,.hud .board{display:none!important}.banner{top:auto;bottom:3%;transform:translateX(-50%)}.banner h1{font-size:3.1em;white-space:nowrap}.banner p{display:none}';
 const LIVE = { play: 1, demo: 1, intro: 1, pause: 1 },
-  INHALE = 2.6,
   ENDBREATH = 5.4; // the last picture is taken this long after closing: chest full
 
 export function createStage(scene, { quality = 2, ctx }) {
@@ -61,22 +57,19 @@ export function createStage(scene, { quality = 2, ctx }) {
     props = createProps(root, quality),
     shades = createShades(root, PC),
     beds = createBeds(root, { quality }),
-    sigh = createBreath(ctx),
-    voice = createVoice(ctx, beds, quilt),
+    pay = createPay(ctx.ui, headOf),
+    voice = createVoice(ctx, beds, quilt, pay),
     // the two footprints glide from spot to spot
     ghosts = [0, 1].map(() => ({ on: 0, x: 0, z: 0, w: 0.6, h: 0.6, hearts: 0, ok: true, from: null, gives: {} })),
     climb = [0, 0], // how high each player stands on somebody's back
     lost = [0, 0], // how far each player is out of sight
-    near = new Map(); // guest id -> which hearts it is promised right now
+    near = new Map(), // guest id beside a ghost -> which hearts it is promised right now
+    gaps = new Set(); // squares that are the last gap beside somebody
   let day = null,
     end = 0,
     breath = 0,
-    thread = 0;
-  const golden = id => {
-    const g = day.byId[id];
-    return g?.golden ? GLOW[g.hearts] : 0;
-  };
-
+    thread = 0,
+    seen = -1; // the state of the quilt that the gaps were worked out for
   /** From each heart in the ghost a thread runs to whoever gives it, and they wriggle when it is tied. */
   function drawThreads(p, i, V, G) {
     if (V.from !== G) {
@@ -89,8 +82,7 @@ export function createStage(scene, { quality = 2, ctx }) {
       }
     }
     const one = V.w < 0.75 && V.h < 0.75,
-      sheep = day.byId[G.g].species === 'sheep',
-      s = Math.min(0.66, V.w * 0.62) * (sheep ? 0.7 : 1);
+      s = Math.min(0.66, V.w * 0.62);
     HEARTS.forEach(([k, c], n) => {
       const g = day.byId[V.gives[k]];
       if (!g?.spot) return;
@@ -133,8 +125,8 @@ export function createStage(scene, { quality = 2, ctx }) {
       V.h += (b - V.h) * k;
       if (G) {
         V.ok = G.ok;
-        // for the first few tucks the hearts still missing are faces: who could give them
-        V.hearts = G.kinds + 8 * SPECIES.indexOf(day.byId[G.g].species) + (p.tucks < 6 || day.lesson ? 32 : 0);
+        // the hearts still missing are faces: who could give them
+        V.hearts = G.kinds + 8 * SPECIES.indexOf(day.byId[G.g].species);
       } else {
         V.ok = true;
         V.hearts = -1;
@@ -153,63 +145,45 @@ export function createStage(scene, { quality = 2, ctx }) {
       V.hearts,
       w ? Math.max(0.01, p.workP) : 0,
     );
-    if (!on || !G?.ok || w) return;
-    if (V.on > 0.5) drawThreads(p, i, V, G);
-    G.others.forEach((id, k) => near.set(id, (near.get(id) || 0) | G.theirs[k]));
-    for (const id of G.gold) {
-      const g = day.byId[id],
-        s = g?.spot,
-        // only promise gold where it will be gold
-        n = s ? g.hearts + G.others.filter(k => k === id).length : G.hearts,
-        rich = n > 1 ? 1 : 0;
-      if (s) ground.put(s.x, s.z, s.w * 0.6, s.h * 0.6, GOLD, MARK.almost, V.on, rich);
-      else if (id === G.g) ground.put(V.x, V.z, V.w + 0.1, V.h + 0.1, GOLD, MARK.almost, V.on, rich);
+    if (!on || !G?.ok) return;
+    if (!w && V.on > 0.5) drawThreads(p, i, V, G);
+    for (const id of lie(day.cells, G.spot).beside) if (!day.byId[id].paid) near.set(id, near.get(id) || 0);
+    for (const { id, kinds: more } of G.others) near.set(id, near.get(id) | more);
+    if (live) pay.preview(day, p);
+  }
+  /** The only gap left beside somebody shines, whoever is looking. */
+  function drawGaps(S) {
+    if (S.rev !== seen) {
+      seen = S.rev;
+      gaps.clear();
+      for (const g of S.guests) if (g.at === 'asleep' && !g.paid) gaps.add(lastGap(S.cells, g.spot));
+      gaps.delete(-1);
     }
+    for (const k of gaps) ground.put(midX(k % NX), midZ((k / NX) | 0), 0.52, 0.52, GOLD, MARK.gap, 1);
   }
   /** The top of somebody's head, with the breath and the squash taken in. */
-  const headOf = g => {
+  function headOf(g) {
     const v = gv.get(g.id);
     return v ? v.ch.group.position.y + v.ch.height * v.ch.group.scale.y : 1.2;
-  };
-  function drawSleeper(g, live, last) {
-    const q = g.spot,
-      v = beds.of(g.id),
-      y = headOf(g),
-      best = g.hearts > 2;
-    if (v.gold > 0.02)
-      ground.put(
-        q.x,
-        q.z,
-        q.w * 0.6 - 0.04,
-        q.h * 0.6 - 0.04,
-        GOLD,
-        MARK.gold,
-        v.gold * THREAD[g.hearts] * (1 - 0.45 * last),
-        g.hearts > 1 ? 1 : 0,
-      );
-    // the sweetest dreams get a star sewn into their corner. It is still there in the last picture
-    if (best && v.gold > 0.3)
-      ground.put(q.x + q.w * 0.6 - 0.3, q.z + q.h * 0.6 - 0.28, 0.2, 0.2, GOLD, MARK.star, v.gold);
-    if (!live) return;
-    // hearts: just won, about to be won, or let go with a breath
-    const promised = near.get(g.id) || 0,
-      up = v.sigh > 0 ? 1.3 - v.sigh : 0,
-      show = Math.max(
-        clamp(v.pop * 2.5),
-        promised ? 1 : 0,
-        v.sigh > 0 ? Math.min(clamp(up * 6), clamp(v.sigh * 2.5)) : 0,
-      ),
-      row = (g.hearts || promised) && show > 0.02;
-    if (row) air.put(g.x, y + 0.14 + up * 0.55, g.z, 0.42 + v.pop * 0.05, GOLD, SIGN.hearts, show, KIND(g), promised);
-    // a dream for the first few seconds: a moon for two hearts, a star for three
-    if (!g.golden || g.hearts < 2 || v.gold < 0.3) return;
-    let k = v.gold * (1 - ease(g.goldAge - (best ? 3.2 : 1.8)));
-    // never over a player's face. Seen from this camera a metre up looks like three quarters of a metre back
-    day.players.forEach((p, i) => {
-      const up = p.z - (climb[i] + 0.6) * 0.75 - (g.z - (y + (row ? 0.72 : 0.36)) * 0.75);
-      k *= clamp((Math.hypot(p.x - g.x, up) - 0.5) / 0.35);
-    });
-    air.put(g.x, y + (row ? 0.72 : 0.36), g.z, 0.42 * k, GOLD, SIGN.dream, k, best ? 1 : 0, 0, (g.id % 7) / 7);
+  }
+  /** Whoever still waits shows the hearts they have. With a guest led up beside them also those they lack, as faces. */
+  function drawSleeper(g) {
+    const v = beds.of(g.id),
+      beside = near.has(g.id),
+      promised = near.get(g.id) || 0;
+    if (v.tuck > 0.5 || g.t < 0.3 || !(g.hearts || beside)) return;
+    air.put(
+      g.x,
+      headOf(g) + 0.16,
+      g.z,
+      (beside ? 0.5 : 0.42) + v.pop * 0.05,
+      GOLD,
+      SIGN.hearts,
+      1 - v.tuck * 2,
+      kinds(g),
+      promised,
+      beside ? 1 + SPECIES.indexOf(g.species) : 0,
+    );
   }
   /** Closing time: the two of them hop down to the front of the deck and wave, so that nobody is lost in the pile. */
   function takeBow(G, i) {
@@ -246,7 +220,8 @@ export function createStage(scene, { quality = 2, ctx }) {
         end = 0;
         thread = 0;
         breath = 0;
-        sigh.reset();
+        pay.reset();
+        seen = -1;
         beds.reset();
         quilt.reset();
         voice.reset();
@@ -258,19 +233,13 @@ export function createStage(scene, { quality = 2, ctx }) {
       const live = !!LIVE[mode],
         over = S.over;
       if (over) end += dt;
-      // the breath: in for a while, held, and out with a wave
-      const B = S.breath;
-      let to = 0;
-      if (over) to = 0.12 + 0.88 * (0.5 - 0.5 * Math.cos(((end + ENDBREATH) * Math.PI) / ENDBREATH + Math.PI));
-      else if (B.n && B.t < 3.4) to = B.t < 0.35 ? 1 : 1 - ease((B.t - 0.35) / 3);
-      else if (B.n < 4 && !S.lesson) to = ease(1 - B.next / INHALE);
+      // everybody breathes together, hardly to be seen; the last breath of the day is a deep one, and ends with a wave
+      const to = over
+        ? 0.12 + 0.88 * (0.5 - 0.5 * Math.cos(((end + ENDBREATH) * Math.PI) / ENDBREATH + Math.PI))
+        : 0.12 - 0.12 * Math.cos(uTime.value * 0.8);
       breath += (to - breath) * Math.min(1, dt * 9);
       quilt.U.uBreath.value = breath;
-      const wave = over ? end : B.n ? B.t : 99;
-      // across the quilt from one edge to the other. The very last one grows out of the middle
-      if (over) quilt.U.uWave.value.set(0, BOUNDS.MZ, wave * 4.2, clamp(1 - wave / 2.6));
-      else quilt.U.uWave.value.set(-16, BOUNDS.MZ, 10 + wave * ROLL, clamp((2.6 - wave) / 0.6));
-      quilt.U.uGlow.value = sigh.update(S, live && !over && mode !== 'demo') * 0.55;
+      if (over) quilt.U.uWave.value.set(0, BOUNDS.MZ, end * 4.2, clamp(1 - end / 2.6));
       thread += ((over || S.full ? 1 : 0.16 * clamp((S.t01 - 0.6) / 0.3)) - thread) * Math.min(1, dt * 1.4);
       quilt.U.uThread.value = thread;
       S.players.forEach((p, i) => {
@@ -302,15 +271,18 @@ export function createStage(scene, { quality = 2, ctx }) {
         }
       });
       beds.update(dt, S, breath);
-      quilt.update(dt, S, golden);
+      quilt.update(dt, S);
       near.clear();
       S.players.forEach((p, i) => {
         drawGhost(p, i, dt, live && !over);
         if (mode === 'play' && !over) pins(p, i, S);
       });
       cssEnd.disabled = !(over && mode === 'outro');
-      const last = over ? ease((end - 0.4) / 1.2) : 0;
-      for (const g of S.guests) if (g.at === 'asleep') drawSleeper(g, live && !over, last);
+      if (live && !over) {
+        drawGaps(S);
+        for (const g of S.guests) if (g.at === 'asleep') drawSleeper(g);
+        pay.update(dt);
+      }
       if (live && !over)
         for (const g of S.guests) {
           if (g.at !== 'porch') continue;
@@ -333,7 +305,6 @@ export function createStage(scene, { quality = 2, ctx }) {
       voice.update(dt, S, over ? end : -1, breath);
     },
     handle(e, S) {
-      if (e.type === 'breath' && !S.over) sigh.begin(e);
       return voice.handle(e, S);
     },
     dispose() {
@@ -341,7 +312,7 @@ export function createStage(scene, { quality = 2, ctx }) {
       scene.remove(root);
       css.remove();
       cssEnd.remove();
-      for (const o of [quilt, ground, top, air, sigh, props, shades, beds]) o.dispose();
+      for (const o of [quilt, ground, top, air, props, shades, beds]) o.dispose();
     },
   };
 }

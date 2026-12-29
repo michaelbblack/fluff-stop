@@ -38,9 +38,9 @@ export function createQuilt(root, { quality, uTime }) {
     map = new THREE.CanvasTexture(paintQuilt(px, EDGE / CELL));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = quality > 1 ? 8 : 4;
-  // a texel for each patch and a rim of empty ones: r how far it is pressed down, g how golden
+  // a texel for each patch and a rim of empty ones: r how far it is pressed down
   const bed = new Uint8Array(TW * TH * 4),
-    now = new Float32Array(NX * NZ * 2),
+    now = new Float32Array(NX * NZ),
     tex = new THREE.DataTexture(bed, TW, TH);
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
@@ -51,7 +51,6 @@ export function createQuilt(root, { quality, uTime }) {
   const U = {
     uOwn: { value: ownTex },
     uTint: { value: TINTS.map(c => c.clone()) },
-    uGlow: { value: 0 }, // the whole quilt shines for a moment, 0..1
     uTime,
     uBed: { value: tex },
     uBreath: { value: 0 },
@@ -80,7 +79,7 @@ export function createQuilt(root, { quality, uTime }) {
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=vec3(position.x,h0,position.z);');
     s.fragmentShader =
-      `uniform float uTime,uThread,uGlow; uniform vec3 uTint[6]; uniform vec4 uWave; uniform sampler2D uNz; varying vec2 vP; varying vec3 vW;\n${HEIGHT}
+      `uniform float uThread; uniform vec3 uTint[6]; uniform vec4 uWave; uniform sampler2D uNz; varying vec2 vP; varying vec3 vW;\n${HEIGHT}
 float fine(vec2 p){ vec2 c=(p-vec2(${f(X0)},${f(Z0)})); vec2 u=mod(c,${f(CELL)}); vec2 e=min(u,${f(CELL)}-u); float b=bed(p).r;
   float n=texture2D(uNz,p*.21).r; // cloth gathers where the needle went through
   float k=(sin(c.x*31.+n*9.)*exp(-e.y*9.)+sin(c.y*31.+n*9.)*exp(-e.x*9.))*.010;
@@ -115,7 +114,7 @@ float fine(vec2 p){ vec2 c=(p-vec2(${f(X0)},${f(Z0)})); vec2 u=mod(c,${f(CELL)})
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
  float wv=uWave.w*exp(-pow((distance(vP,uWave.xy)-uWave.z)*1.5,2.)); vec3 gold=vec3(1.,.62,.2);
- totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.74,.42)*B.g*(.62+.12*sin(uTime*2.+vP.x))+gold*(st*(uThread*.75+B.g*.45)+wv*(.34+st*2.))+diffuseColor.rgb*vec3(1.,.72,.38)*uGlow;`,
+ totalEmissiveRadiance+=gold*(st*uThread*.75+wv*(.34+st*2.));`,
         )
         .replace(
           '#include <opaque_fragment>',
@@ -145,14 +144,13 @@ float fine(vec2 p){ vec2 c=(p-vec2(${f(X0)},${f(Z0)})); vec2 u=mod(c,${f(CELL)})
       U.uWave.value.set(0, MZ, -1, 0);
       for (const q of U.uPoke.value) q.set(0, 0, 9, 0);
     },
-    update(dt, S, golden) {
+    update(dt, S) {
       for (const q of U.uPoke.value) q.z += dt;
       const k = Math.min(1, dt * 7);
       let moved = false;
       for (let i = 0; i < NX * NZ; i++) {
         const id = S.cells[i],
           a = id ? 1 : 0,
-          b = id ? golden(id) : 0,
           o = ((((i / NX) | 0) + 1) * TW + (i % NX) + 1) * 4;
         if (id && id !== last[i]) {
           const q = S.byId[id].spot,
@@ -161,15 +159,13 @@ float fine(vec2 p){ vec2 c=(p-vec2(${f(X0)},${f(Z0)})); vec2 u=mod(c,${f(CELL)})
           last[i] = id;
           own[o] = tintOf(S.byId[id]) * 40;
           own[o + 1] = 16 * ((c === q.c) + 2 * (c === q.c + q.w - 1) + 4 * (r === q.r) + 8 * (r === q.r + q.h - 1));
-          now[i * 2] = Math.min(now[i * 2], 0.3); // another blanket is spread, not the old one kept
+          now[i] = Math.min(now[i], 0.3); // another blanket is spread, not the old one kept
           moved = true;
         }
-        if (Math.abs(now[i * 2] - a) + Math.abs(now[i * 2 + 1] - b) < 0.004) continue;
-        now[i * 2] += (a - now[i * 2]) * k;
-        now[i * 2 + 1] += (b - now[i * 2 + 1]) * k * 0.6;
-        own[o + 2] = Math.round(Math.min(1, now[i * 2] * 1.3) * 255);
-        bed[o] = Math.round(now[i * 2] * 255);
-        bed[o + 1] = Math.round(now[i * 2 + 1] * 255);
+        if (Math.abs(now[i] - a) < 0.004) continue;
+        now[i] += (a - now[i]) * k;
+        own[o + 2] = Math.round(Math.min(1, now[i] * 1.3) * 255);
+        bed[o] = Math.round(now[i] * 255);
         moved = true;
       }
       if (moved) tex.needsUpdate = ownTex.needsUpdate = true; // two tiny pictures, and only while somebody settles or gets up

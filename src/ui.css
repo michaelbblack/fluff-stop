@@ -2590,6 +2590,29 @@ kbd {
   font-size: 1.2em;
   line-height: 1.35;
 }
+#ui .hrow {
+  display: inline-block;
+  width: 3.6em;
+  height: 1.27em;
+  vertical-align: -0.3em;
+}
+.rungs {
+  display: flex;
+  justify-content: space-around;
+  margin: 0 0 0.7em;
+  padding: 0.5em 0.6em;
+  border-radius: 1.2em;
+  background: var(--paper2);
+}
+.rungs span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.25em;
+}
+.rungs b {
+  font: 400 1.3em 'Mochiy Pop One';
+}
 .book.off ul {
   margin: 0;
   padding: 0 0 0 1.2em;

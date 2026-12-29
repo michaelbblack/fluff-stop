@@ -1,5 +1,5 @@
 // Who lies on the quilt, seen from the outside: they breathe together, squash up for a newcomer, stretch before getting up,
-// and each has a blanket over the back and something soft under the chin.
+// and each has something soft under the chin. Whoever has paid gets a blanket pulled up over the back: that is how you tell them apart.
 import * as THREE from 'three';
 import { Builder, CELL as C, getKit } from '../../props-kit.js';
 import { gv } from '../../app/views.js';
@@ -95,7 +95,7 @@ export function createBeds(root, { quality }) {
   let clock = 0;
   const of = id => {
     let v = views.get(id);
-    if (!v) views.set(id, (v = { sq: 0, vel: 0, pop: 0, cover: 0, lie: 0, sigh: 0, gold: 0, seen: 0 }));
+    if (!v) views.set(id, (v = { sq: 0, vel: 0, pop: 0, cover: 0, tuck: 0, wait: 0, lie: 0, seen: 0 }));
     return v;
   };
   let round = 0;
@@ -164,7 +164,8 @@ export function createBeds(root, { quality }) {
     update(dt, S, breath) {
       clock += dt;
       round++;
-      let n = 0;
+      let n = 0,
+        m = 0;
       for (const g of S.guests) {
         const v = of(g.id),
           look = gv.get(g.id);
@@ -172,11 +173,12 @@ export function createBeds(root, { quality }) {
         const h = Math.min(dt, 0.033);
         v.vel += (-v.sq * 190 - v.vel * 11) * h;
         v.sq += v.vel * h;
-        if (v.sigh > 0) v.sigh = Math.max(0, v.sigh - dt);
         if (v.pop > 0) v.pop = Math.max(0, v.pop - dt);
         const bed = g.at === 'asleep';
         v.cover += ((bed && g.t > 0.3 && g.wake < 0.05 ? 1 : 0) - v.cover) * Math.min(1, dt * 7);
-        v.gold += ((g.golden && g.t > 0.3 ? 1 : 0) - v.gold) * Math.min(1, dt * 5);
+        // the blanket comes with the number, not before
+        if (v.wait > 0) v.wait -= dt;
+        v.tuck += ((g.paid && !(v.wait > 0) && g.wake < 0.05 ? 1 : 0) - v.tuck) * Math.min(1, dt * 9);
         v.lie += ((bed && g.wake < 0.05 ? 1 : 0) - v.lie) * Math.min(1, dt * 8);
         if (!look) continue;
         const G = look.ch.group,
@@ -205,31 +207,32 @@ export function createBeds(root, { quality }) {
         const [bw, bh, bl, bz] = F.b,
           [pz, pw, py] = F.p;
         p.set(
-          G.position.x + sn * bz * G.scale.z,
-          G.position.y + 0.02 + (1 - c) * 0.5,
-          G.position.z + cs * bz * G.scale.z,
-        );
-        s.set(bw * G.scale.x * c, bh * G.scale.y * (0.6 + 0.4 * c), bl * G.scale.z * c);
-        quilts.setMatrixAt(n, mx.compose(p, q, s));
-        p.set(
           G.position.x + sn * pz * G.scale.z,
           liftAt(breath, g.x, g.z) + 0.14 + py * k,
           G.position.z + cs * pz * G.scale.z,
         );
         s.set(pw * k * c, k * 0.75 * c, pw * k * c);
         pillows.setMatrixAt(n, mx.compose(p, flat, s));
-        const t = TINTS[tintOf(g)];
-        quilts.setColorAt(n, t);
-        pillows.setColorAt(n, TINTS[(g.id * 5 + g.variant + 3) % TINTS.length]);
-        n++;
+        pillows.setColorAt(n++, TINTS[(g.id * 5 + g.variant + 3) % TINTS.length]);
+        const on = v.tuck;
+        if (on < 0.03) continue;
+        // pulled up from the tail to the shoulders
+        const at = bz - (1 - on) * bl;
+        p.set(G.position.x + sn * at * G.scale.z, G.position.y + 0.02, G.position.z + cs * at * G.scale.z);
+        s.set(bw * G.scale.x, bh * G.scale.y * (0.6 + 0.4 * on), bl * G.scale.z * on);
+        quilts.setMatrixAt(m, mx.compose(p, q, s));
+        quilts.setColorAt(m++, TINTS[tintOf(g)]);
       }
       if (round % 120 === 0) for (const [id, v] of views) if (v.seen !== round) views.delete(id);
-      for (const m of [quilts, pillows]) {
-        m.count = n;
-        for (const a of [m.instanceMatrix, m.instanceColor]) {
+      for (const [o, k] of [
+        [quilts, m],
+        [pillows, n],
+      ]) {
+        o.count = k;
+        for (const a of [o.instanceMatrix, o.instanceColor]) {
           a.clearUpdateRanges();
-          a.addUpdateRange(0, n * a.itemSize);
-          a.needsUpdate = n > 0;
+          a.addUpdateRange(0, k * a.itemSize);
+          a.needsUpdate = k > 0;
         }
       }
     },

@@ -1,7 +1,20 @@
 // The nap pile, checked without a browser. node tools/games/nap.mjs
 import { LEVELS, setLevel } from '../../src/level.js';
 import { create, createBot, energy, hint, lesson, step, tally } from '../../src/games/nap/rules.js';
-import { at, count, givers, heartsFor, lie, spot, spots, squares } from '../../src/games/nap/grid.js';
+import {
+  FULL,
+  KINDS,
+  PAY,
+  at,
+  count,
+  givers,
+  heartsFor,
+  lastGap,
+  lie,
+  spot,
+  spots,
+  squares,
+} from '../../src/games/nap/grid.js';
 import { makeGuest } from '../../src/games/nap/guests.js';
 import { layDown } from '../../src/games/nap/rules.js';
 import { dice } from '../../src/games/common.js';
@@ -30,13 +43,15 @@ function wrong(S) {
         cells[at(c, r)] = g.id;
       }
       const f = heartsFor(g.species, lie(S.cells, g.spot), id => S.byId[id]);
-      if (count(f) !== g.hearts) return 'hearts out of date';
-      if (!g.golden && !lie(S.cells, g.spot).open) return 'snug but not golden';
+      if (!g.paid && KINDS.some(k => g[k] !== (f[k] || !!g.kept[k]))) return 'hearts out of date';
+      if (count(g) !== g.hearts) return 'hearts miscounted';
+      if (!g.paid && !lie(S.cells, g.spot).open) return 'no gap, but has not paid';
     } else if (g.spot) return 'awake with a spot';
     if (g.at === 'led' && !S.players[g.leader].lead.includes(g.id)) return 'led by nobody';
     if ((g.at === 'porch' || g.at === 'arrive') && !S.porch.some(P => P.id === g.id)) return 'waiting nowhere';
   }
   if (cells.some((k, i) => k !== S.cells[i])) return 'squares do not match the sleepers';
+  if (S.pays.reduce((a, n, k) => a + n * PAY[k], S.earned.full) !== S.score) return 'the score is not what was paid';
   if (S.free !== cells.filter(k => !k).length) return 'free squares miscounted';
   const led = S.players.flatMap(p => p.lead);
   if (new Set(led).size !== led.length || led.some(id => S.byId[id]?.at !== 'led')) return 'followers muddled';
@@ -45,6 +60,11 @@ function wrong(S) {
   for (const p of S.players) if (p.lines.length > 2) return 'too many lines';
   return '';
 }
+const lead = (S, p, species) => {
+  const g = makeGuest(S, species, { at: 'led', leader: p.i });
+  p.lead.push(g.id);
+  return g;
+};
 /** Plays a day. drive(S) gives both inputs. */
 function play(drive, o = {}, each) {
   const S = create(o);
@@ -83,37 +103,104 @@ const HELPER = { think: 1.2, grace: 10, walk: 0.84 };
   const a = put('bunny', 0, 0, 0),
     b = put('bunny', 0, 1, 0);
   ok('friends side by side win a heart each', a.hearts === 1 && b.hearts === 1 && a.friend);
-  const s = put('sheep', 0, 0, 1);
-  ok('a sheep is a pillow for others, not for itself', a.pillow && b.pillow && !s.pillow && s.hearts === 0);
-  ok('snug all round is golden, the edge counts, an open side does not', a.golden && !b.golden);
-  const c = put('capybara', 0, 2, 1);
-  ok('a capybara warms whoever is near, corners too, but not itself', b.warm && s.warm && !c.warm && !a.warm);
-  ok('three different hearts at most', b.hearts === 3);
+  const d = put('duck', 1, 0, 1);
+  ok(
+    'no gap on any side: they pay there and then. The edge is no gap, an open side is one',
+    a.paid && !b.paid && !d.paid && S.score === PAY[1] && S.pays.join() === '0,1,0,0',
+    S.score,
+  );
+  const paid = S.events.filter(e => e.type === 'paid');
+  ok(
+    'and the screen is told',
+    paid.length === 1 && paid[0].g === a.id && paid[0].pts === PAY[1] && paid[0].hearts === 1,
+  );
+  const s = put('sheep', 0, 1, 1);
+  ok('a sheep is a pillow for whoever lies right beside it', b.pillow && d.pillow && !s.hearts);
+  ok('hearts are settled once somebody has paid', a.hearts === 1);
+  const c = put('capybara', 0, 3, 2);
+  ok('a capybara warms along its sides, not across a corner', s.warm && c.pillow && !b.warm && !d.warm);
   for (let k = 0; k < 60 * 12 && S.guests.includes(a); k++) step(S, [NONE, NONE]);
   ok(
-    'a golden guest gets up after ten seconds, pays and leaves its square',
-    S.cells[0] === 0 && S.score > 0 && S.rested.bunny === 1,
-    S.score,
+    'whoever has paid gets up after a while and leaves room, and pays nothing more',
+    S.cells[0] === 0 && !S.guests.includes(a) && S.score === PAY[1],
+  );
+  ok('a heart once won stays, also when who gave it has got up', b.friend && b.hearts === 2 && !wrong(S), wrong(S));
+}
+{
+  // the same rule for everybody: own kind, a sheep, a capybara. So one of its own kind is worth two hearts to a sheep and to a capybara
+  const hearts = (one, ...others) => {
+    const S = create({}),
+      lay = (s, ...q) => {
+        const g = makeGuest(S, s);
+        layDown(S, g, spot(s, 0, ...q));
+        return g;
+      },
+      g = lay(one, 4, 2),
+      { w } = g.spot;
+    others.forEach((s, k) => (k ? lay(s, 4 + w, 2) : lay(s, 4, 0)));
+    return g.hearts;
+  };
+  const best = ['bunny', 'duck', 'sheep', 'capybara'].map(s => [
+    s,
+    hearts(s, 'sheep'),
+    hearts(s, 'capybara'),
+    hearts(s, 'sheep', 'capybara'),
+  ]);
+  ok(
+    'every kind can have three hearts',
+    best.map(b => b.slice(1).join('')).join() === '112,112,213,123',
+    best.map(b => b.join(' ')).join(', '),
   );
 }
 {
-  // from 3:20 nobody gets up, and golden guests pay at the end
+  // one tuck that closes in three: one after another, the newcomer last, and each of them once
+  const S = create({});
+  for (const [c, r] of [
+    [1, 0],
+    [0, 1],
+    [2, 1],
+    [1, 2],
+    [0, 0],
+    [2, 0],
+  ])
+    layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, c, r));
+  S.events.length = 0;
+  const g = makeGuest(S, 'bunny');
+  layDown(S, g, spot('bunny', 0, 1, 1), S.players[0]);
+  const paid = S.events.filter(e => e.type === 'paid');
+  ok(
+    'several who pay for one tuck come one after another, the newcomer last',
+    paid.length === 2 && paid.map(e => e.k).join() === '0,1' && paid[1].g === g.id && !S.players[0].last,
+    paid.map(e => `${e.k}: +${e.pts}`).join(', '),
+  );
+}
+{
+  const S = create({}),
+    lay = (c, r) => layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, c, r));
+  lay(0, 0);
+  const none = lastGap(S.cells, spot('bunny', 0, 0, 0));
+  lay(1, 0);
+  ok('the last gap beside somebody is known', none === -1 && lastGap(S.cells, spot('bunny', 0, 0, 0)) === at(0, 1));
+}
+{
+  // from 3:20 on nobody gets up, the ladder stays the same, and a full quilt pays once
   const S = create({});
   S.time = 201;
-  S.breath.n = 3;
   const g = makeGuest(S, 'bunny');
   layDown(S, g, spot('bunny', 0, 0, 0));
   layDown(S, makeGuest(S, 'duck'), spot('duck', 1, 1, 0));
-  layDown(S, makeGuest(S, 'duck'), spot('duck', 0, 0, 1 + 1));
   layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, 0, 1));
-  while (S.time < 205) step(S, [NONE, NONE]);
-  const early = S.earned.gold;
-  while (!S.over) step(S, [NONE, NONE]);
+  const early = S.score;
+  while (S.time < 220) step(S, [NONE, NONE]);
   ok(
-    'late golden guests stay, and have had their pay well before the last breath',
-    g.at === 'asleep' && g.golden && early > 0 && S.earned.gold === early && S.breaths.length === 1,
+    'late in the day everybody stays, and is paid for just the same',
+    g.at === 'asleep' && early === PAY[1] && S.score === early,
     early,
   );
+  for (const q of spots(S.cells, 'bunny')) layDown(S, makeGuest(S, 'bunny'), q);
+  const before = S.score;
+  while (!S.over) step(S, [NONE, NONE]);
+  ok('a full quilt pays one round sum', S.score === before + FULL && S.earned.full === FULL && !wrong(S), wrong(S));
 }
 /* the same buttons make the same day */
 {
@@ -161,23 +248,25 @@ const HELPER = { think: 1.2, grace: 10, walk: 0.84 };
   const { S, err, gap } = play(bots());
   ok(
     'two keen helpers play a full day',
-    !err && S.score > 4500 && S.score < 12000,
+    !err && S.score > 14000 && S.score < 25000,
     `${S.score}, ${S.tucks} tucked, longest wait ${gap.toFixed(1)}s ${err}`,
   );
   const e = play(bots(HELPER));
   ok(
     'two gentle helpers play a decent day',
-    !e.err && e.S.score > 3400,
+    !e.err && e.S.score > 7000,
     `${e.S.score}, longest wait ${e.gap.toFixed(1)}s ${e.err}`,
   );
-  const T = tally(S);
+  const T = tally(S),
+    num = t => +String(t).replace(/\D/g, '');
   ok(
-    'the results add up',
-    S.earned.breath + S.earned.gold + S.earned.full === S.score && T.lines.length <= 6 && T.left.length <= 3,
+    'the page at the end adds up to the score',
+    T.lines.reduce((a, l) => a + num(l[1]), 0) === S.score && T.lines.length <= 6 && !T.left.length,
+    T.lines.map(l => l[1]).join(' + '),
   );
   ok(
-    'the page at the end has a tip, and a badge for a full quilt only',
-    T.note.length > 20 && !T.left.length && !!T.patch === !S.free,
+    'it has a tip with a number in it, and a badge for a full quilt only',
+    /\d/.test(T.note) && !!T.patch === !S.free,
     T.note,
   );
   ok('nothing in the results is missing', T.title && T.caption && T.lines.every(l => l[0] && l[1] !== undefined));
@@ -296,7 +385,7 @@ for (const [k, o] of Object.entries({
   }
   ok(
     'drop-in days 1 to 20 are all playable',
-    !err && Math.min(...out) > 2500 && gap < 15,
+    !err && Math.min(...out) > 9000 && gap < 15,
     `${Math.min(...out)} to ${Math.max(...out)}, longest wait ${gap.toFixed(1)}s ${err}`,
   );
 }
@@ -403,6 +492,18 @@ for (const [k, o] of Object.entries({
     plan = days.map(s => pair({}, s)),
     [l, p] = [lazy, plan].map(a => Math.round(mean(a.map(r => r.S.score))));
   ok('choosing where pays: the first spot that comes along earns under 70%', l < 0.7 * p, `${l} against ${p}`);
+  const [, , three, four] = LEVELS.nap.stars;
+  ok(
+    'the average careless day stays under three stars, and none gets four',
+    l < three && lazy.every(r => r.S.score < four),
+    lazy.map(r => r.S.score).join(' '),
+  );
+  const slow = days.map(s => pair({ think: 3 }, s).S.score);
+  ok(
+    'a pair who understand it but are not quick get three stars on most days',
+    slow.filter(v => v >= three).length >= 7,
+    slow.join(' '),
+  );
   ok(
     'the last moment does not decide the day',
     mean([...lazy, ...plan].map(r => r.last)) < 0.15,
@@ -411,11 +512,6 @@ for (const [k, o] of Object.entries({
 }
 /* two who want the same squares, second thoughts, handing over */
 {
-  const lead = (S, p, species) => {
-    const g = makeGuest(S, species, { at: 'led', leader: p.i });
-    p.lead.push(g.id);
-    return g;
-  };
   let elsewhere = 0,
     told = 0;
   for (let late = 0; late < 24; late++) {
@@ -442,15 +538,14 @@ for (const [k, o] of Object.entries({
     b = lead(S, p, 'bunny'),
     n = makeGuest(S, 'bunny');
   layDown(S, n, spot('bunny', 0, 0, 0));
-  layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, 1, 0));
   Object.assign(p, { x: -5.4, z: -1, heading: Math.PI });
   for (let k = 0; k < 60 && b.at !== 'asleep'; k++) step(S, [{ a: k > 5 }, NONE]);
-  const gold = n.golden && b.spot.r === 1;
+  const heart = n.hearts === 1 && b.spot.r === 1;
   step(S, [NONE, NONE]);
   step(S, [{ x: true }, NONE]);
   ok(
-    'a tap of X takes the last tuck back, gold and all',
-    gold && p.lead[0] === b.id && !n.golden && !wrong(S),
+    'a tap of X takes the last tuck back, heart and all',
+    heart && p.lead[0] === b.id && !n.hearts && !wrong(S),
     wrong(S),
   );
 
@@ -466,10 +561,30 @@ for (const [k, o] of Object.entries({
   );
 }
 {
+  // tuck, X, tuck, X: a tuck that somebody has paid for stays, so nobody pays twice
+  const S = create({}),
+    p = S.players[0],
+    paid = {};
+  let twice = 0;
+  layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, 1, 0));
+  layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, 0, 1));
+  lead(S, p, 'bunny');
+  Object.assign(p, { x: -5.4, z: -2.2, heading: Math.PI });
+  for (let k = 0; k < 60 * 20; k++) {
+    step(S, [{ a: k % 80 < 60 && k > 5, x: k % 80 > 64 }, NONE]);
+    for (const e of S.events) if (e.type === 'paid') twice += (paid[e.g] = (paid[e.g] || 0) + 1) > 1;
+    S.events.length = 0;
+  }
+  ok(
+    'a tuck that somebody has paid for cannot be taken back and paid again',
+    S.score > 0 && !twice && !wrong(S),
+    S.score,
+  );
+}
+{
   // full quilt, late, a guest still at somebody's heels
   const S = create({});
   Object.assign(S, { time: 205, stay: true });
-  S.breath.n = 3;
   for (let r = 0; r < 6; r++) for (let c = 0; c < 10; c++) layDown(S, makeGuest(S, 'bunny'), spot('bunny', 0, c, r));
   S.players[1].lead.push(makeGuest(S, 'duck', { at: 'led', leader: 1 }).id);
   const b = createBot(1),
@@ -596,7 +711,6 @@ function pupil(i, think) {
         wait = think;
         return { ...I, [b]: true };
       };
-    if (C.now.key === 'turn' && G?.ok && /to turn your duck/.test(C.now.text)) return act('y');
     if (led ? G?.ok && Math.hypot(G.x - m.x, G.z - m.z) < 0.7 : p.pick) return act('a');
     // too close: step back and look again
     const k = led && d < 0.7 ? -1 : 1;
@@ -679,7 +793,7 @@ function stubborn(i, how) {
     return { mx: dx / d, mz: dz / d };
   };
 }
-for (const how of ['who never turns a duck and tucks in anywhere', 'cuddler'])
+for (const how of ['who tucks in anywhere', 'cuddler'])
   for (const who of [[0], [1], [0, 1]]) {
     const ps = who.map(i => [i, stubborn(i, how)]),
       cards = new Set(),
@@ -701,9 +815,13 @@ for (const how of ['who never turns a duck and tucks in anywhere', 'cuddler'])
     if (how !== 'cuddler')
       ok(
         'and says so',
-        [...cards].some(c => /works too/.test(c)),
+        [...cards].some(c => /not the gap/.test(c)),
       );
   }
+ok(
+  'the planning page shows what is really paid',
+  LEVELS.nap.page.rungs.every(([n, pts]) => PAY[n] === pts),
+);
 ok('every spot on an empty quilt is offered', spots(new Array(60).fill(0), 'capybara').length === 8 * 5 + 9 * 4);
 console.log(bad ? `${bad} FAILED` : 'all ok');
 process.exit(bad ? 1 : 0);
