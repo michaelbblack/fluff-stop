@@ -92,7 +92,7 @@ Everyone is good at something and not so good at something else, on top of which
 | **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
 | **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |
 | **Sunny** (golden pup) | long tosses, and a catch gives both players zoomies | hands-on jobs take longer |
-| **Crumpet** (corgi) | leads one more guest, and they trot half as fast again | walks slower |
+| **Crumpet** (corgi) | leads one more guest, and they trot 50% faster | walks slower |
 | **Ranger** (German shepherd) | photos score 10 extra per guest | petting and waking take twice as long |
 | **Koda** (husky) | dashes come back twice as fast | slower crowns |
 | **Cocoa** (chocolate lab) | swims across streams, and guests led to a pool hop in quickly and soak 15% faster | slower drying |

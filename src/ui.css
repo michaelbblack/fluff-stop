@@ -2356,6 +2356,7 @@ kbd {
   min-height: 0;
   padding-left: 1.4em;
   position: relative;
+  white-space: normal; /* .tip elsewhere is a floating label on one line */
 }
 .row p.pro::before,
 .row p.con::before,

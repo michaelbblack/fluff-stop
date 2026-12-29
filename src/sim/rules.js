@@ -7,8 +7,8 @@ export { DT, RULES, SPECIES } from './numbers.js';
 export const timeOf = key => planHere().rules?.[key] ?? RULES[key];
 export const ROLES = {
   host: { name: 'Host', text: 'Leads 3 guests at once, and they walk faster.' },
-  herbalist: { name: 'Herbalist', text: 'Presses fizz and weaves crowns half as fast again.' },
-  fluffer: { name: 'Fluffer', text: 'Dries guests half as fast again.' },
+  herbalist: { name: 'Herbalist', text: 'Presses fizz and weaves crowns 50% faster.' },
+  fluffer: { name: 'Fluffer', text: 'Dries guests 50% faster.' },
   runner: { name: 'Runner', text: 'Moves faster and dashes more often.' },
 };
 // Arrivals follow the players, not the clock. The garden starts nearly empty and makes room for more as guests go home happy,
@@ -86,7 +86,7 @@ export const TRAITS = {
     name: 'Crumpet',
     tag: 'corgi, natural leader',
     pace: { walk: 0.9 },
-    text: 'Leads one more guest than anyone else, and they trot half as fast again.',
+    text: 'Leads one more guest than anyone else, and they trot 50% faster.',
     but: 'Little legs walk slower.',
     play: 'Take the whole parade at once.',
   },
