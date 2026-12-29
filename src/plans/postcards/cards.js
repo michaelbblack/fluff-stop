@@ -1,5 +1,5 @@
 // The pictures on the rack and on the sign at the tram stop, painted on canvas. The animals come from the portraits on the order cards:
-// cut out as a shape for an empty place, as a pencil sketch once somebody is invited, and from the real photo in the end.
+// cut out in the colour of their coat for an empty place, as a pencil sketch once somebody is invited, and from the real photo in the end.
 import * as THREE from 'three';
 import { LEVEL as L } from '../../level.js';
 import { CARDS, FULL, KINDS, WORTH } from './plan.js';
@@ -14,6 +14,15 @@ const STEP = WINDOW.w + 0.05,
   FONT = "'Mochiy Pop One', 'Zen Maru Gothic', sans-serif",
   INK = '#5b4152',
   ALL = KINDS.length,
+  // empty places: cut out in the colour of the coat, for at that size three of the five have much the same outline
+  COAT = {
+    bunny: [206, 160, 116],
+    duck: [246, 204, 72],
+    sheep: [255, 252, 240],
+    capybara: [138, 96, 68],
+    panda: [212, 104, 66],
+  },
+  EYES = [66, 46, 48],
   // where to point at in a photo, in metres above the ground
   HEAD = { bunny: 0.66, duck: 0.66, sheep: 0.82, capybara: 0.68, panda: 0.66 };
 /** The middle of a window, in metres from the middle of the board: x to the right, y up. */
@@ -38,8 +47,8 @@ function round(x, a, b, w, h, r) {
   x.beginPath();
   x.roundRect(a, b, w, h, r);
 }
-/** The animal cut out of its portrait (shape), and the same drawn in pencil (sketch). */
-function trace(im) {
+/** The animal cut out of its portrait in one colour, with its eyes and nose (shape), and the same drawn in pencil (sketch). */
+function trace(im, coat) {
   const n = im.width,
     [a, xa] = canvas(n, n),
     [b, xb] = canvas(n, n);
@@ -61,13 +70,14 @@ function trace(im) {
     for (let x = 1; x < n - 1; x++) {
       const i = y * n + x,
         near = out[i - 1] + out[i + 1] + out[i - n] + out[i + n] + out[i];
-      shape.data.set([84, 104, 128, near * 51], i * 4);
       const dx = lum[i + 1 - n] + 2 * lum[i + 1] + lum[i + 1 + n] - lum[i - 1 - n] - 2 * lum[i - 1] - lum[i - 1 + n],
         dy = lum[i + n - 1] + 2 * lum[i + n] + lum[i + n + 1] - lum[i - n - 1] - 2 * lum[i - n] - lum[i - n + 1],
         edge = near > 0 && near < 5 ? 1 : 0,
+        ink = edge ? 0.5 : out[i] * Math.min(1, Math.max(0, (95 - lum[i]) / 45)),
         // pencil strokes slanting across whatever is dark, and lines round everything
         dark = out[i] * Math.max(0, 1 - lum[i] / 150) * ((x + y) % 5 < 3 ? 0.75 : 0.3),
         v = out[i] || edge ? Math.min(1, Math.max(edge * 0.9, Math.hypot(dx, dy) / 95 - 0.1, dark)) : 0;
+      shape.data.set([...coat.map((c, j) => c + (EYES[j] - c) * ink), near * 51], i * 4);
       lines.data.set([112, 74, 58, v * 250], i * 4);
     }
   xa.clearRect(0, 0, n, n);
@@ -111,7 +121,7 @@ export function createPainter({ quality, portraits }) {
       image(src).then(
         im => {
           if (gone) return;
-          faces[id] = trace(im);
+          faces[id] = trace(im, COAT[id.replace(/\d+$/, '')]);
           fresh++;
           for (let i = 0; i < CARDS; i++) stale.add(i);
         },
@@ -176,7 +186,6 @@ export function createPainter({ quality, portraits }) {
       if (!q) {
         x.fillStyle = '#d8dfdf';
         x.fillRect(0, 0, w, h);
-        x.globalAlpha = 0.62;
         if (o) face(x, o.shape, w, h);
       } else if (q.soon) {
         x.fillStyle = '#ffeeb8';
