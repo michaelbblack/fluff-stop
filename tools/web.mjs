@@ -123,7 +123,7 @@ const last = JSON.stringify({
   best: {
     'best3.regulars': { score: 2500 },
     'best3.maple.dropins': { score: 1600 },
-    'best3.nap.regulars': { score: 10 },
+    'best3.ribbon.regulars': { score: 10 },
   },
 });
 await paste(last);
@@ -131,7 +131,7 @@ ok(
   'a save from before the gardens changed keeps its stars',
   (await page.evaluate(() => localStorage.getItem('fluff.kept'))) === '{"springs":3,"maple":2}' &&
     (await best('best4.maple.dropins')) === null &&
-    (await best('best3.nap.regulars')) === 10,
+    (await best('best3.ribbon.regulars')) === 10,
   await said(),
 );
 await page.click('[data-do=copy]');

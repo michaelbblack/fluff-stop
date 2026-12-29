@@ -7,12 +7,16 @@ const GAME = 'fluff-stop',
   PREFIX = 'fluff.',
   MODES = ['regulars', 'dropins'],
   TOP_SCORE = 99999,
-  // 2 since the spa gardens got their plans: a page from before that would take such a save and quietly drop the stars in it
-  VERSION = 2;
+  // 2 since the spa gardens got their plans, 3 since the nap pile pays differently: a page from before that would take such a save
+  // and quietly drop the stars in it
+  VERSION = 3;
 
 const keyIn = (era, garden, mode) => `best${era}.${garden === 'springs' ? '' : garden + '.'}${mode}`;
-/** Where the best day in a garden is kept. 4 marks scores from after each spa garden got a plan and a pay of its own; days off are still at 3. */
-export const bestKey = (garden, mode) => keyIn(SPAS.includes(garden) ? 4 : 3, garden, mode);
+// the gardens whose scores have started again since best3: each spa garden with a plan and a pay of its own, and the nap pile
+const AGAIN = [...SPAS, 'nap'],
+  eraOf = garden => (AGAIN.includes(garden) ? 4 : 3);
+/** Where the best day in a garden is kept. 4 marks scores from after such a change; the other days off are still at 3. */
+export const bestKey = (garden, mode) => keyIn(eraOf(garden), garden, mode);
 
 export function load(key, fallback) {
   try {
@@ -41,7 +45,7 @@ const BEFORE = {
   snowday: { need: 3 },
   rooftop: { need: 3, stars: [700, 1800, 2800, 4500] },
   snow: { need: 5, stars: [600, 1450, 2200, 3400] },
-  nap: { need: 6 },
+  nap: { need: 6, stars: [450, 2400, 4700, 6600] },
   square: { need: 7, stars: [600, 1450, 2050, 3400] },
   lagoon: { need: 8, stars: [650, 1600, 2500, 4000] },
   ribbon: { need: 9 },
@@ -73,10 +77,13 @@ function doorsFrom(got) {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
   return ORDER.filter(id => BEFORE[id].need > 0 && BEFORE[id].need <= n);
 }
-// Golden lanterns that moved further away while the scores stayed comparable: where they hung before. Whoever had reached one keeps it.
-const OLD_LANTERNS = { rooftop: 5000 };
-const lampsFrom = read =>
-  Object.keys(OLD_LANTERNS).filter(id => MODES.some(mode => read(bestKey(id, mode))?.score >= OLD_LANTERNS[id]));
+// Golden lanterns that moved while the scores stayed comparable, or whose scores started again: where they hung before, and which
+// scores tell. Whoever had reached one keeps it.
+const OLD_LANTERNS = { rooftop: { era: 4, at: 5000 }, nap: { era: 3, at: 8800 } };
+const lampsFrom = (read, ids = Object.keys(OLD_LANTERNS)) =>
+  ids.filter(id => MODES.some(mode => read(keyIn(OLD_LANTERNS[id].era, id, mode))?.score >= OLD_LANTERNS[id].at));
+// nobody can add to these scores any more, so they may be looked at again at every start
+const OVER = Object.keys(OLD_LANTERNS).filter(id => OLD_LANTERNS[id].era < eraOf(id));
 const spare = {}; // what carryOver() found when there was no room to write it down. Good until the page is closed
 const NOT_KEPT = 'This browser won’t keep scores. A private window can cause that.';
 /** strict: say so when nothing could be kept, for somebody who is bringing scores in. */
@@ -85,14 +92,14 @@ function write(key, value, strict) {
   if (strict) throw new Error(NOT_KEPT);
   spare[key] = value;
 }
-/** Stars earned in the spa gardens before they changed: { springs: 3, ... }. */
+/** Stars earned in gardens before they changed: { springs: 3, ... }. */
 export const keptStars = () => load('kept', null) || spare.kept || {};
 /** The gardens that are open whatever the stars say. */
 export const doors = () => [...new Set([...load('doors', []), ...(spare.doors || [])])];
 function keepStars(got, strict = false) {
   const kept = { ...keptStars() };
   let more = 0;
-  for (const id of SPAS) {
+  for (const id of AGAIN) {
     const n = Number.isInteger(got?.[id]) ? Math.min(4, Math.max(0, got[id])) : 0;
     if (n <= (kept[id] || 0)) continue;
     more += n - (kept[id] || 0);
@@ -119,10 +126,14 @@ function openDoors(ids, strict = false) {
 export function carryOver() {
   const read = key => load(key, null);
   // the first time only: from then on a lantern takes what level.js says
-  if (!load('lamps', null)) keepLamps(lampsFrom(read));
+  keepLamps(lampsFrom(read, load('lamps', null) ? OVER : undefined));
   let opened = openDoors(doorsFrom(starsIn2(read)));
-  if (load('kept', null)) return opened;
   const got = starsIn3(read);
+  // the nap pile changed later than the others, when their stars had long been written down
+  if (load('kept', null)) {
+    keepStars({ nap: got.nap });
+    return opened;
+  }
   opened += openDoors(doorsFrom(got));
   keepStars(got);
   return opened;
@@ -164,7 +175,7 @@ export function importSaves(text) {
     throw new Error('That isn’t a complete Fluff Stop save. Copy all of it and try again.');
   }
   if (data?.game !== GAME) throw new Error('That isn’t a Fluff Stop save.');
-  if (data.version !== 1 && data.version !== VERSION)
+  if (!Number.isInteger(data.version) || data.version < 1 || data.version > VERSION)
     throw new Error('That save is from a newer version of the game. Update this one first.');
   let improved = 0,
     found = 0;
@@ -187,7 +198,9 @@ export function importSaves(text) {
     kept = keepStars(before, true) + keepStars(data.kept, true),
     // a save from before the lantern moved has no list yet: its scores say who had reached it
     lit = keepLamps(
-      Array.isArray(data.lamps) ? data.lamps.filter(id => Object.hasOwn(OLD_LANTERNS, id)) : lampsFrom(read),
+      Array.isArray(data.lamps)
+        ? [...data.lamps.filter(id => Object.hasOwn(OLD_LANTERNS, id)), ...lampsFrom(read, OVER)]
+        : lampsFrom(read),
       true,
     ),
     old = Object.keys(data.best || {}).some(key => /^best[23]\./.test(key) && !bestKeys().includes(key));
