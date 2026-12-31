@@ -2,7 +2,7 @@
 import { HELPER, createBot } from '../bot.js';
 import { LEVEL as L } from '../level.js';
 import { save } from '../saves.js';
-import { audio, game, inp, settings, ui } from './context.js';
+import { audio, game, inp, settings, ui, autoPick } from './context.js';
 import { openDemo } from './demo-screen.js';
 import { drawPause, drawPlan } from './draw.js';
 import { go } from './flow.js';
@@ -123,7 +123,7 @@ export function pauseAct(d, dir) {
     } catch {}
     setTimeout(() => game.mode === 'pause' && drawPause(), 300);
   }
-  if (k === 8) save('autoq3', null);
+  if (k === 8) autoPick.forget();
   save('settings', s);
   drawPause();
 }

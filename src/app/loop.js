@@ -8,7 +8,7 @@ import { DT, bustle, neglect, step } from '../sim.js';
 import { createSmooth } from '../smooth.js';
 import { attention, stepAttract, warmTitle } from './attract.js';
 import { look, updateCam } from './camera.js';
-import { Q, R, audio, camera, game, hints, inp, quality, settings, ui } from './context.js';
+import { Q, R, audio, autoPick, camera, game, hints, inp, quality, settings, ui } from './context.js';
 import { bestKey, isOpen, newDay } from './days.js';
 import { stepDemo } from './demo-screen.js';
 import { people, setRoles } from './draw.js';
@@ -89,7 +89,8 @@ export const smoother = createSmooth({
   setFurDetail,
   quality,
   auto: () => settings.quality === 'auto' && !Q.has('quality') && game.mode !== 'attract',
-  saveQ: q => q >= 0 && save('autoq3', { q, at: Date.now() }),
+  saveQ: autoPick.keep,
+  kept: autoPick.now?.q === quality ? autoPick.now : null,
   state: () => (game.mode === 'play' ? game.day.time : -1),
 });
 const LAST = 60;
@@ -347,17 +348,22 @@ export function frame(now) {
   update(dt, devs);
   own.sim = performance.now() - a - own.ui - own.photo;
   if (game.moving || game.veiled) return;
+  if (smoother.still && game.mode !== 'attract' && !game.warming) return;
   const sm = R.renderer.shadowMap;
   sm.autoUpdate = false;
   const plays = game.mode === 'play' || game.mode === 'attract';
-  sm.needsUpdate = (!plays && game.mode !== 'demo') || (frame.n = (frame.n | 0) + 1) % 2 === 0;
-  /* shadows every other frame while playing: from up here nobody can tell, and it is a fifth of the work */ if (
-    frame.far !== plays
-  ) {
+  // While playing, the shadows are drawn on one frame and the contact shadows and beams on the next: from up here nobody can
+  // tell, and no frame has to do both. Frames that take turns being quick and slow look worse than either.
+  const both = !plays && game.mode !== 'demo';
+  frame.n = (frame.n | 0) + 1;
+  sm.needsUpdate = both || frame.n % 2 === 0;
+  if (R.rich) R.rich.skip = !both && frame.n % 2 === 0;
+  if (frame.far !== plays) {
     frame.far = plays;
     smoother.far(frame.far);
   }
   const b = performance.now();
   R.render();
+  if (R.rich) R.rich.skip = false; // whoever else draws, a photo for one, wants all of it
   own.draw = performance.now() - b;
 }

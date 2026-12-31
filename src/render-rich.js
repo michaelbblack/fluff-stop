@@ -41,7 +41,7 @@ const material = (uniforms, fragmentShader) =>
 export class RichPass extends Pass {
   constructor(scene, camera) {
     super();
-    Object.assign(this, { scene, camera, level: 2, lens: 0, focus: 7 });
+    Object.assign(this, { scene, camera, level: 2, lens: 0, focus: 7, skip: false, fresh: false }); // skip: last frame's contact shadows and beams will do
     const half = (type = THREE.HalfFloatType) => {
       const t = new THREE.WebGLRenderTarget(8, 8, { type, depthBuffer: false });
       t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter;
@@ -118,6 +118,7 @@ export class RichPass extends Pass {
       b = Math.ceil(h / 2);
     for (const t of [this.small, this.air, this.air2]) t.setSize(a, b);
     this.w = w;
+    this.fresh = false;
     this.h = h;
   }
   draw(r, m, to) {
@@ -147,7 +148,8 @@ export class RichPass extends Pass {
     q.uScale.value = cam.projectionMatrix.elements[0] * 0.5 || 1;
     q.uBeams.value = beams;
     const k = this.join.uniforms;
-    if (this.level > 0) {
+    if (this.level > 0 && !(this.skip && this.fresh)) {
+      this.fresh = true;
       this.draw(r, this.sense, this.air);
       const b = this.blur.uniforms;
       b.tA.value = this.air.texture;

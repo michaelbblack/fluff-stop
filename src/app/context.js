@@ -5,7 +5,7 @@ import { createHints } from '../hint.js';
 import { createInput } from '../input.js';
 import { LEVEL as L } from '../level.js';
 import { createRenderer } from '../render.js';
-import { load } from '../saves.js';
+import { load, save } from '../saves.js';
 import { ROLES } from '../sim.js';
 import { createUI } from '../ui.js';
 export const Q = new URLSearchParams(location.search),
@@ -51,10 +51,23 @@ function promising() {
     return false;
   }
 }
+// a television asks for far more than the laptop's own screen, so what was settled on one says nothing about the other
+const onScreen = `${screen.width}x${screen.height}`;
+export const autoPick = {
+  /** What Auto settled on for this screen in the last three days: { q, tier, level } */
+  get now() {
+    const a = load('autoq4', null)?.[onScreen];
+    return a && Date.now() - a.at < 2592e5 ? a : null;
+  },
+  keep(q, more) {
+    if (q >= 0) save('autoq4', { ...load('autoq4', null), [onScreen]: { q, ...more, at: Date.now() } });
+  },
+  forget: () => save('autoq4', null),
+};
 export const quality = Q.has('quality')
   ? +Q.get('quality')
   : settings.quality === 'auto'
-    ? (a => (a && Date.now() - a.at < 2592e5 ? a.q : promising() ? 3 : 2))(load('autoq3', null))
+    ? (autoPick.now?.q ?? (promising() ? 3 : 2))
     : +settings.quality;
 export const smooth = t => t * t * (3 - 2 * t),
   clamp = (v, a, b) => Math.min(b, Math.max(a, v));

@@ -5,7 +5,7 @@ import { LEVEL as L } from '../level.js';
 import { save } from '../saves.js';
 import { DT } from '../sim.js';
 import { cam } from './camera.js';
-import { audio, game, inp, ui } from './context.js';
+import { R, audio, game, inp, ui } from './context.js';
 import { travel } from './days.js';
 import { drawPause } from './draw.js';
 import { handle } from './effects.js';
@@ -14,6 +14,7 @@ import { NOIN, latch } from './loop.js';
 import { clearViews, remember, setStaff } from './views.js';
 const cv = [new THREE.Vector3(), new THREE.Vector3()];
 export function openDemo(back, dev, keep) {
+  if (R.rich) R.rich.fresh = false; // the camera jumps: no shadows from the old view
   // taken before the trip: loading a garden starts a fresh day
   if (back === 'pause')
     keep ||= {

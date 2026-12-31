@@ -45,6 +45,7 @@ async function boot() {
   addEventListener('resize', () => {
     R.resize();
     frameShots();
+    if (smoother.still) R.render(); // a new size wipes the picture, and the next one is a moment away
   });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.resume());
   cam.p.copy(game.shots.title.p);
@@ -56,6 +57,7 @@ async function boot() {
   warm();
   update(1 / 60, inp.poll(0));
   if (quality > 2 && settings.quality === 'auto' && !Q.has('quality')) smoother.trial();
+  else smoother.start();
   R.render();
   $('load').style.opacity = 0;
   setTimeout(() => $('load').remove(), 900);
