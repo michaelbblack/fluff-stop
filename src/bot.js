@@ -198,6 +198,12 @@ function spaBot(
                 S.mortars.some(m => !m.item && !m.foam && !m.gone) &&
                 S.guests.some(g => g.scent === t.type && !g.soaked)
               : t.kind === 'towel' || t.kind === 'pot';
+    const rub = () =>
+      S.mats.forEach(id => {
+        const g = guestById(S, id);
+        if (g && g.wet > 0 && !SPECIES[g.species].selfDry && (!o.work || o.work.g !== g.id))
+          add(90, J(g.x, g.z + 0.8, 'x', ['towel'], 0.35, g));
+      });
     if (it) {
       if (it.kind === 'herb')
         S.mortars.forEach(
@@ -237,15 +243,20 @@ function spaBot(
       if (it.kind === 'towel' && it.type === 'damp')
         S.pegs.forEach((m, k) => m.state === 'empty' && add(85, { ...at(L.pegs[k]), acts: ['putPeg'] }));
       if (it.kind === 'towel' && it.type === 'dry') {
-        S.mats.forEach(id => {
-          const g = guestById(S, id);
-          if (g && g.wet > 0 && !SPECIES[g.species].selfDry && (!o.work || o.work.g !== g.id))
-            add(90, J(g.x, g.z + 0.8, 'x', ['towel'], 0.35, g));
-        });
+        rub();
+        // the damp one on his back wants to go on the line, unless somebody will need this dry one in a moment
+        if (p.spare) {
+          const soon = S.guests.some(
+            g =>
+              g.wet > 0 && !SPECIES[g.species].selfDry && ['ready', 'out', 'follow', 'toMat', 'mat'].includes(g.state),
+          );
+          S.pegs.forEach((m, k) => m.state === 'empty' && add(soon ? 20 : 60, { ...at(L.pegs[k]), acts: ['putPeg'] }));
+        }
         const m = L.mats[1] || L.mats[0];
         if (!jobs.length && m) add(stale > 3 ? 8 : 30, J(m.x, m.z + 1, null, null, 0.4));
       }
     } else {
+      if (p.spare?.type === 'dry') rub();
       if (p.spare?.type === 'damp')
         S.pegs.forEach((m, k) => m.state === 'empty' && add(72, { ...at(L.pegs[k]), acts: ['putPeg'] }));
       S.mortars.forEach((m, k) => m.foam > 0 && add(56, { ...at(L.mortars[k], -0.85), acts: ['mop'] }));
@@ -272,7 +283,7 @@ function spaBot(
               }),
             );
       });
-      if (!rule('dryer'))
+      if (!rule('dryer') && p.spare?.type !== 'dry')
         S.mats.forEach(id => {
           const g = guestById(S, id);
           if (

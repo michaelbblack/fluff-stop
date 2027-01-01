@@ -143,13 +143,13 @@ function mount(S, g) {
 function rideAlong(g, p) {
   const B = GIFT.back,
     u = (g.ride = Math.min(1, g.ride + DT / B.hop)),
-    x = p.x - Math.sin(p.heading) * B.behind,
-    z = p.z - Math.cos(p.heading) * B.behind;
+    h = (turn(g, p.heading, 14), g.heading), // he may turn in a blink, they come round after him
+    x = p.x - Math.sin(h) * B.behind,
+    z = p.z - Math.cos(h) * B.behind;
   g.x = g.fx + (x - g.fx) * u;
   g.z = g.fz + (z - g.fz) * u;
   g.y = g.fy + (B.y + p.y - g.fy) * u + Math.sin(u * Math.PI) * 0.35;
   g.speed = 0;
-  turn(g, p.heading, 14);
 }
 /** Down again: straight into the water from the edge of a pool, and anywhere else with a small hop. */
 function hopDown(S, g) {

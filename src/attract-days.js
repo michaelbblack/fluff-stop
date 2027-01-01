@@ -208,7 +208,7 @@ const DAYS = {
   springs: [
     day(2381, ['host', 'herbalist'], ['pj', 'bee'], [0, 22], [136, 162], [215, 240]),
     day(2310, ['host', 'fluffer'], ['koda', 'patches'], [0, 21.5], [132, 153], [213, 240]),
-    day(6001, ['fluffer', 'host'], ['kiko', 'marmalade'], [0, 22], [142, 166.5], [211, 240]),
+    day(6007, ['fluffer', 'host'], ['kiko', 'marmalade'], [0, 26.5], [135.5, 151.5], [211, 240]),
   ],
   lagoon: [
     day(2236, ['host', 'herbalist'], ['sunny', 'bee'], [0, 22.5], [82, 109.2], [214, 240]),
@@ -218,26 +218,26 @@ const DAYS = {
   maple: [
     day(0, ['host', 'fluffer'], ['bee', 'cocoa'], [0, 22], [70, 90.2], [211, 240]),
     day(0, ['fluffer', 'host'], ['koda', 'patches'], [0, 22], [57, 77.5], [209.5, 240]),
-    day(6017, ['host', 'fluffer'], ['kiko', 'marmalade'], [0, 22], [87.5, 107.5], [211, 240]),
+    day(6004, ['host', 'fluffer'], ['kiko', 'marmalade'], [0, 26.5], [76.5, 101], [215, 240]),
   ],
   square: [
-    day(6081, ['host', 'fluffer'], ['kiko', 'marmalade'], [0, 22], [108.5, 125], [211, 240]),
+    day(6084, ['host', 'fluffer'], ['kiko', 'marmalade'], [0, 26.5], [93, 109.5], [213, 240]),
     day(2371, ['host', 'herbalist'], ['crumpet', 'pj'], [0, 21], [109.5, 134], [216.5, 240]),
     day(2193, ['fluffer', 'host'], ['bee', 'marmalade'], [0, 21], [111, 134], [212.1, 240]),
   ],
   rooftop: [
     day(2007, ['runner', 'herbalist'], ['ranger', 'crumpet'], [0, 22.5], [132, 153], [211, 240]),
-    day(6003, ['host', 'runner'], ['bee', 'kiko'], [0, 22], [130, 150.5], [211, 240]),
-    day(6000, ['runner', 'herbalist'], ['kiko', 'pj'], [0, 22], [143, 163.5], [211, 240]),
+    day(6010, ['host', 'runner'], ['bee', 'kiko'], [0, 26.5], [131, 151], [211, 240]),
+    day(6003, ['runner', 'herbalist'], ['kiko', 'pj'], [0, 26.5], [142, 158], [211, 240]),
   ],
   snow: [
-    day(6011, ['fluffer', 'host'], ['kiko', 'marmalade'], [0, 22], [150, 174], [211, 240]),
+    day(19014, ['fluffer', 'host'], ['kiko', 'marmalade'], [0, 26.5], [131, 147.5], [211, 240]),
     day(2393, ['fluffer', 'host'], ['patches', 'koda'], [0, 26.5], [117, 135.8], [214, 240]),
-    day(9004, ['host', 'runner'], ['bee', 'kiko'], [0, 26.5], [125, 145], [211, 240]),
+    day(9011, ['host', 'runner'], ['bee', 'kiko'], [0, 26.5], [125.5, 141.5], [209, 240]),
   ],
   neon: [
     day(5451, ['host', 'herbalist'], ['pj', 'koda'], [0, 21], [137.5, 161.6], [209.8, 240]),
-    day(6004, ['runner', 'herbalist'], ['kiko', 'cocoa'], [0, 22], [145, 169.5], [211, 240]),
+    day(6004, ['runner', 'herbalist'], ['kiko', 'cocoa'], [0, 22], [117.5, 138], [213, 240]),
     day(5118, ['host', 'runner'], ['sunny', 'bee'], [0, 22], [130, 148.9], [208, 240]),
   ],
 };

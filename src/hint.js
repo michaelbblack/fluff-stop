@@ -117,7 +117,7 @@ export function say(S, i, j) {
       return `Get a dry towel${w ? ` for ${w.name}` : ''}`;
     }
     case 'putPeg':
-      return 'Hang the damp towel up';
+      return `Hang the ${(p.item || p.spare)?.type || 'damp'} towel up`;
     case 'towel':
       return `Towel ${n} dry`;
     case 'pet':

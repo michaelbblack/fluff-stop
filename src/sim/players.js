@@ -243,7 +243,7 @@ export function stepPlayer(S, p, I) {
           .sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
         let any = false;
         for (const g of c) any = follow(S, p, g) || any;
-        if (!any && !beside && !up)
+        if (!any && !beside && !up && !p.leap)
           for (const g of followersOf(S, p.i)) {
             g.state = 'idle';
             g.leader = -1;

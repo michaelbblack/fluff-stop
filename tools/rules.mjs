@@ -322,6 +322,12 @@ ok(
     ok('the rider leaps the stream with him', p.x > 3.2 && g.ride === 1 && Math.abs(g.x - p.x) < 0.6);
   }
   {
+    const { S, g, p } = walk(['kiko'], 'bunny');
+    run(S, N, N, 40);
+    for (let k = 0; k < 40; k++) run(S, { mx: 1, b: k === 0, y: !!p.leap });
+    ok('nobody is let down over the water', p.x > 3.2 && g.ride === 1);
+  }
+  {
     const { S, g, p } = walk(['kiko'], 'bunny', { x: 2.2 });
     run(S, N, N, 40);
     let t = 0;

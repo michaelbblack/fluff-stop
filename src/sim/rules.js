@@ -46,9 +46,9 @@ export const TRAITS = {
     name: 'Kiko',
     tag: 'baby cousin, proud of his rump',
     pace: { hands: 0.8 },
-    text: 'Bunnies, ducks and red pandas ride on his back, even over streams. A spare towel fits there too. Dash into each other for a hip bump: zoomies for both.',
+    text: 'Bunnies, ducks and red pandas ride on his back, even over streams. Where towels hang, he takes two. Dash into each other for a hip bump: zoomies for both.',
     but: 'Baby paws are slow at hands-on jobs without the zoomies.',
-    play: 'Give rides, and dry two guests in a row.',
+    play: 'Give rides, and bump before a big job.',
   },
   marmalade: {
     name: 'Marmalade',
