@@ -2,7 +2,7 @@
 import { LEVEL as L, has } from '../level.js';
 import { nudge, wet } from './bumps.js';
 import { ev, gave, guestById } from './events.js';
-import { CS, GW, GX0, GZ0, cell, openCell, steer, turn } from './paths.js';
+import { CS, GW, GX0, GZ0, cell, openCell, solid, steer, turn } from './paths.js';
 import { SIZE } from './friends.js';
 import { DT, GIFT, RULES, SPECIES, shyAt, timeOf } from './rules.js';
 import { finishDry } from './work.js';
@@ -127,9 +127,53 @@ export const say = (g, e) => {
   g.emoteT = 1.6;
 };
 
+/* ---------- a ride on Kiko's back ---------- */
+const riderOf = (S, p) => S.guests.find(g => g.ride && g.leader === p.i);
+/** Whose back this guest is on, or is about to hop onto. The first small one behind him gets the ride. */
+function mount(S, g) {
+  const p = g.state === 'follow' ? S.players[g.leader] : null;
+  if (p?.trait !== 'kiko' || !GIFT.rides[g.species] || p.dip) return null;
+  if (g.ride) return p;
+  if (p.leap || riderOf(S, p) || Math.hypot(p.x - g.x, p.z - g.z) > 1.25) return null;
+  Object.assign(g, { ride: 0.001, porter: p.i, fx: g.x, fz: g.z, fy: g.y, path: null });
+  if (!g.rode) gave(S, p, g, { rides: 1 });
+  g.rode = true;
+  return p;
+}
+function rideAlong(g, p) {
+  const B = GIFT.back,
+    u = (g.ride = Math.min(1, g.ride + DT / B.hop)),
+    x = p.x - Math.sin(p.heading) * B.behind,
+    z = p.z - Math.cos(p.heading) * B.behind;
+  g.x = g.fx + (x - g.fx) * u;
+  g.z = g.fz + (z - g.fz) * u;
+  g.y = g.fy + (B.y + p.y - g.fy) * u + Math.sin(u * Math.PI) * 0.35;
+  g.speed = 0;
+  turn(g, p.heading, 14);
+}
+/** Down again: straight into the water from the edge of a pool, and anywhere else with a small hop. */
+function hopDown(S, g) {
+  const p = S.players[g.porter];
+  g.ride = 0;
+  if (solid[cell(g.x, g.z)]) {
+    g.x = p.dip ? p.dip.x0 : p.x;
+    g.z = p.dip ? p.dip.z0 : p.z;
+  }
+  if (g.state === 'in') {
+    Object.assign(g, { stage: 1, t: DT, fx: g.x, fz: g.z, fy: g.y });
+    ev(S, 'hopIn', g);
+  } else g.down = true;
+}
+
 export function stepGuest(S, g) {
   const sp = SPECIES[g.species];
   g.t += DT;
+  const on = mount(S, g);
+  if (g.ride && !on) hopDown(S, g);
+  if (g.down) {
+    g.y = Math.max(0, g.y - DT * 2.4);
+    g.down = g.y > 0;
+  }
   g.happy += (0.5 - g.happy) * DT * 0.25;
   if (g.emoteT > 0 && (g.emoteT -= DT) <= 0) g.emote = null;
   if (g.petT > 0) g.petT -= DT;
@@ -180,6 +224,10 @@ export function stepGuest(S, g) {
       face(g.state === 'wait' ? 0.5 : 0);
       break;
     case 'follow': {
+      if (on) {
+        rideAlong(g, on);
+        break;
+      }
       if (wet(g.x, g.z)) {
         const c = openCell(cell(g.x, g.z)),
           x = GX0 + (c % GW) * CS - g.x,
@@ -192,7 +240,7 @@ export function stepGuest(S, g) {
         break;
       } // jostled over an edge: hop straight back out
       const p = S.players[g.leader],
-        mine = followersOf(S, p.i),
+        mine = followersOf(S, p.i).filter(q => !q.ride),
         k = mine.indexOf(g);
       const want = 1.05 + k * 0.95;
       let acc = 0,
@@ -247,14 +295,14 @@ export function stepGuest(S, g) {
       const u = Math.min(1, g.t / (0.55 * (g.swift ? GIFT.hop : 1)));
       g.x = g.fx + (s.x - g.fx) * u;
       g.z = g.fz + (s.z - g.fz) * u;
-      g.y = Math.sin(u * Math.PI) * 0.75;
+      g.y = Math.sin(u * Math.PI) * 0.75 + (g.fy || 0) * (1 - u);
       g.sink = u;
       g.speed = 0;
       face(u > 0.6 ? 0 : Math.atan2(s.x - g.fx, s.z - g.fz));
       if (u >= 1) {
         g.state = 'soak';
         g.stage = 0;
-        g.y = 0;
+        g.y = g.fy = 0;
         g.t = 0;
         g.log.soak = S.time;
         g.log.pool = g.pool;

@@ -45,10 +45,10 @@ export const TRAITS = {
   kiko: {
     name: 'Kiko',
     tag: 'baby cousin, proud of his rump',
-    pace: { hands: 0.8, press: 1.6 },
-    text: 'Dash into each other for a hip bump: zoomies for both. Squashes herbs fast by sitting on them. Dashing over a stream gives him zoomies too.',
-    but: 'Baby paws are slow at other hands-on jobs without the zoomies.',
-    play: 'Bump first, then share a big job.',
+    pace: { hands: 0.8 },
+    text: 'Bunnies, ducks and red pandas ride on his back, even over streams. A spare towel fits there too. Dash into each other for a hip bump: zoomies for both.',
+    but: 'Baby paws are slow at hands-on jobs without the zoomies.',
+    play: 'Give rides, and dry two guests in a row.',
   },
   marmalade: {
     name: 'Marmalade',
@@ -121,6 +121,8 @@ export const GIFT = {
   cuddle: 15,
   zoom: 7, // Kiko: seconds of zoomies from a leap or a hip bump
   hipRest: 14, // and how long his hips rest between bumps
+  rides: { bunny: 1, duck: 1, panda: 1 }, // who is small enough for his back
+  back: { y: 0.52, behind: 0.44, hop: 0.3 }, // where they sit, and how long the hop up takes
   zoomWork: 1.2,
   zoomRun: 1.35,
   peg: 3,

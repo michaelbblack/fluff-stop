@@ -25,7 +25,8 @@ export function setStaff(i) {
   let s = staff[i];
   if (!fits(s) && s) {
     if (s.obj) s.obj.removeFromParent();
-    s.item = s.obj = null;
+    s.pack?.removeFromParent();
+    s.item = s.obj = s.spare = s.pack = null;
     scene.remove(s.ch.group);
     if (game.cast && !bench[i]) bench[i] = s;
     else s.ch.dispose();
@@ -83,12 +84,15 @@ export function clearViews() {
   for (const o of itemObj.values()) o.removeFromParent();
   itemObj.clear();
   clearScarves();
-  for (const s of staff)
+  for (const s of staff) {
+    s?.pack?.removeFromParent();
+    if (s) s.pack = s.spare = null;
     if (s?.obj) {
       s.obj.removeFromParent();
       s.obj = null;
       s.item = null;
     }
+  }
 }
 const lerpA = (a, b, k) => {
   let d = (b - a) % (Math.PI * 2);
@@ -96,7 +100,6 @@ const lerpA = (a, b, k) => {
   if (d < -Math.PI) d += Math.PI * 2;
   return a + d * k;
 };
-const SEAT_Y = 0.42; // how high the bowl of a mortar holds him
 /** Is Kiko about to do something with that rump? Rested hips and somebody to bump, or a stream in front of his toes. */
 const ready = (p, o) =>
   (!(p.rest > 0) && game.mode === 'play' && Math.hypot(o.x - p.x, o.z - p.z) < 2.4) ||
@@ -146,10 +149,9 @@ export function syncViews(dt, al) {
       : Math.min(1, p.lean / 0.34) * 0.8;
     // a hip bump: round to the side, hips first, and a small hop for both
     const his = v.k === 'kiko',
-      m = his && p.work?.kind === 'press' ? p.work : null, // sitting on a mortar he stays put and only hops
       hipT = p.hip > 0 ? Math.sin(Math.min(1, (0.5 - p.hip) / 0.5 + 0.12) * Math.PI) : 0;
     v.ch.group.position.y += hipT * 0.13;
-    v.turn = (v.turn || 0) + ((p.hip > 0.12 && his && !m ? 1 : 0) - (v.turn || 0)) * Math.min(1, dt * 22);
+    v.turn = (v.turn || 0) + ((p.hip > 0.12 && his ? 1 : 0) - (v.turn || 0)) * Math.min(1, dt * 22);
     if (his && v.turn > 0.01) {
       const q = game.day.players[1 - i],
         to = Math.atan2(q.x - p.x, q.z - p.z);
@@ -157,17 +159,6 @@ export function syncViews(dt, al) {
       v.st.side = v.hipSide;
       v.ch.group.rotation.y = lerpA(h, to - v.hipSide * 1.75, v.turn);
     } else v.hipSide = 0;
-    // Kiko presses herbs from on top: up he hops, back to the bowl
-    if (m) v.seat = m;
-    v.up = Math.max(0, Math.min(1, (v.up || 0) + (m ? dt : -dt) * 5));
-    if (v.up > 0 && v.seat) {
-      const k = smooth(v.up),
-        g = v.ch.group;
-      g.position.x += (v.seat.x - x) * k;
-      g.position.z += (v.seat.z - z) * k;
-      g.position.y += k * SEAT_Y + Math.sin(k * Math.PI) * 0.25;
-      g.rotation.y = lerpA(g.rotation.y, h + Math.PI, k);
-    }
     // while you choose he stands so that his best side shows, and now and then he turns round to show it off
     let show = 0;
     if (his && game.mode === 'choose') {
@@ -198,15 +189,13 @@ export function syncViews(dt, al) {
             : p.cheer > 0
               ? 'cheer'
               : p.work
-                ? m
-                  ? 'squash'
-                  : p.work.kind === 'towel'
-                    ? 'towel'
-                    : p.work.kind === 'pet' || p.work.kind === 'wake'
-                      ? 'pet'
-                      : p.work.kind === 'brush'
-                        ? 'towel'
-                        : 'work'
+                ? p.work.kind === 'towel'
+                  ? 'towel'
+                  : p.work.kind === 'pet' || p.work.kind === 'wake'
+                    ? 'pet'
+                    : p.work.kind === 'brush'
+                      ? 'towel'
+                      : 'work'
                 : p.dash > 0 || p.hop
                   ? 'dash'
                   : (p.call > 0.3 || p.raise > 0) && !p.item
@@ -244,6 +233,13 @@ export function syncViews(dt, al) {
         v.pop = 0;
       }
     }
+    if (v.spare !== p.spare && v.ch.back) {
+      v.pack?.removeFromParent();
+      v.spare = p.spare;
+      v.pack = p.spare ? createItem(p.spare) : null;
+      if (v.pack) v.ch.back.add(v.pack);
+    }
+    st.load = game.day.guests.some(g => g.ride && g.leader === i) ? 1 : 0;
     if (v.obj && v.pop < 1) {
       v.pop = Math.min(1, v.pop + dt * 5);
       v.obj.scale.setScalar(0.6 + 0.4 * smooth(v.pop) + 0.25 * Math.sin(v.pop * Math.PI));
@@ -277,7 +273,10 @@ export function syncViews(dt, al) {
     const [x, z, y, h] = mixP(g),
       st = v.st,
       inW = g.state === 'soak' || g.state === 'ready' || (g.state === 'in' && g.stage === 1) || g.state === 'out';
-    let gy = groundY(x, z);
+    let gy =
+      g.ride && game.day.players[g.leader]
+        ? groundY(game.day.players[g.leader].x, game.day.players[g.leader].z)
+        : groundY(x, z);
     if (inW && (g.sink ?? 0) > 0) {
       const sinkY = WATER_Y[g.pool] - v.ch.waterline;
       gy += (sinkY - gy) * (g.sink || 0);
@@ -320,7 +319,7 @@ export function syncViews(dt, al) {
                       : 'sit'
                     : g.state === 'wave'
                       ? 'wave'
-                      : (g.state === 'wait' || g.state === 'idle') && g.speed < 0.1
+                      : g.ride || ((g.state === 'wait' || g.state === 'idle') && g.speed < 0.1)
                         ? 'sit'
                         : 'stand');
     let lk = null;
@@ -372,6 +371,14 @@ export function syncViews(dt, al) {
     v.puff = (v.puff || 0) + ((g.poof ? 0.22 + 0.2 * g.poof : 0) - (v.puff || 0)) * Math.min(1, dt * 9);
     const big = (g.size ?? 1) + v.puff + (v.puff > 0.02 ? 0.02 * Math.sin(game.time * 6) : 0);
     v.ch.group.scale.setScalar(big);
+    // on Kiko's back: they look past his head, on the side where his tail is not
+    const peek = (v.peek = (v.peek || 0) + ((g.ride ? 1 : 0) - (v.peek || 0)) * Math.min(1, dt * 9));
+    if (peek > 0.01) {
+      v.ch.group.position.x += Math.cos(h) * 0.17 * peek;
+      v.ch.group.position.z -= Math.sin(h) * 0.17 * peek;
+      v.ch.group.position.y += 0.07 * peek;
+      v.ch.group.rotation.z = -0.16 * peek;
+    } else if (v.peek) v.ch.group.rotation.z = v.peek = 0;
     if (g.tilt !== undefined) v.ch.group.rotation.z = g.tilt;
     if (g.scoot) v.ch.group.position.y += Math.sin((1 - g.scoot.t / 0.25) * Math.PI) * 0.14;
     if (g.poof) st.fluff = 1.25;
@@ -382,7 +389,7 @@ export function syncViews(dt, al) {
       v.ch.group.rotation.z = Math.sin(game.time * 7.5) * 0.13 * v.hey;
     }
     v.ch.update(dt, st);
-    heights.set(g.id, gy + y + v.ch.height * big + (v.crown ? 0.3 : inW ? 0.32 : 0.2));
+    heights.set(g.id, gy + y + v.ch.height * big + (g.ride ? 0.45 : v.crown ? 0.3 : inW ? 0.32 : 0.2));
   }
   for (const [id, v] of gv)
     if (!seen.has(id)) {

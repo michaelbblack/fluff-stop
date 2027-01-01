@@ -122,11 +122,12 @@ const GAVE = {
   bee: ['big paws', G => secs(G, 'of work saved')],
   pj: ['cuddles', G => [pts(G), many(G.hearts, 'extra heart')]],
   kiko: [
-    G => (G.hips || G.sits ? 'rump' : 'zoomies'),
+    G => (G.hips || G.rides || G.spares ? 'rump' : 'zoomies'),
     G => [
       many(G.hips, 'hip bump'),
-      many(G.n - (G.hips || 0) - (G.sits || 0), 'dash across', 'dashes across'),
-      secs(G, 'of pressing saved'),
+      many(G.rides, 'ride'),
+      many(G.spares, 'spare towel'),
+      many(G.n - (G.hips || 0) - (G.rides || 0) - (G.spares || 0), 'dash across', 'dashes across'),
     ],
   ],
   marmalade: ['sunshine', G => secs(G, 'of drying saved')],
@@ -642,8 +643,7 @@ export function createUI() {
           d.inn.innerHTML = ICON[icon] || '';
           d.inn.style.background = TINT[icon] || '#ffd3dc';
         }
-        const sits = kind === 'press' && p.trait === 'kiko'; // up on the bowl, so the ring goes above his ears
-        const word = (sits && 'Squashing') || BUSY[kind] || planHere().busy?.[kind] || '';
+        const word = BUSY[kind] || planHere().busy?.[kind] || '';
         if (d.word !== word) d.b.textContent = d.word = word;
         // a question's ring stands low, in front of what you are deciding about
         d.at = [
@@ -652,13 +652,11 @@ export function createUI() {
             ? w.y
             : d.low
               ? 0.35
-              : sits
-                ? 3.35
-                : kind === 'press' || kind === 'weave' || kind === 'mop'
-                  ? 2.55
-                  : kind === 'wake'
-                    ? 2
-                    : 2.6,
+              : kind === 'press' || kind === 'weave' || kind === 'mop'
+                ? 2.55
+                : kind === 'wake'
+                  ? 2
+                  : 2.6,
           w.low ? p.z + 1.3 : d.asked ? Math.max(w.z, p.z) : w.z,
         ];
         d.off = 0.6;

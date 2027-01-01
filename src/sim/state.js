@@ -43,6 +43,7 @@ export function createSim({
       vz: 0,
       speed: 0,
       item: null,
+      spare: null, // Kiko: a second towel, on his back
       work: null,
       workP: 0,
       target: null,

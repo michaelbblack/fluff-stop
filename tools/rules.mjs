@@ -1,6 +1,6 @@
 import { createBot, HELPER } from '../src/bot.js';
 import { createHints } from '../src/hint.js';
-import { LEVEL as LV, SPAS, hooks, setLevel } from '../src/level.js';
+import { LEVEL as L, LEVEL as LV, SPAS, hooks, setLevel } from '../src/level.js';
 // focused checks for rules that were once wrong
 import './test-level.mjs';
 import { admit, cap, createSim, step, canPour, pose, rate, RULES, SPECIES } from '../src/sim.js';
@@ -288,11 +288,91 @@ ok(
   );
   const speed = (job, t, o = {}) => rate({ trait: t, buff: 0, power: 0, ...o }, job);
   ok(
-    'sitting makes light work of herbs; other jobs wait for the zoomies',
-    speed('press', 'kiko') > 1.3 &&
+    'hands-on jobs wait for the zoomies',
+    speed('press', 'kiko') < 1 &&
       speed('weave', 'kiko') < 1 &&
       speed('towel', 'kiko') < 1 &&
       speed('towel', 'kiko', { buff: 1 }) > 1.5,
+  );
+}
+// Kiko's back: a ride for somebody small, and a second towel
+{
+  const walk = (traits, who, o = {}) => {
+    const S = createSim({ traits });
+    const g = guest(S, { state: 'follow', leader: 0, order: 1, species: who, scent: null, cushion: -1, x: 1.2, z: 1 });
+    S.arriveIn = 1e9;
+    Object.assign(S.players[0], { x: 1.9, z: 1, heading: Math.PI / 2 }, o);
+    S.players[1].x = -7;
+    return { S, g, p: S.players[0] };
+  };
+  const up = (t, who) => {
+    const { S, g } = walk([t], who);
+    run(S, N, N, 40);
+    return g.ride === 1 && g.y > 0.4;
+  };
+  ok(
+    'a bunny, a duck or a red panda rides on his back; nobody rides on anybody else',
+    up('kiko', 'bunny') && up('kiko', 'duck') && up('kiko', 'panda') && !up('bee', 'bunny'),
+  );
+  ok('sheep and capybaras walk', !up('kiko', 'sheep') && !up('kiko', 'capybara'));
+  {
+    const { S, g, p } = walk(['kiko'], 'bunny');
+    run(S, N, N, 40);
+    for (let k = 0; k < 30; k++) run(S, { mx: 1, b: k === 0 });
+    ok('the rider leaps the stream with him', p.x > 3.2 && g.ride === 1 && Math.abs(g.x - p.x) < 0.6);
+  }
+  {
+    const { S, g, p } = walk(['kiko'], 'bunny', { x: 2.2 });
+    run(S, N, N, 40);
+    let t = 0;
+    while (!p.dip && t++ < 99) run(S, { mx: 1 });
+    run(S, N, N, 30);
+    ok('he falls in, the rider does not', p.dip && !g.ride && g.y === 0 && g.x < 2.4 && g.state === 'follow');
+  }
+  {
+    const { S, g, p } = walk(['kiko'], 'bunny');
+    run(S, N, N, 40);
+    Object.assign(p, { x: L.pools[0].door.x, z: L.pools[0].door.z, heading: Math.PI });
+    run(S, N, N, 2);
+    run(S, { a: 1 });
+    run(S, N, N, 45);
+    ok('from his back straight into the pool', g.state === 'soak' && g.y === 0 && !g.ride);
+  }
+  const S = createSim({ traits: ['kiko'] }),
+    p = S.players[0],
+    wetOne = (i, who) => {
+      const g = S.guests[i];
+      Object.assign(g, { state: 'mat', spot: i, species: who, soaked: true, wet: 1, dryP: 0, cushion: -1 });
+      Object.assign(g, { x: L.mats[i].x, z: L.mats[i].z });
+      S.mats[i] = g.id;
+      return g;
+    },
+    stand = (q, dz, h) => {
+      Object.assign(p, { x: q.x, z: q.z + dz, heading: h, vx: 0, vz: 0 });
+      run(S, N, N, 2);
+    };
+  while (S.guests.length < 2) run(S);
+  const a = wetOne(0, 'bunny'),
+    b = wetOne(1, 'bunny');
+  S.players[1].x = -7;
+  stand(L.pegs[0], 0.85, Math.PI);
+  run(S, { a: 1 });
+  ok('he takes two towels at once', p.item?.type === 'dry' && p.spare?.type === 'dry');
+  stand(L.mats[0], 0.9, Math.PI);
+  for (let k = 0; k < 900 && a.wet > 0; k++) run(S, { a: 1 });
+  ok('the first guest dry: the next dry towel is in his paws', p.item?.type === 'dry' && p.spare?.type === 'damp');
+  run(S);
+  stand(L.mats[1], 0.9, Math.PI);
+  for (let k = 0; k < 900 && b.wet > 0; k++) run(S, { a: 1 });
+  run(S);
+  for (const q of S.pegs.map((t, i) => t.state === 'empty' && L.pegs[i]).filter(Boolean)) {
+    stand(q, 0.85, Math.PI);
+    run(S, { a: 1 });
+    run(S);
+  }
+  ok(
+    'two dried on one trip, and both towels back on the line',
+    !a.wet && !b.wet && !p.item && !p.spare && S.pegs.every(t => t.state !== 'empty'),
   );
 }
 // falling in: only by walking straight at the water for a moment, and only ever a short pause

@@ -872,17 +872,6 @@ const SFX = {
       noise(o, sr, 0.03, 0.28, 0.8, 900, 0.8, 'bp', bell, r);
     },
   ],
-  // the soft way to squash a herb
-  do_sit: [
-    0.4,
-    0.28,
-    0.05,
-    0.08,
-    (o, sr, r) => {
-      tone(o, sr, 0, 0.26, t => 105 + 60 * t + 30 * Math.exp(-t * 9) * Math.cos(TAU * 10 * t), 1, 0.012, 0.08);
-      noise(o, sr, 0.01, 0.22, 0.5, 620, 0.8, 'bp', bell, r);
-    },
-  ],
   do_weave: [
     0.36,
     0.17,

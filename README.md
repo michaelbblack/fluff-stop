@@ -87,7 +87,7 @@ Everyone is good at something and not so good at something else, on top of which
 |---|---|---|
 | **Bee** | hands-on jobs 60% faster, kettles and dryers 50% | walks slower |
 | **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
-| **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; presses herbs 60% faster by sitting on them | slow paws at other hands-on jobs without zoomies |
+| **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; the first bunny, duck or red panda he leads rides on his back, and a spare towel fits there | slow paws at hands-on jobs without zoomies |
 | **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
 | **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
 | **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |
@@ -104,6 +104,7 @@ Everyone is good at something and not so good at something else, on top of which
 - **Toss:** X aims at where the item belongs (line, stove, pool, mortar, workbench) or at the partner, and the prompt names it.
 - **Dash:** golden butterflies (Maple Hollow) can only be caught at a dash, and fill a third of the paw. B also gets you into a group photo in time.
 - **Hip bump:** with Kiko a dash into each other knocks nobody back. When his hips are ready they sparkle, and he wiggles if you stand close.
+- **Kiko's back:** a small guest hops up, moves at his pace, crosses the stream with him and hops straight into the pool from there. They get down again if he falls in. At the towel line he takes two dry towels if there are two: after the first guest the dry one comes to his paws and the damp one goes on his back. In lessons he takes one, like everybody.
 - **Both of you in one picture:** 50 extra, the first time each day.
 
 ### One message per place

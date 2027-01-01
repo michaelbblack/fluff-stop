@@ -85,7 +85,7 @@ function stroke(p, i, w, T, mine, strong) {
     y = w.kind === 'press' || w.kind === 'weave' ? 1 : 0.7,
     soft = mine ? 1 : 0.45;
   // the note climbs as the job fills up, so you can hear how close it is
-  audio.play('do_' + (w.kind === 'press' && p.trait === 'kiko' ? 'sit' : T.sound || w.kind), {
+  audio.play('do_' + (T.sound || w.kind), {
     pan: pan(w.x),
     gain: (strong ? 1.25 : 1) * soft,
     pitch: 0.85 + at * 0.5,

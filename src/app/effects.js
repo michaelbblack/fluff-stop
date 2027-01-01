@@ -52,7 +52,8 @@ const SAYS = {
   ],
   kiko: ['Zoomies!', () => `Go, go, go! ${GIFT.zoom} seconds`],
   hips: ['Zoomies for both!', () => `Go, go, go! ${GIFT.zoom} seconds`],
-  sits: ['Squashed!', saved],
+  rides: ['Hop on!', () => 'Small guests ride on his back'],
+  spares: ['Spare towel!', () => 'Ready for the next guest'],
   sunny: ['Good catch!', () => 'Zoomies for both'],
   marmalade: ['Sunny spot!', e => (e.sec ? saved(e) : 'Drying all by themselves')],
   patches: ['Work of art!', e => (e.pts ? `+${e.pts}${e.hearts ? ' and a heart' : ''}` : saved(e))],
@@ -93,7 +94,7 @@ function showGift(e, y) {
   if (e.trait === 'pj') game.fx.burst('wave', e.x, y, e.z, { r: GIFT.petReach, color: c, life: 1.1 });
   if (e.trait === 'cocoa') game.fx.burst('wave', e.x, 0.2, e.z, { r: 1.7, color: c, life: 1.2 });
   if (e.trait === 'koda') game.fx.burst('dash', e.x, y + 0.1, e.z, { color: c });
-  const [w, sub] = e.sits ? SAYS.sits : e.hips ? SAYS.hips : SAYS[e.trait];
+  const [w, sub] = SAYS[['rides', 'spares', 'hips'].find(k => e[k]) || e.trait];
   // in words the first three times a day, at the feet of whoever has the gift; after that the sparkle says it
   if (!w || game.mode === 'attract' || (game.time - said[e.p] < 3.5 && game.time > said[e.p])) return;
   const day = (game.giftSaid ||= {}),

@@ -230,27 +230,7 @@ const STAFF = {
       rot(t2, -0.2);
     },
   },
-  // Kiko on top of a mortar, squashing herbs the comfortable way
-  squash: {
-    f: [1, 0, 0.7],
-    p(c) {
-      const a = c.wp,
-        u = abs(sin(a)),
-        q = (1 - u) ** 2;
-      arms(-0.45 - u * 0.25, 0.1 + u * 0.3);
-      mov(body, 0, u * 0.09, 0);
-      rot(body, -0.06, sin(a) * 0.1, sin(a) * 0.09);
-      rot(chest, 0.02, 0, -sin(a) * 0.09);
-      rump(q * 0.13);
-      rot(legL, -0.85 + sin(a) * 0.18, 0.14);
-      rot(legR, -0.85 - sin(a) * 0.18, -0.14);
-      mov(legL, 0, -0.03, 0.02);
-      mov(legR, 0, -0.03, 0.02);
-      rot(head, 0.02 + q * 0.06, 0, -sin(a) * 0.06);
-      wag(c.t, 7, 0.4);
-    },
-  },
-  // and the bump itself: hips out to the side where the other one is
+  // Kiko's hip bump: hips out to the side where the other one is
   hip: {
     f: [1, 0, 1],
     p(c) {
@@ -767,6 +747,12 @@ function make(L, coat, apronColor, who) {
     group.add(hands);
   }
 
+  // the top of wide hips: a towel lies there, and it goes where they go
+  const back = wide ? new THREE.Object3D() : null;
+  if (back) {
+    back.matrixAutoUpdate = false;
+    group.add(back);
+  }
   // a guest's neck: what hangs there turns with the chest, as the head turns above it
   const neck = staff ? null : new THREE.Object3D();
   if (neck) {
@@ -812,6 +798,7 @@ function make(L, coat, apronColor, who) {
     jigv: 0,
     was: 0,
     wig: 0,
+    load: 0,
     sat: 0,
   };
   const shellBase = [8, 11, 12, 15][Q],
@@ -862,7 +849,7 @@ function make(L, coat, apronColor, who) {
   function hips(dt, st, speed) {
     if (S.was - speed > 0.05) S.jigv += min(1.6, (S.was - speed) * 0.55);
     S.was += (speed - S.was) * (1 - exp(-dt * 14));
-    const seat = st.pose === 'squash' || st.pose === 'hip' ? 1 : 0;
+    const seat = st.pose === 'hip' ? 1 : 0;
     if (seat !== S.sat) S.jigv += 1.7;
     S.sat = seat;
     if (st.landed) S.jigv += 2.2;
@@ -986,6 +973,12 @@ function make(L, coat, apronColor, who) {
     rot(t1, S.ex * 0.3, S.ty * 0.6);
     rot(t2, S.ex * 0.3, S.ty * 0.7);
     rot(t3, S.ex * 0.4, S.ty * 0.7);
+    if (wide) {
+      // somebody is sitting there: the tail goes round to the side
+      S.load += ((st.load || 0) - S.load) * (1 - exp(-dt * 9));
+      rot(t1, -0.5 * S.load, 0.3 * S.load, 1.75 * S.load);
+      rot(t2, 0, 0, -0.5 * S.load);
+    }
     // tiny ear flicks
     const fl = max(0, sin(c.t * 1.13 + seed) - 0.985) * 60;
     rot(earL, 0, 0, sin(c.t * 40) * 0.12 * fl);
@@ -1025,6 +1018,9 @@ function make(L, coat, apronColor, who) {
         const m = tufts[i === earL ? 0 : 1];
         m.matrix.copy(_m);
         m.matrixWorldNeedsUpdate = true;
+      } else if (i === body && back) {
+        back.matrix.copy(_m).multiply(_I.makeTranslation(0, 0.46, -0.25));
+        back.matrixWorldNeedsUpdate = true;
       } else if (i === chest && hands) {
         hands.matrix.copy(_m).multiply(_I.makeTranslation(0, 0.335, 0.37));
         hands.matrixWorldNeedsUpdate = true;
@@ -1097,6 +1093,7 @@ function make(L, coat, apronColor, who) {
     height: sp.height,
     head: headO,
     hands,
+    back,
     neck,
     update,
     meshes: { fur, face, apron },

@@ -1445,8 +1445,6 @@ export function createProps(scene, { quality = 2 } = {}) {
         q.z - Math.cos(o.pestle.rotation.y) * 0.05,
       );
       void w;
-      // out of the way while Kiko sits on it
-      o.pestle.visible = !S.players.some(p => p.trait === 'kiko' && p.work?.kind === 'press' && p.work.i === i);
       if (done) {
         o.pestle.rotation.set(1.15, 0.9 - i * 0.2, 0);
         o.pestle.position.set(q.x + 0.09, y + 0.24, q.z - 0.03);

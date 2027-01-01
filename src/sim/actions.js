@@ -221,6 +221,10 @@ export function resolveA(S, p) {
       (t, i) => t.state === 'dry' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'takePeg', 'Take towel')),
     );
     S.floor.forEach((t, i) => c(near(p, t), R('floor', i, t, 'takeFloor', 'Take')));
+    if (p.spare)
+      S.pegs.forEach(
+        (t, i) => t.state === 'empty' && c(near(p, L.pegs[i]) - 0.2, R('peg', i, L.pegs[i], 'putPeg', 'Hang towel')),
+      );
   } else {
     if (k === 'herb') {
       S.mortars.forEach(
@@ -406,7 +410,7 @@ const canRub = (S, p, g) =>
   g.wet > 0 &&
   !has('dryer') &&
   !SPECIES[g.species].selfDry &&
-  (p.item ? p.item.kind === 'towel' && p.item.type === 'dry' : rubbing(S, p, g));
+  (p.item ? p.item.kind === 'towel' && p.item.type === 'dry' : rubbing(S, p, g) || p.spare?.type === 'dry');
 export function resolveX(S, p) {
   let best = null,
     bd = 1e9;
@@ -500,7 +504,25 @@ function hang(S, i, it, p) {
   S.pegs[i] = { state: it.type, p: it.type === 'dry' ? 1 : 0, fast: p.trait === 'marmalade' };
   ev(S, 'hung', L.pegs[i], { p: p.i, i });
 }
+/** Kiko keeps a towel on his back. With empty paws it comes down for the pegs, or for a guest nobody is drying yet. */
+function reachBack(S, p, t) {
+  if (p.item || !p.spare || !(t.act === 'putPeg' || (t.act === 'towel' && !rubbing(S, p, { id: t.i })))) return;
+  p.item = p.spare;
+  p.spare = null;
+}
+/** He takes two while he is there, if there are two. Not in a lesson, where everybody learns the same steps. */
+function takeSpare(S, p, from) {
+  if (p.trait !== 'kiko' || p.spare || S.arriveIn > 1e6) return;
+  const i = S.pegs
+    .map((_, i) => i)
+    .filter(i => S.pegs[i].state === 'dry')
+    .sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
+  if (i === undefined) return;
+  S.pegs[i] = { state: 'empty', p: 0 };
+  p.spare = { kind: 'towel', type: 'dry' };
+}
 export function doA(S, p, t) {
+  reachBack(S, p, t);
   const it = p.item;
   let ok = true;
   switch (t.act) {
@@ -600,10 +622,12 @@ export function doA(S, p, t) {
     case 'takePeg':
       S.pegs[t.i] = { state: 'empty', p: 0 };
       p.item = { kind: 'towel', type: 'dry' };
+      takeSpare(S, p, t.i);
       break;
     case 'putPeg':
       hang(S, t.i, it, p);
-      p.item = null;
+      p.item = p.spare; // the one on his back is next
+      p.spare = null;
       if (p.trait === 'marmalade' && it.type === 'damp')
         gave(S, p, L.pegs[t.i], { sec: timeOf('dampDry') * (1 - 1 / GIFT.peg) });
       return;

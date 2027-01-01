@@ -84,7 +84,7 @@ export function doWork(S, p) {
       p.work = null;
       p.stats[press ? 'fizz' : 'crowns']++;
       ev(S, press ? 'pressDone' : 'weaveDone', w, { p: p.i, item: m.item });
-      if (knack(p, w.kind) > 1) gave(S, p, w, { sec: spared(p, w.kind, whole, herbalist), sits: p.trait === 'kiko' });
+      if (knack(p, w.kind) > 1) gave(S, p, w, { sec: spared(p, w.kind, whole, herbalist) });
       if (!p.item) {
         doA(S, p, { act: press ? 'takeMortar' : 'takeBench', i: w.i });
       }
@@ -97,7 +97,7 @@ export function doWork(S, p) {
     }
     if (w.kind === 'towel') {
       if (g.state !== 'mat' || g.wet === 0 || (!w.main && !(S.players[1 - p.i].work?.kind === 'towel'))) {
-        if (g.wet === 0 && w.main) dampen(p);
+        if (g.wet === 0 && w.main) usedUp(S, p);
         p.work = null;
         return;
       }
@@ -109,7 +109,7 @@ export function doWork(S, p) {
         finishDry(S, g);
         p.stats.dried++;
         if (paws > 1) gave(S, p, g, { sec: spared(p, 'towel', SPECIES[g.species].dry, fluffer) });
-        if (w.main) dampen(p);
+        if (w.main) usedUp(S, p);
         p.work = null;
       }
     } else {
@@ -176,7 +176,18 @@ function askWork(S, p, w) {
 }
 export const dampen = p => {
   if (p.item?.kind === 'towel') p.item = { kind: 'towel', type: 'damp' };
+  if (p.spare) p.spare = { kind: 'towel', type: 'damp' };
 };
+/** This towel has done its job. A dry one on his back comes straight to Kiko's paws, and the damp one goes there. */
+function usedUp(S, p) {
+  const damp = { kind: 'towel', type: 'damp' };
+  if (p.item?.kind !== 'towel') return;
+  p.item = damp;
+  if (p.spare?.type !== 'dry') return;
+  p.item = p.spare;
+  p.spare = damp;
+  gave(S, p, p, { spares: 1 });
+}
 export function finishDry(S, g) {
   g.wet = 0;
   g.dryP = 1;

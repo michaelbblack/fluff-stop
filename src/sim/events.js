@@ -1,12 +1,12 @@
 // Announcing what happened, for sound, sparkle and the tallies.
 import { planHere } from '../plans/index.js';
 
-// A gift at work: said out loud, and counted for the end of the day. n = times, sec = seconds saved, pts = points, hearts; hips and sits for Kiko.
+// A gift at work: said out loud, and counted for the end of the day. n = times, sec = seconds saved, pts = points, hearts; hips, rides and spares for Kiko.
 export const gave = (S, p, at, o = {}) => {
   const G = (p.gift ||= { n: 0, sec: 0, pts: 0, hearts: 0 });
   G.n++;
   for (const k of ['sec', 'pts', 'hearts']) G[k] += o[k] || 0;
-  for (const k of ['hips', 'sits']) if (o[k]) G[k] = (G[k] || 0) + 1;
+  for (const k of ['hips', 'rides', 'spares']) if (o[k]) G[k] = (G[k] || 0) + 1;
   ev(S, 'gift', at, { p: p.i, trait: p.trait, ...o });
 };
 export const ev = (S, type, o, x) => {

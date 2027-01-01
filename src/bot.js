@@ -246,6 +246,8 @@ function spaBot(
         if (!jobs.length && m) add(stale > 3 ? 8 : 30, J(m.x, m.z + 1, null, null, 0.4));
       }
     } else {
+      if (p.spare?.type === 'damp')
+        S.pegs.forEach((m, k) => m.state === 'empty' && add(72, { ...at(L.pegs[k]), acts: ['putPeg'] }));
       S.mortars.forEach((m, k) => m.foam > 0 && add(56, { ...at(L.mortars[k], -0.85), acts: ['mop'] }));
       S.pools.forEach(
         (P, k) =>

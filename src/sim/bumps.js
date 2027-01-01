@@ -31,7 +31,9 @@ export function nudge(o, dx, dz) {
 export function bump(S) {
   const B = [];
   for (const p of S.players) if (!p.dip) B.push(p);
-  for (const g of S.guests) if (WALK[g.state] || SEAT[g.state] || (g.state === 'in' && g.stage !== 1)) B.push(g);
+  for (const g of S.guests)
+    if (g.ride) continue;
+    else if (WALK[g.state] || SEAT[g.state] || (g.state === 'in' && g.stage !== 1)) B.push(g);
   if (S.bumpCd > 0) S.bumpCd -= DT;
   for (let pass = 0; pass < 3; pass++)
     for (let i = 0; i < B.length; i++)
