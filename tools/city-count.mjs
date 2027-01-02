@@ -1,5 +1,5 @@
 export default async p => {
-  for (const id of ['springs', 'maple', 'rooftop', 'square', 'neon']) {
+  for (const id of ['springs', 'maple', 'rooftop', 'square', 'neon', 'beach', 'hotel']) {
     await p.evaluate(
       id =>
         __game.travel(id, () => {

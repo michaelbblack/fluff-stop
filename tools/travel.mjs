@@ -255,7 +255,7 @@ if (part === 'hints') {
   await tap(0, 4, 0.5);
   ok('now it answers: ' + (await tips())[0], (await tips())[0].length > 5);
   // every plan is new to somebody: no garden leaves them without an answer
-  for (const g of ['lagoon', 'square', 'rooftop', 'snow', 'neon']) {
+  for (const g of ['lagoon', 'square', 'rooftop', 'snow', 'neon', 'beach', 'hotel']) {
     await start('garden=' + g);
     await setTo('By garden');
     await adv(4);

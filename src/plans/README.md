@@ -11,6 +11,8 @@ Every spa garden has one plan of its own: a rule about what pays, so that the wa
 | Sunset Rooftop | `sunlight` | `sunlight/` | done |
 | Snowdrop Ridge | `rings` | `rings/` | done |
 | Neon Lane | `glowbelt` | `glowbelt/` | done |
+| Starfish Bay | `tide` | `tide/` | done |
+| Hotel Waterlily | `steam` | `steam/` | done |
 
 `planHere()` (`index.js`) is the plan of the garden everyone is standing in. It is always an object, empty on a day off.
 
@@ -40,6 +42,8 @@ Everything is optional except `hook` and `pay`. Look at `fullhouse/` first: it i
 | `hook` | One line for the garden card. |
 | `words` | One line for the plan page, as one of you would say it to the other. |
 | `rows(book)` | The guest list on the plan page drawn your own way, a timetable for example: `[['0:40', [guest, guest, ...]]]`, guests as they stand in `book`. About eight rows of seven fit. |
+| `kinds` | `{ bunny: 'words', ... }`: what this garden wants you to know about each animal, on the plan page, instead of their usual quirk. |
+| `drying` | `'sun'` or `'steam'`: the icon for drying where there are neither towels nor dryers. |
 | `choice` | Something the pair decides on the plan page with left and right: `{ key, question: 'Who cooks today?', options: [[0, '{0} cooks, {1} carries'], [1, '{1} cooks, {0} carries']] }`. `{0}` and `{1}` become names. It is remembered for next time and stands in `S.choice` all day, for you, the helper and the hints. The first option holds in lessons, the demo and tests. |
 | `visit` | How a visit goes on the plan page: `[[icon, 'words']]`, five at most. |
 | `trick` | `{ icon, name, text }`. Joins `TRICKS` under the plan's name. Put that name first in the garden's `tricks` and in `fresh`. Each plan has an icon of its own name in `icons.js`. |
@@ -73,6 +77,8 @@ A guest with `g.aboard` can't be invited (the tram): no press, no hint, no helpe
 | `actions(S, p, c, near, button)` | Offer something new: `c(near(spot), { kind, i, x, z, act: 'hang', label: 'Hang it up' }, lean)`. The nearest wins; a negative lean wins ties. `hold: true` shows "Hold". `low: true` on a `pet` puts its ring in front of the feet instead of over the head, for guests right at the back. `words: true`: its words are always there, even with the button hints off, and on X they stand above a question of `early`. `quiet: true`: it works, but nothing is written beside the player. |
 | `act(S, p, t)` | Do it. Give back true when it was yours. |
 | `work(S, p, w)` | A job of your own that takes time: start it in `act` with `startWork(p, { kind: 'hang', ... })`, add to `p.workP` (0 to 1) here. Words in `busy: { hang: 'Hanging' }`, feel in `strokes: { hang: { gap, rumble, bits } }`. |
+| `seated` | `true`: a helper may pour before anybody is in the bath, because something else hangs on the pour. |
+| `dries(S, g)` | How fast a damp guest on a mat dries by themselves here, as a part of the usual sun: 0 is not at all. Without it only animals who dry themselves do. |
 | `call(S, p)` | Y was pressed and it did not become a high paw. That happens with a partner near too: the first of two paws is a call. |
 | `shut(S)` | True while the camera is covered: nobody can press it, and nothing offers it. Helpers' and other plans' wish to press it becomes a paw raised beside it (`j.btn === 'y'`, still `acts: ['shutter']`), so say in `paw` and `on` what that does. |
 | `sorry(S, p)` | A few words where the button does nothing and there is a reason: "Weave it at a bench first". Asked only when nothing is offered, before the usual reasons. |
@@ -117,6 +123,7 @@ The helper must never spoil the plan and never stand stuck: when you return `nul
 | `bubble(S, g)` | What stands over a guest instead of the usual want: `{ icon, text, p, cls, color, x, y }`. `p` fills the ring. `cls: 'left'` points to the right, for a bubble that stands to the left of somebody. `null`: the usual one. `false`: nothing at all. |
 | `wears(S, g)` | What a guest has on their head for free: `'wear:leaf'`, `'wear:cap'`, `'wear:stamp'`, `'wear:flower'` (a glowing lily), or `null`. It follows the head everywhere, in photos too. A woven crown goes in its place. More shapes go into `BUILD` in `props-items.js`. |
 | `want(S, g)` | `[icon, 'words']` for a guest's card at the top (`['rings', '3 of 5 rings']`), or `null` for the usual want. The icon needs a colour in `TINT` (`ui.js`). |
+| `stand(S, g, ch)` | How much higher or lower than the ground a guest sits, for places of your own (a hollow in the sand, a swim ring on the water). |
 | `look(S, g)` | Where a guest looks: `{ x, y, z }` or `null`. |
 
 The words beside a player go to the right, or to the left when the partner stands there. Set `p.side` to 1 (right) or -1 (left) in `tick` where one side must stay clear, 0 for the usual.
@@ -124,6 +131,14 @@ The words beside a player go to the right, or to the left when the partner stand
 ### Events for `on`
 
 `arrive g`, `invite p g`, `enter p g i nth forced`, `splash g`, `ready g`, `out p g i forced`, `clear i` (the water ran clear), `pour i scent p item`, `crown p g flower item`, `belt p i`, `offBelt p by i` (`by`: who put or threw it), `settle`, `floof g`, `place p`, `shutter p forced`, `score g pts parts`, `photo n total full bonus more`, `hipaw p full gold plan`, `ask p act`, `towelDry`, `boilOver i`, `bell`. You can send your own with `ev(S, 'type', at, {...})` from `sim/events.js` and catch them in the stage.
+
+## Places of your own, and ground that is not flat
+
+A guest may sit somewhere that is neither a pool nor a mat: give them `state: 'toPlot'` with a goal, then `'plot'`, and let `tick` decide what happens there (`tide/plan.js`). `g.free` says that somebody may be led away again.
+
+In `level.js`, `slope: { z0, k }` lets the ground fall towards the viewer and `floors` makes storeys and stairs. `floorAt(x, z)` is the height of the floor anywhere; the rules stay flat, so **only `walls` keep people from walking up over an edge**. `tools/plans/steam.mjs` walks every way up and looks for steps. `view: { back, z }` moves the game camera where the order cards would cover something.
+
+`boards.js` draws many small signs (buds, drops) in one draw call: `createBoards(scene, paint, { room, order })`, then `add(...)` for each and `done()` every frame.
 
 ## stage.js
 

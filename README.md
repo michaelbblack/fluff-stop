@@ -1,6 +1,6 @@
 # The Fluff Stop
 
-A two-player co-op hot-spring spa. Ten levels, one HTML file, no internet needed.
+A two-player co-op hot-spring spa. Twelve levels, one HTML file, no internet needed.
 
 ## Play
 Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers, then press A on each.
@@ -18,7 +18,7 @@ Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers,
 In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (90 seconds).
 
 ## The title screen plays by itself
-Nobody touches anything for 35 seconds (90 if somebody has already joined), and the title screen shows a day in one of the seven gardens, like an old arcade machine. It comes in three scenes, about 80 seconds in all, with the real rules and the real score. Any button, key, click or tap goes back to the title, and that press does nothing else. Left alone, the next garden follows about 28 seconds after the last one ended, and all seven come round before any comes again. Nothing about it is saved.
+Nobody touches anything for 35 seconds (90 if somebody has already joined), and the title screen shows a day in one of the nine gardens, like an old arcade machine. It comes in three scenes, about 80 seconds in all, with the real rules and the real score. Any button, key, click or tap goes back to the title, and that press does nothing else. Left alone, the next garden follows about 28 seconds after the last one ended, and all seven come round before any comes again. Nothing about it is saved.
 
 `src/app/attract.js` runs it. `src/attract-days.js` holds three days per garden that are known to end with three or four stars, their scenes and their captions. A change to the rules, the bots or the gardens can spoil them: `tools/test.mjs` then fails, and `tools/attract-days.mjs` shows what each day does now. `?attract=5` makes it start after five seconds, `?attract=0` switches it off, and pages with `?manual` have to ask for it.
 
@@ -34,6 +34,8 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 | Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then is worth 300 instead of 80 | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | on the button |
 | Neon Lane | 12 stars | one cooks, one looks after the guests: a bath or crown glows if your partner sent it over by belt, and pays 120 more | the kitchen on one side of the canal, the baths on the other; two belts between them; warm-air dryers; petting somebody makes their bath or drying shorter | on the button |
+| Starfish Bay | 14 stars | the tide does the washing, five times a day: dig a hollow on the right row and seat a guest before the wave. Toes, tummy or chin deep, whichever they like best, pays 130 more | a starfish shows how far the next wave comes, a small pale one the wave after; no herbs, no towels, the sun dries; one warm pool as a second way | on the button |
+| Hotel Waterlily | 17 stars | steam from a bath dries whoever is on the sofa right above it. Every bud of steam on a damp coat pays 25, and using all of them 90 more | two floors and a roof garden; a longer bath gives more buds, a thicker coat needs more; the steam starts when you pour; two armchairs by the fire dry anybody, for no extra | on the button |
 
 Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.
 

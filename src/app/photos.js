@@ -71,7 +71,7 @@ function aim(e) {
     }
   }
   const up = floorAt(A.x, A.z);
-  photoCam.position.set(x, up + 1.35, A.z + 1 + back);
+  photoCam.position.set(x, up + 1.35 + (L.photo.lift || 0), A.z + 1 + back);
   photoCam.lookAt(x, up + 0.82, A.z + 0.6);
   photoCam.updateProjectionMatrix();
 }

@@ -98,7 +98,7 @@ export default {
   dial: S => (S.tide?.high === HIGH ? HIGH.map(h => [(h - 1.5) / S.dayLength, (h + STAND) / S.dayLength]) : []),
   results(S) {
     const n = S.served.filter(g => g.parts.right).length;
-    return S.served.length ? [['Just the right depth', `${n} of ${S.served.length}`]] : [];
+    return S.served.length ? [['Guests at the depth they like', `${n} of ${S.served.length}`]] : [];
   },
   missed(S) {
     const lost = S.served.filter(g => !g.parts.right).length * RIGHT;
@@ -115,7 +115,7 @@ export default {
     );
   },
   praise: S =>
-    S.served.filter(g => g.parts.right).length * 2 < S.served.length
+    S.served.filter(g => g.parts.right).length * 4 < S.served.length * 3
       ? null
       : 'Nearly everybody had just the depth they like.',
   tips: {

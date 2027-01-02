@@ -378,17 +378,17 @@ async function trace() {
   await k.settled();
   await k.adv(0.5);
   ok('and closes to the title', (await k.mode()) === 'title');
-  // seven gardens before any comes twice, and never the same one twice running
+  // nine gardens before any comes twice, and never the same one twice running
   const order = [];
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 18; i++) {
     await k.start();
     order.push(await k.at());
     await k.tap(0, 3, 0.4);
     await k.calm();
   }
   ok(
-    'all seven before any comes again: ' + order.join(' '),
-    order.every((g, i) => g !== order[i - 1]) && new Set(order).size === 7,
+    'all nine before any comes again: ' + order.join(' '),
+    order.every((g, i) => g !== order[i - 1]) && new Set(order).size === 9,
   );
   await k.close();
 }
@@ -582,16 +582,17 @@ async function loops() {
   const tardy = [],
     lost = [];
   // always in the same order, so that every lap can be held against the one before it
-  const order = ['lagoon', 'maple', 'square', 'rooftop', 'snow', 'neon', 'springs'];
+  const order = ['lagoon', 'maple', 'square', 'rooftop', 'snow', 'neon', 'beach', 'hotel', 'springs'],
+    n = order.length;
   for (let i = 0; i < LAPS; i++) {
-    const id = order[i % 7];
-    await k.start(id, Math.floor(i / 7) % 3);
+    const id = order[i % n];
+    await k.start(id, Math.floor(i / n) % 3);
     const said = await shaders(k);
     await k.calm();
     await k.ev(() => __game.render());
     if (said.late) tardy.push(id);
     if (said.stars < 3) lost.push(id);
-    if (i % 7 === 6) {
+    if (i % n === n - 1) {
       rows.push(await count());
       console.log(`     after ${i + 1}: ${JSON.stringify(rows.at(-1))}`);
     }

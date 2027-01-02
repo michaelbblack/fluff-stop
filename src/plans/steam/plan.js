@@ -49,7 +49,7 @@ export default {
     text: 'A bath warms the sofa right above it. Every bud of steam that dries a coat pays 25, and using up every bud pays more.',
   },
   pay: { base: 40, heart: 20, crown: 0, group: [0] },
-  labels: { steam: 'Dried in the steam', bloom: 'Every bud used' },
+  labels: { steam: 'Steam on a damp coat', bloom: 'Every bud used' },
   drying: 'steam',
   /** The same for everybody: what their bath gives, and what their coat needs. */
   kinds: Object.fromEntries(
@@ -59,7 +59,7 @@ export default {
   pace: { room: 5, most: 7 },
   visit: [
     ['water', 'Seat a guest under a damp one'],
-    ['fizz', 'Pour, and the steam rises'],
+    ['yuzu', 'Pour, and the steam rises'],
     ['steam', 'It dries whoever is on the sofa'],
     ['camera', 'Then the photo on the roof'],
   ],
@@ -69,7 +69,7 @@ export default {
       b = S.served.filter(g => g.parts.bloom).length;
     return all
       ? [
-          ['Dried in the steam', `${n} of ${all}`],
+          ['Guests dried by steam', `${n} of ${all}`],
           ['Lilies in full bloom', `${b}`],
         ]
       : [];
@@ -92,7 +92,11 @@ export default {
     );
   },
   praise: S =>
-    S.served.filter(g => g.parts.steam).length * 3 < S.served.length * 2 ? null : 'Hardly any steam was lost.',
+    S.served.length && S.steam.wasted * 2 <= S.served.length
+      ? 'Hardly any steam was lost.'
+      : S.served.filter(g => g.parts.bloom).length >= 6
+        ? 'So many lilies in full bloom!'
+        : null,
   tips: {
     pool: null,
     wet: null, // waiting on a sofa for the right bath is what this house is for

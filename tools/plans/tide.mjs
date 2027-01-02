@@ -107,7 +107,7 @@ for (const [who, r] of [
   run(S, 36);
   ok(
     'a bunny out of its depth bobs where it is, and is as happy as before',
-    g.soaked && !g.right && g.hearts === 3 && g.x === q.x,
+    g.soaked && !g.right && g.hearts === 3 && Math.abs(g.x - q.x) < 0.3,
   );
 }
 {

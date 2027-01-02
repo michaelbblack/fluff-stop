@@ -248,7 +248,7 @@ export function createStage(scene, { ctx }) {
           buds.setColorAt(j, glow ? col.copy(q.c).multiplyScalar(1.5) : on ? DARK : WAIT);
         }
         // the flower behind the sofa: outer petals lie down as it opens, inner ones follow
-        const y = TOP + 1.22,
+        const y = TOP + 1.42,
           z = -4.86,
           k0 = 0.9 + 0.1 * q.open;
         for (let r = 0; r < 2; r++)
@@ -271,7 +271,7 @@ export function createStage(scene, { ctx }) {
                 .multiplyScalar(0.72 + 0.28 * q.open),
             );
           }
-        put(hearts, i, p.x, y + 0.1, z + 0.08, q.open * 1.5);
+        put(hearts, i, p.x, y + 0.1, z + 0.08, q.open * 1.25);
         for (const s1 of [-1, 1])
           put(leaves, i * 2 + (s1 + 1) / 2, p.x + s1 * 0.62, TOP + 0.98, -4.95, 1, 0.9, 0, s1 * 0.4);
         // vapour: low over the bath and round the sofa, never over a face

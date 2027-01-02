@@ -1906,7 +1906,7 @@ kbd {
   aspect-ratio: 16/7.4;
 }
 #ui .gardens .gcard h2 {
-  font-size: 1.46em;
+  font-size: 1.32em;
 }
 .gardens .gcard p {
   min-height: 2.5em;
@@ -1917,8 +1917,12 @@ kbd {
   margin: 0.3em 0.3em 0;
 }
 .gardens .gst .i {
-  width: 1.6em;
-  height: 1.6em;
+  width: 1.5em;
+  height: 1.5em;
+}
+.gardens .gst span:last-child {
+  font-size: 0.95em;
+  white-space: nowrap;
 }
 .gt {
   display: flex;

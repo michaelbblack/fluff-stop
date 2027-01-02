@@ -267,6 +267,16 @@ const DAYS = {
     day(6004, ['runner', 'herbalist'], ['kiko', 'cocoa'], [0, 22], [117.5, 138], [213, 240]),
     day(5118, ['host', 'runner'], ['sunny', 'bee'], [0, 22], [130, 148.9], [208, 240]),
   ],
+  beach: [
+    day(2221, ['runner', 'herbalist'], ['patches', 'sunny'], [0, 22], [146, 166], [215, 240]),
+    day(2377, ['host', 'runner'], ['ranger', 'bee'], [0, 22], [53, 73], [215, 240]),
+    day(2390, ['host', 'fluffer'], ['bee', 'koda'], [0, 22], [56, 76], [215, 240]),
+  ],
+  hotel: [
+    day(0, ['host', 'fluffer'], ['bee', 'marmalade'], [0, 22], [54.5, 74.5], [211, 240]),
+    day(2091, ['runner', 'herbalist'], ['patches', 'kiko'], [0, 22], [53, 73], [213, 240]),
+    day(2273, ['host', 'herbalist'], ['pj', 'cocoa'], [0, 22], [75.5, 95.5], [215, 240]),
+  ],
 };
 export const ATTRACT = Object.fromEntries(
   Object.entries(DAYS).map(([garden, list]) => [garden, list.map(d => ({ garden, ...d }))]),
