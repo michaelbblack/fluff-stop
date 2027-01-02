@@ -5,7 +5,7 @@ import * as G from '../../src/games/ribbon/rules.js';
 import { dice, dist } from '../../src/games/common.js';
 import { copyOf, len, lengthOf, moveEnd, pathOf, tieEnd } from '../../src/games/ribbon/lines.js';
 import { POSTS, RUGS, STANDS, nightOf } from '../../src/games/ribbon/night.js';
-import { skyOf } from '../../src/games/ribbon/sky.js';
+import { UNIT, skyOf } from '../../src/games/ribbon/sky.js';
 import { laid } from '../../src/games/ribbon/ends.js';
 import { steer } from '../../src/games/ribbon/steer.js';
 import { play } from './ribbon-play.mjs';
@@ -21,7 +21,7 @@ const ok = (name, yes, more = '') => {
     console.log(`${yes ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? `  (${more})` : ''}`);
   },
   gifts = Object.keys(TRAITS),
-  TARGET = { one: 100, two: 250, three: 480, lantern: 940 };
+  TARGET = { one: 600, two: 1500, three: 2900, lantern: 5600 };
 
 // ---- the line itself
 {
@@ -103,7 +103,7 @@ function check(S) {
   )
     return 'an end left on a spool that has gone';
   if (S.ribbons.some(r => r.state === 'ready' && r.bends.length)) return 'a new ribbon that is bent already';
-  if (S.score !== S.sky.pts + S.early) return `score ${S.score}, sky ${S.sky.pts} and ${S.early}`;
+  if (S.score !== S.sky.pts * UNIT + S.early) return `score ${S.score}, sky ${S.sky.pts} and ${S.early}`;
   return '';
 }
 const masher = (seed, calm = 0) => {
@@ -200,7 +200,9 @@ const masher = (seed, calm = 0) => {
           S.posts,
           S.rugs,
           list.map(q => (q.id === r.id ? { ...q, path } : q)),
-        ).pts === was
+        ).pts *
+          UNIT ===
+          was
       )
         same++;
     }
@@ -286,7 +288,7 @@ const scores = [];
   ok('two helpers finish the regular night and twelve others', !why, why || scores.join(' '));
   ok(
     'and play them decently, without a perfect one',
-    mid > 450 && mid < 850 && Math.min(...scores) > 300 && scores[0] < TARGET.lantern,
+    mid > 2700 && mid < 5100 && Math.min(...scores) > 1800 && scores[0] < TARGET.lantern,
     'middle ' + mid,
   );
   ok('no helper stands about', still < 5, still.toFixed(1) + ' s');
@@ -335,7 +337,7 @@ const scores = [];
   );
   ok(
     'beside somebody who plays it is a real help',
-    pair > solo + 50 && pair > sum(idle) * 1.5,
+    pair > solo + 300 && pair > sum(idle) * 1.5,
     `${pair.toFixed(0)} together, ${solo.toFixed(0)} alone`,
   );
   const S = G.create({});
@@ -364,7 +366,8 @@ more(ok);
     const night = nightOf(seed),
       r = dice(seed),
       go = () =>
-        anneal(rugsOf(night), night.colors, lines, greedy(rugsOf(night), night.colors, easy, 12, r).picks, 1500, r).pts;
+        anneal(rugsOf(night), night.colors, lines, greedy(rugsOf(night), night.colors, easy, 12, r).picks, 1500, r)
+          .pts * UNIT;
     let got = 0;
     for (let k = 0; k < 9 && got < TARGET.three; k++) got = Math.max(got, go());
     if (got < low) [low, at] = [got, seed];

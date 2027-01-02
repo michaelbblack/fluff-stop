@@ -1,6 +1,7 @@
 // What is worth doing next: weighs every guest on the cushions against every free spot. Shared by the helper, the hints and the balance tools.
-import { NX, NZ, PAY, at, spots, squares, tryOut } from './grid.js';
+import { NX, NZ, at, spots, squares, tryOut } from './grid.js';
 import { guest } from './guests.js';
+const SEES = [5, 10, 30, 300]; // how much more a planner cares for each heart. The weights below were found with these
 
 /** How a planner thinks. The balance tools try many of these; the helper uses this one. */
 export const TASTE = {
@@ -28,7 +29,7 @@ function nooks(cells, q, mine) {
  * W.save: leaves three hearts for somebody else to finish. */
 export function worth(S, species, q, W, id) {
   const t = tryOut(S.cells, species, q, k => (k === id ? { species } : guest(S, k))),
-    ladder = W.sees || PAY,
+    ladder = W.sees || SEES,
     wish = n => ladder[n] * W.later,
     paid = new Map(t.pays.map(k => [k.id, k.hearts]));
   let v = paid.has(0) ? 0 : wish(t.own);

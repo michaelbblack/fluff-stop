@@ -1,6 +1,8 @@
 // What the finished ribbons are worth: lanterns lit, stars where two colours cross, and pairs asleep under the right star.
 import { snap } from '../common.js';
 import { crossing, len, touching } from './lines.js';
+/** What the sky is worth is counted in small numbers, for the planners; the score shows it UNIT times as much. */
+export const UNIT = 6;
 export const PTS = { lantern: 10, star: 20, pair: 60, early: 10 }, // early: for every ten seconds left when the bell rings,
   EARLY = { pairs: 4, most: 60 }, // but only over a garden that is mostly asleep, and never so much that a mend is not worth more
   ROOM = 0.8, // a star needs this much clear sky around it

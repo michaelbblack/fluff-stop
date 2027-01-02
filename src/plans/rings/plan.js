@@ -26,6 +26,8 @@ const petted = g => g.ringPet || ringsOf(g) >= FULL;
 export default {
   hook: 'They love to stay in. The fifth steam ring is the best.',
   words: 'Leave them in until all five rings are up. You keep the fires going, I look after the towels.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'rings',
     name: 'Steam rings',

@@ -18,7 +18,7 @@ Open `dist/fluff-stop.html` in Chrome or Edge. Pair or plug in both controllers,
 In menus, arrows move, Enter or Space selects, Esc goes back, and the mouse works. Press X on the title screen to watch "How to play" (90 seconds).
 
 ## The title screen plays by itself
-Nobody touches anything for 35 seconds (90 if somebody has already joined), and the title screen shows a day in one of the nine gardens, like an old arcade machine. It comes in three scenes, about 80 seconds in all, with the real rules and the real score. Any button, key, click or tap goes back to the title, and that press does nothing else. Left alone, the next garden follows about 28 seconds after the last one ended, and all seven come round before any comes again. Nothing about it is saved.
+Nobody touches anything for 35 seconds (90 if somebody has already joined), and the title screen shows a day in one of the nine gardens, like an old arcade machine. It comes in three scenes, about 80 seconds in all, with the real rules and the real score. Any button, key, click or tap goes back to the title, and that press does nothing else. Left alone, the next garden follows about 28 seconds after the last one ended, and all nine come round before any comes again. Nothing about it is saved.
 
 `src/app/attract.js` runs it. `src/attract-days.js` holds three days per garden that are known to end with three or four stars, their scenes and their captions. A change to the rules, the bots or the gardens can spoil them: `tools/test.mjs` then fails, and `tools/attract-days.mjs` shows what each day does now. `?attract=5` makes it start after five seconds, `?attract=0` switches it off, and pages with `?manual` have to ask for it.
 
@@ -29,13 +29,17 @@ Stars open gardens. Your best day in each garden counts, with the regulars or wi
 |---|---|---|---|---|
 | Willow Springs | start | four friends under the arch: a full picture pays far more | | offered after 5 seconds without progress, and on the button |
 | Moonlight Lagoon | 2 stars | bathe where the fireflies are: right pool, tub, left pool, a lantern more each time. Every bath pays 20 for each lantern that glows, and six at a time float off on the water | two streams; everybody gets a water lily, so no crowns | on the button |
-| Maple Hollow | 4 stars | dress the arch, then open the fair with a high paw: every full row of garlands pays for every guest, and there are no pictures before | leaf piles give zoomies; a golden butterfly | on the button |
+| Starfish Bay | 4 stars | the tide does the washing, five times a day: dig a hollow on the right row and seat a guest before the wave. Toes, tummy or chin deep, whichever they like best, pays 150 more | a starfish shows how far the next wave comes, a small pale one the wave after; no herbs, no towels, the sun dries; one warm pool as a second way | on the button |
 | Tramline Square | 6 stars | three tickets for every tram: ask whoever is still missing, because a postcard with all five animals pays 1,000 | a tram with five sightseers every 40 seconds, by a timetable you can read; everybody gets a postage stamp, so no crowns | on the button |
 | Sunset Rooftop | 8 stars | golden light: three times a day the low sun crosses the roof to the arch, and everybody in a picture taken then is worth 300 instead of 80 | warm-air dryers instead of towels | on the button |
 | Snowdrop Ridge | 10 stars | steam rings: who stays in after the bath earns up to five, and the fifth is the best | frozen river; pools cool down and need logs; no herbs or flowers | on the button |
 | Neon Lane | 12 stars | one cooks, one looks after the guests: a bath or crown glows if your partner sent it over by belt, and pays 120 more | the kitchen on one side of the canal, the baths on the other; two belts between them; warm-air dryers; petting somebody makes their bath or drying shorter | on the button |
-| Starfish Bay | 14 stars | the tide does the washing, five times a day: dig a hollow on the right row and seat a guest before the wave. Toes, tummy or chin deep, whichever they like best, pays 150 more | a starfish shows how far the next wave comes, a small pale one the wave after; no herbs, no towels, the sun dries; one warm pool as a second way | on the button |
+| Maple Hollow | 14 stars | dress the arch, then open the fair with a high paw: every full row of garlands pays for every guest, and there are no pictures before | leaf piles give zoomies; a golden butterfly | on the button |
 | Hotel Waterlily | 17 stars | steam from a bath dries whoever is on the sofa right above it. Every bud of steam on a damp coat pays 25, and using all of them 90 more | two floors and a roof garden; a longer bath gives more buds, a thicker coat needs more; the steam starts when you pour; two armchairs by the fire dry anybody, for no extra | on the button |
+
+The plan page before a day says what pays, when to press the camera (`when` in the plan: this is where the gardens differ most) and what the two of you, gifts and aprons, come to in this garden (`src/sim/staff.js`, checked by `tools/staff.mjs`).
+
+Three stars is 60 to 80% of what an ordinary pair of simulated players makes with the garden's plan, four stars is about all of it, and the golden lantern is beyond a quick pair's average.
 
 Each garden gets one plan of its own for three and four stars. A plan is a folder in `src/plans/`; `src/plans/README.md` says how one is made. `node tools/plans.mjs <garden>` plays the garden with its plan, with ordinary habits and with every other garden's plan, and says whether the plan is worth having.
 
@@ -70,7 +74,7 @@ Three levels are not spa days at all. They sit among the gardens, marked "Day of
 | The Great Nap Pile | 6 stars | Tuck sleepy guests in on one giant quilt. No gap beside a guest, and it pays | Who goes beside whom (more hearts pay more), and which gap to close with whom |
 | Ribbon Night | 9 stars | Each hold an end of a ribbon, wrap it round posts and tie it | A plan for the whole sky: a star opens where two colors cross |
 
-A day off is a level with `game` set in `src/level.js`. Its rules are in `src/games/<name>/rules.js` (no browser needed) and its look in `src/games/<name>/stage.js`; `src/games/common.js` holds what they share. The clock, score, stars, hints, helper, try-out lesson and results page are the same as everywhere else. `tools/games/<name>.mjs` tests each one.
+A day off is a level with `game` set in `src/level.js`. Its rules are in `src/games/<name>/rules.js` (no browser needed) and its look in `src/games/<name>/stage.js`; `src/games/common.js` holds what they share. Points are scaled (`UNIT` in each game) so that three stars is about 3,000 everywhere, as in the gardens. The clock, score, stars, hints, helper, try-out lesson and results page are the same as everywhere else. `tools/games/<name>.mjs` tests each one.
 
 ## Smoothness
 Pause menu, "Smoothness report": every pause longer than a tenth of a second, with how much of it was the game's own code and what had just happened. `src/smooth.js` keeps it, and counts the frames that missed their turn, four seconds at a time. A steady trickle makes it give something up: within the day for a bad case, at the next menu for a mild one. After five smooth minutes it gives a step back, in a menu. It also leaves out a few pictures at the start to learn how often the screen asks for one, so a screen or browser that only gives 30 a second is not mistaken for a slow machine. What it settled on is remembered for three days, for each screen size. `warm()` in `src/main.js` draws one of everything before play; `tools/late-shaders.mjs` checks that nothing is left to prepare mid-day.
@@ -90,8 +94,8 @@ Everyone is good at something and not so good at something else, on top of which
 | **Bee** | hands-on jobs 60% faster, kettles and dryers 50% | walks slower |
 | **PJ** | pets and wakes twice as fast, a pet cheers everyone nearby, 15 extra per guest he pets | hands-on jobs take longer |
 | **Kiko** | a hip bump (either of you dashes into the other) gives both 7 seconds of zoomies, then his hips rest for 14; leaping the middle gives him his own; the first bunny, duck or red panda he leads rides on his back, and a spare towel fits there | slow paws at hands-on jobs without zoomies |
-| **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast | dashes half as often |
-| **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where no flowers grow | slower fizz |
+| **Marmalade** (orange tabby) | guests they seat dry by themselves, hung towels dry three times as fast; without towels their guests dry 60% faster | dashes half as often |
+| **Patches** (calico) | weaves 70% faster, crowns win back a heart and score 20; dries 40% faster where nobody wants a crown | slower fizz |
 | **Juniper** (Siamese) | guests nearby soak and dry a quarter faster and stay calm | slower drying |
 | **Sunny** (golden pup) | long tosses, and a catch gives both players zoomies | hands-on jobs take longer |
 | **Crumpet** (corgi) | leads one more guest, and they trot 50% faster | walks slower |
@@ -126,7 +130,7 @@ Tests: `tools/practice.mjs [n] [seed]` (rules only, hundreds of lessons with ran
 ## Pace
 Guests arrive as fast as you can look after them: four at first and six at most, with room for more as guests go home happy. The numbers are `PACE` in `src/sim/rules.js`; `tools/pace.mjs` shows how crowded a day feels for new, improving and good players.
 
-The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`; their gifts are `TRAITS` and `GIFT` in `src/sim/rules.js`.
+Everybody on the staff has a body, face and markings of their own: Bee, PJ and Kiko in `src/cat-sculpt.js`, the other cats in `src/cat-friends.js`, the dogs in `src/dog-sculpt.js`, and the list of them all in `src/staff-looks.js`. Fur is in `src/cat-fur.js`, eyes, noses and whiskers in `src/cat-face.js`. The guests are in `src/chars-species.js`.
 
 ## Change it
 `npm install`, then `npm run build` writes the whole game to `dist/fluff-stop.html`. `npm test` runs every test that needs no browser, and GitHub runs it on each push. Rules and scoring are in `src/sim/`, the layout is in `src/level.js`.
@@ -143,7 +147,7 @@ The three real cats: their shape and markings are in `src/cat-sculpt.js`, fur in
 ## Web version
 The build also writes `dist/site`, the same game as an installable web app that works offline. GitHub publishes it from `main` once the tests pass. An update downloads in the background and is used the next time the game opens. `tools/web.mjs` tests this in a browser, and `tools/icons.mjs` redraws the icons.
 
-Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes so much that old scores cannot be reached or compared any more, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden. The Great Nap Pile got new pay later than the others, so its old stars and its old lantern (8,800) are carried over at every start, from the old scores. The scarf trio only adds a little on top, so best scores and stars stayed as they were. The Rooftop's golden lantern moved from 5,000 to 5,500; whoever had reached an old lantern keeps it (`fluff.lamps`).
+Best scores live in the browser. **Move scores** on the title screen (`src/saves.js`) saves them to a file or text and merges them elsewhere, always keeping the better score. When a garden's pay changes so much that old scores cannot be reached or compared any more, scores start again but the stars already earned stay (`fluff.kept`), and so does every open garden. The Great Nap Pile got new pay later than the others, so its old stars and its old lantern (8,800) are carried over at every start, from the old scores. The scarf trio only adds a little on top, so best scores and stars stayed as they were. When the goals of all gardens were evened out, stars, lanterns and open gardens already earned stayed, and best scores on days off were converted to the new points (`evenOut`). The Rooftop's golden lantern moved from 5,000 to 5,500; whoever had reached an old lantern keeps it (`fluff.lamps`).
 
 ## Check it
 `tools/rules.mjs`, `tools/fuzz.mjs <seed> 0 <garden>`, `tools/gardens.mjs` and `tools/playtest.mjs` test the rules. `tools/demo-check.mjs` plays the how-to-play demo, `tools/keys.mjs` tests every menu by keyboard and mouse. `tools/wake.mjs` tests controller trouble on tablets (lost focus, dropped pads, slow frames, touch). `tools/pads.mjs` plays the built game with two emulated controllers (needs Playwright). `tools/attract.mjs [flow|edges|trace|live|late|loops]` checks the title screen that plays by itself: every way to end it, that it leaves no trace, and that it can run for hours. `tools/travel.mjs unlock|lessons|hints` covers opening gardens, moving between them and hints. `tools/stutter.mjs` looks for freezes.

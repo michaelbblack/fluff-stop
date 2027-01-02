@@ -1,13 +1,14 @@
 // What the days off share: a day without a spa in it, walking about, the high paw, closing time and the lesson card.
 // Pure and deterministic, like the rest of the rules: no three.js, no Date, no Math.random.
 import { LEVEL as L } from '../level.js';
-import { ev } from '../sim/events.js';
+import { ev, gave } from '../sim/events.js';
 import { knack } from '../sim/gifts.js';
 import { turn } from '../sim/paths.js';
 import { collide } from '../sim/players.js';
-import { DT, RULES } from '../sim/rules.js';
+import { DT, GIFT, RULES } from '../sim/rules.js';
 import { createSim as spaDay } from '../sim/state.js';
 export { ev, DT };
+const DRYLAND = 1.12; // Cocoa has nobody to bathe today, and runs about instead
 export const TAU = Math.PI * 2,
   clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
@@ -51,14 +52,14 @@ export function buttons(p, I) {
  * b: from buttons(). o.speed: metres a second. o.dash: false where dashing is off. o.still: hold still. o.solid(p): push p out of the game's own things.
  */
 export function walk(S, p, b, { speed = 4.4, dash = true, still = false, solid } = {}) {
-  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'boop', 'raise', 'power']) if (p[k] > 0) p[k] -= DT;
+  for (const k of ['dashCd', 'call', 'buff', 'cheer', 'boop', 'raise', 'power', 'hips']) if (p[k] > 0) p[k] -= DT;
   if (p.knock && (p.knock.t -= DT) <= 0) p.knock = null;
   let { mx, mz, m } = b;
   if (still || p.knock) mx = mz = m = 0;
-  const max = speed * (p.buff > 0 ? 1.22 : 1) * knack(p, 'walk') * (p.role === 'runner' ? 1.1 : 1);
+  const max = speed * (p.buff > 0 ? 1.22 : 1) * knack(p, 'walk') * (p.trait === 'cocoa' ? DRYLAND : 1);
   if (dash && b.hit.b && p.dashCd <= 0 && !still && !p.knock) {
     p.dash = 0.2;
-    p.dashCd = (p.role === 'runner' ? 0.38 : 0.7) / knack(p, 'dash');
+    p.dashCd = 0.7 / knack(p, 'dash');
     if (m) p.heading = Math.atan2(mx, mz);
     ev(S, 'dash', p, { p: p.i });
   }
@@ -110,6 +111,12 @@ export function bumpPaws(S, free = () => true) {
   if (v > 2 && !(S.bumpCd > 0)) {
     S.bumpCd = dash ? 0.5 : 0.8;
     ev(S, 'bump', { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, { dash, by: a.dash > 0 ? 0 : 1 });
+    const k = S.players.find(p => p.trait === 'kiko');
+    if (dash && k && !(k.hips > 0)) {
+      k.hips = GIFT.hipRest;
+      for (const q of S.players) q.buff = Math.max(q.buff, GIFT.zoom);
+      gave(S, k, k, { hips: 1 });
+    }
     for (const [q, k, f] of [
       [a, -1, fa],
       [b, 1, fb],

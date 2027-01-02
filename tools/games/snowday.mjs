@@ -262,7 +262,7 @@ const wild = (r, keen = 0.5) => {
   const q = play(create({}), [createBot(0), createBot(1)], { check: 10 });
   ok(
     'two bots fill the garden',
-    !q.err && q.S.finished === 12 && q.S.score > 950,
+    !q.err && q.S.finished === 12 && q.S.score > 3800,
     `${q.S.score} points, ${q.S.finished} friends by ${q.S.doneAt.at(-1).toFixed(0)} s ${q.err}`,
   );
   const G2 = q.S.score,
@@ -666,13 +666,13 @@ const bare = () => {
     placed: [10, 10, 10],
     duos: 2,
     cuddles: 3,
-    early: 60,
-    extra: 9,
+    early: 240,
+    extra: 36,
     visits: 9,
-    visitPts: 90,
+    visitPts: 360,
   });
   S.friends = S.book.map(q => ({ done: true, species: q.species }));
-  const want = 300 + 850 + 90 + 2 * DUO + 9 + 60 + 9,
+  const want = 4 * (300 + 850 + 90 + 9 + 60 + 9) + 2 * DUO,
     T = tally(S);
   ok('the fullest results page adds up', T.lines.length <= 6 && T.lines.reduce((a, l) => a + +l[1], 0) === want);
 }

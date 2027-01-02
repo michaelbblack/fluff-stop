@@ -113,8 +113,8 @@ await paste(
 );
 ok(
   'an old save keeps its gardens open but not its scores',
-  (await page.evaluate(() => localStorage.getItem('fluff.doors'))) === '["snowday","maple","rooftop","snow"]' &&
-    (await best('best4.maple.regulars')) === null,
+  (await page.evaluate(() => JSON.parse(localStorage.getItem('fluff.doors')).sort().join())) ===
+    'maple,rooftop,snow,snowday' && (await best('best4.maple.regulars')) === null,
   await said(),
 );
 const last = JSON.stringify({
@@ -131,8 +131,8 @@ ok(
   'a save from before the gardens changed keeps its stars',
   (await page.evaluate(() => localStorage.getItem('fluff.kept'))) === '{"springs":3,"maple":2}' &&
     (await best('best4.maple.dropins')) === null &&
-    (await best('best3.ribbon.regulars')) === 10,
-  await said(),
+    (await best('best5.ribbon.regulars')) === 60,
+  `${await said()} ${await page.evaluate(() => localStorage.getItem('fluff.kept'))} ${await page.evaluate(() => localStorage.getItem('fluff.doors'))}`,
 );
 await page.click('[data-do=copy]');
 ok('and they travel in the next save', JSON.parse(await page.inputValue('.saves textarea')).kept.springs === 3);

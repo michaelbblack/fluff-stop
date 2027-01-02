@@ -372,7 +372,8 @@ export function stepBall(S, b) {
     b.heading = angle(b.heading + clamp(off, -most, most));
     const c = (aim = Math.cos(off));
     v = pace(b.m, two, grows) * m * (c > 0.9 ? 1 : c > 0 ? 0.35 + 0.72 * c : 0.12);
-    if (!grows) v *= 1 - mix(b.m, TUNE.deep) * (two ? TUNE.plough : 1) * depth(S, b);
+    if (!grows && !by.some(p => p.trait === 'marmalade'))
+      v *= 1 - mix(b.m, TUNE.deep) * (two ? TUNE.plough : 1) * depth(S, b);
     if (round && !two) v *= 1 + 0.45 * clamp((b.m - NEED[1]) / (NEED[2] - NEED[1])); // the long way round shall not feel long
     if (by.some(p => p.buff > 0)) v *= 1.2;
     if (two && by.some(p => p.trait === 'crumpet')) v *= 1.1;

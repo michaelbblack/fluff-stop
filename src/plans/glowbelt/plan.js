@@ -29,6 +29,8 @@ const thing = it =>
 export default {
   hook: 'One cooks, one hosts. What comes over by belt glows.',
   words: 'You cook, I look after the guests. Tell me who’s next! And if you cross the bridge, so do I.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'glowbelt',
     name: 'Glow belts',

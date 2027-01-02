@@ -427,7 +427,7 @@ export function createPractice({ roles, traits, people = [0] } = {}) {
         L.photo.camera,
         'Photo time',
         S.photo.spots.includes(null)
-          ? 'Hold {a} at the camera. One friend is fine while you learn. On a real day, wait until all four places are full.'
+          ? 'Hold {a} at the camera. One friend is fine while you learn. On a real day here, wait until all four places are full.'
           : 'All four places are full. Press {a} at the camera, just a tap.',
         'Take the photo {a}',
       );

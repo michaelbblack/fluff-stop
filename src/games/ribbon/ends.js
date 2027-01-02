@@ -1,13 +1,13 @@
 // Everything a ribbon goes through: taken, walked, caught on a post, tied, lifted, put back, and counted.
 import { clamp, dist, earn, ev, inspire } from '../common.js';
 import { anchorOf, copyOf, len, lengthOf, moveEnd, pathOf, tieEnd, tighten, touching } from './lines.js';
-import { FIRST, PTS, RUG, skyOf } from './sky.js';
+import { FIRST, PTS, RUG, UNIT, skyOf } from './sky.js';
 export const REACH = 1, // how near a spool or a tied end is near enough
   TIE = 1.3, // and a post, with an end in the paws: a step further off, for the button must do something when it looks as if it should
   LONG = 16; // metres of ribbon on a spool
 const EASE = 0.7; // the last bit comes out slower and slower
 /** What some of the staff bring: a longer ribbon, a longer reach, a wider star. power: extra metres after a full high paw. */
-export const GIFTS = { lead: 2, throw: 2.2, calm: 0.3, power: 3 };
+export const GIFTS = { lead: 2, throw: 2.2, calm: 0.3, power: 3, knots: 1.5 };
 export const fresh = (id, color, out = 0) => ({
   id,
   color,
@@ -62,7 +62,7 @@ function measure(S, r) {
   r.path = pathNow(S, r);
   r.length = lengthOf(r.path);
 }
-const calm = p => (p?.trait === 'juniper' ? GIFTS.calm : 0);
+const calm = p => (['juniper', 'marmalade'].includes(p?.trait) ? GIFTS.calm : 0);
 const capOf = (r, p) => r.max + (p.power > 0 ? GIFTS.power : 0);
 
 // ---- holding an end
@@ -263,14 +263,14 @@ function count(S, r) {
   was.stars.filter(q => !has(now.stars, q)).forEach(q => ev(S, 'starOut', q));
   // the coach counts nothing, and never takes anything away
   const show = !S.lesson;
-  if (rest > 0) earn(S, rest, at, { show });
+  if (rest > 0) earn(S, rest * UNIT, at, { show });
   else if (rest < 0) {
-    S.score += rest;
-    if (show) ev(S, 'less', at, { pts: -rest });
+    S.score += rest * UNIT;
+    if (show) ev(S, 'less', at, { pts: -rest * UNIT });
   }
   for (const k of sleeps) {
     const q = S.rugs[k];
-    earn(S, PTS.pair, q, { word: q.here ? 'Sweet dreams' : 'Ready for them', show });
+    earn(S, PTS.pair * UNIT, q, { word: q.here ? 'Sweet dreams' : 'Ready for them', show });
     ev(S, 'asleep', q, { rug: k });
     if (!q.slept) inspire(S, 1);
     q.slept = true;

@@ -249,13 +249,13 @@ const { easy: HELPER, ...FASTER } = HELPERS;
   const { S, err, gap } = play(bots());
   ok(
     'two keen helpers play a full day',
-    !err && S.score > 14000 && S.score < 25000,
+    !err && S.score > 4600 && S.score < 8400,
     `${S.score}, ${S.tucks} tucked, longest wait ${gap.toFixed(1)}s ${err}`,
   );
   const e = play(bots({ ...HELPER, as: '' }));
   ok(
     'two who take their time play a decent day',
-    !e.err && e.S.score > 7000,
+    !e.err && e.S.score > 2300,
     `${e.S.score}, longest wait ${e.gap.toFixed(1)}s ${e.err}`,
   );
   const T = tally(S),
@@ -398,7 +398,7 @@ for (const [k, o] of Object.entries({
   }
   ok(
     'drop-in days 1 to 20 are all playable',
-    !err && Math.min(...out) > 9000 && gap < 15,
+    !err && Math.min(...out) > 3000 && gap < 15,
     `${Math.min(...out)} to ${Math.max(...out)}, longest wait ${gap.toFixed(1)}s ${err}`,
   );
 }

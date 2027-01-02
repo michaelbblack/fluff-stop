@@ -13,7 +13,7 @@ export const PAWS = {
   cuddle: 1.5,
   settle: 0.25, // A held all along: the ghost must lie still for this long
 };
-const reachOf = p => (p.trait === 'ranger' ? 3 : 1.75),
+const reachOf = p => (['ranger', 'sunny'].includes(p.trait) ? 3 : 1.75),
   roomFor = p => (p.trait === 'crumpet' ? 2 : 1),
   own = (S, p) => guest(S, p.lead[0]),
   long = g => SHAPES[g.species].w !== SHAPES[g.species].h;
@@ -108,7 +108,7 @@ function stepWork(S, p, b) {
     const big = g.species === 'capybara';
     w.pair ||= big && helping(S, p, w);
     usual = big && !helping(S, p, w) ? PAWS.heavy : PAWS.tuck;
-    secs = (p.trait === 'marmalade' ? PAWS.tuck : usual) / rate(p, 'mop'); // any job for paws: the hands-on pace
+    secs = (p.trait === 'marmalade' ? PAWS.tuck : usual) / rate(p, p.trait === 'patches' ? 'weave' : 'mop'); // any job for paws: the hands-on pace
   }
   w.secs = secs;
   p.workP = Math.min(1, p.workP + DT / secs);
@@ -126,7 +126,8 @@ function stepWork(S, p, b) {
     S.tucks++;
     S.steps++;
     S.sinceTuck = 0;
-    if (p.trait === 'bee' || (p.trait === 'marmalade' && usual > PAWS.tuck)) gave(S, p, w, { sec: usual - secs });
+    if (['bee', 'patches'].includes(p.trait) || (p.trait === 'marmalade' && usual > PAWS.tuck))
+      gave(S, p, w, { sec: usual - secs });
     ev(S, 'tucked', g, { p: p.i, g: g.id, species: g.species, hearts: g.hearts, pair: !!w.pair });
   } else {
     lift(S, g);

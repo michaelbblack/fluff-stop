@@ -10,6 +10,7 @@ import { createRugs } from './stage-rugs.js';
 import { LAMP, createSet } from './stage-set.js';
 import { RGB, createSilk, dyeOf } from './stage-silk.js';
 import { SPOOL, createStands } from './stage-stands.js';
+import { UNIT } from './sky.js';
 import css from './style.css';
 const WARM = [1, 0.62, 0.26],
   CREAM = [1, 0.93, 0.8],
@@ -365,7 +366,7 @@ export function createStage(scene, { quality = 2, ctx }) {
       q.x,
       3.05,
       q.z,
-      (v.gain > 0 ? '+' : '\u2212') + Math.abs(v.gain),
+      (v.gain > 0 ? '+' : '\u2212') + Math.abs(v.gain * UNIT),
       'rn-gain' + (v.gain > 0 ? '' : ' less'),
     );
   }

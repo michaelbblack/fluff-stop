@@ -49,7 +49,7 @@ export function stepStations(S) {
   if (has('stove'))
     S.pools.forEach((P, i) => {
       const was = P.warm;
-      P.warm = Math.max(0, was - DT / timeOf('cool'));
+      P.warm = Math.max(0, was - DT / (timeOf('cool') * (P.embers || 1)));
       if (P.warm === 0 && was > 0) {
         S.late.stove++;
         ev(S, 'cool', L.pools[i], { i });

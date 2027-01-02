@@ -1,7 +1,8 @@
 // What to say: the next sensible thing for somebody who asks, and the page at the end of the night.
 import { endFor } from './rules.js';
 import { firstEnd, mender, planFor } from './plan.js';
-import { PTS } from './sky.js';
+import { PTS as SMALL, UNIT } from './sky.js';
+const PTS = Object.fromEntries(Object.entries(SMALL).map(([k, v]) => [k, v * UNIT]));
 const names = (S, k) =>
   S.rugs[k].guests.length
     ? S.rugs[k].guests.map(id => S.guests.find(g => g.id === id).name).join(' and ')

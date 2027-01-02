@@ -97,6 +97,8 @@ export function ahead(S) {
 export default {
   hook: 'Follow the fireflies. Every lantern makes baths pay more.',
   words: 'Right, tub, left, all night. The tub is next, so grind yuzu for the bunny now.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'trail',
     name: 'Firefly trail',

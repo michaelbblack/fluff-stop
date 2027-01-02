@@ -3,6 +3,7 @@ import { LEVEL as L, LEVELS, ORDER } from '../level.js';
 import { choiceOf, guestBook, planHere } from '../plans/index.js';
 import { lamps, load } from '../saves.js';
 import { TRAITS, dropIns, regulars } from '../sim.js';
+import { apronHere, giftHere } from '../sim/staff.js';
 import { LOOKS, castOf, game, inp, quality, settings, ui } from './context.js';
 import { bestKey, bestOf, gardens, isOpen, litOf, starsOf, total } from './days.js';
 import { smoother } from './loop.js';
@@ -58,6 +59,12 @@ export const drawPlan = () =>
       view: game.planner === 'pause',
       choice: choiceHere(),
       names: [0, 1].map(i => TRAITS[traitOf(i)].name),
+      staff: [0, 1].map(i => ({
+        name: TRAITS[traitOf(i)].name,
+        role: game.picks[i].role,
+        gift: giftHere(traitOf(i)),
+        apron: apronHere(game.picks[i].role),
+      })),
     },
     inp,
   );

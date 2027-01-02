@@ -325,7 +325,7 @@ export function more(ok) {
     ticks(S, 1);
     ok(
       'an early night pays only over a garden that is mostly asleep, and never much',
-      S.bell.open && poor === 0 && S.bell.pts === 60,
+      S.bell.open && poor === 0 && S.bell.pts === 360,
     );
     const worst = [];
     for (const seed of [0, 2, 3]) {

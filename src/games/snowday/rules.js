@@ -64,7 +64,7 @@ export { lesson } from './lesson.js';
 export { snowSeen } from './snow.js';
 export { tally } from './tally.js';
 
-export const EARLY = 3; // points for every second left when all twelve are done
+export const EARLY = 12; // points for every second left when all twelve are done
 
 export function create(o = {}) {
   const S = newDay('snowday', o, {

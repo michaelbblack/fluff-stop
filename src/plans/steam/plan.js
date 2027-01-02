@@ -3,9 +3,9 @@
 import { LEVEL as L } from '../../level.js';
 import { whoEnters } from '../../sim/actions.js';
 import { ev, guestById } from '../../sim/events.js';
-import { admit, follow, followersOf, needOf } from '../../sim/guests.js';
+import { admit, cap, follow, followersOf, needOf, soothe } from '../../sim/guests.js';
 import { DT } from '../../sim/rules.js';
-import { rate } from '../../sim/gifts.js';
+import { dryerRate } from '../../sim/gifts.js';
 
 export const BUDS = { bunny: 3, duck: 5, sheep: 5, panda: 5, capybara: 7 }, // steam somebody's bath gives
   NEEDS = { bunny: 2, panda: 3, capybara: 4, duck: 5, sheep: 7 }; // and what their coat takes
@@ -43,6 +43,8 @@ function best(buds, needs) {
 export default {
   hook: 'Steam rises. Who goes under whom?',
   words: 'The sheep is on the sofa. Put the capybara under her, then pour.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'steam',
     name: 'Warm steam',
@@ -171,7 +173,7 @@ export default {
       // the steam only starts on a coat it can finish: nobody is left half dry
       if (T.g === null && T.t > 0) {
         const q = onSofa(S, i)
-          .filter(g => g.state === 'mat' && NEEDS[g.species] * BUD <= T.t + 0.001)
+          .filter(g => g.state === 'mat' && NEEDS[g.species] * BUD <= T.t + 0.001 && T.used + NEEDS[g.species] <= T.n)
           .sort((a, b) => NEEDS[b.species] - NEEDS[a.species])[0];
         if (q) {
           T.g = q.id;
@@ -184,9 +186,11 @@ export default {
   /** Steam dries whoever it has chosen. The fire dries anybody, and near closing the whole house is warm. */
   dries(S, g) {
     const i = over(g.spot);
-    if (i >= 0 && S.steam[i].g === g.id) return 1 / (NEEDS[g.species] * BUD);
+    const who = dryerRate(S.players[g.sat ?? 0]);
+    // a good hand makes the steam quicker; nobody makes it slower, or a coat would be left half dry
+    if (i >= 0 && S.steam[i].g === g.id) return (Math.max(1, who) * soothe(S, g)) / (NEEDS[g.species] * BUD);
     if (i >= 0 && !lastCall(S)) return 0;
-    return rate(S.players[g.sat ?? 0], 'dryer') / (i < 0 ? FIRE : 9);
+    return (who * soothe(S, g)) / (i < 0 ? FIRE : 9);
   },
   on(S, e) {
     if (e.type === 'photo') {
@@ -243,7 +247,7 @@ export default {
     return used === n ? `Sit here: all ${n} buds!` : `Sit here: ${used} of ${n} buds`;
   },
   actions(S, p, c, near, button) {
-    if (button !== 'a' || followersOf(S, p.i).length >= (p.role === 'host' ? 3 : 2)) return;
+    if (button !== 'a' || followersOf(S, p.i).length >= cap(p)) return;
     for (const g of S.guests)
       if (g.state === 'mat' && g.wet > 0 && !S.steam.some(T => T.g === g.id))
         c(near(g), { kind: 'guest', i: g.id, x: g.x, z: g.z, act: 'lift', label: 'Move along' }, 0.45);

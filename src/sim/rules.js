@@ -7,7 +7,7 @@ export { DT, RULES, SPECIES } from './numbers.js';
 export const timeOf = key => planHere().rules?.[key] ?? RULES[key];
 export const ROLES = {
   host: { name: 'Host', text: 'Leads 3 guests at once, and they walk faster.' },
-  herbalist: { name: 'Herbalist', text: 'Presses fizz and weaves crowns 50% faster.' },
+  herbalist: { name: 'Herbalist', text: 'Grinds, weaves and digs 50% faster. Keeps fires going longer.' },
   fluffer: { name: 'Fluffer', text: 'Dries guests 50% faster.' },
   runner: { name: 'Runner', text: 'Moves faster and dashes more often.' },
 };
@@ -30,7 +30,7 @@ export const TRAITS = {
     name: 'Bee',
     tag: 'tuxedo cat, always upset',
     pace: { hands: 1.6, brew: 1.5, dryer: 1.5, walk: 0.88 },
-    text: 'Huge paws do every hands-on job much faster. Kettles and dryers too.',
+    text: 'Huge paws do every hands-on job much faster, and her guests dry sooner.',
     but: 'Stomps everywhere, so she walks slower.',
     play: 'Stay by the work and let others fetch.',
   },
@@ -46,7 +46,7 @@ export const TRAITS = {
     name: 'Kiko',
     tag: 'fluffy black cat, proud of his rump',
     pace: { hands: 0.8 },
-    text: 'Bunnies, ducks and red pandas ride on his back, even over streams. Where towels hang, he takes two. Dash into each other for a hip bump: zoomies for both.',
+    text: 'Bunnies, ducks and red pandas ride on his back. Dash into each other for a hip bump: zoomies for both.',
     but: 'Baby paws are slow at hands-on jobs without the zoomies.',
     play: 'Give rides, and bump before a big job.',
   },
@@ -54,7 +54,7 @@ export const TRAITS = {
     name: 'Marmalade',
     tag: 'orange tabby, sun worshipper',
     pace: { dryer: 1.6, dash: 0.5 },
-    text: 'Guests Marmalade seats dry in the sun all by themselves. Hung towels dry three times as fast.',
+    text: 'Guests Marmalade seats dry in the sun, sooner and all by themselves.',
     but: 'Too sleepy to dash often.',
     play: 'Seat them, then go and do something else.',
   },
@@ -62,7 +62,7 @@ export const TRAITS = {
     name: 'Patches',
     tag: 'calico cat, a bit artistic',
     pace: { weave: 1.7, press: 0.7, brew: 0.7 },
-    text: 'Weaves very fast. A guest who gets a crown from Patches scores 20 extra. In a garden without flowers, drying goes fast instead.',
+    text: 'Weaves very fast, and a crown from Patches scores 20 extra. No crowns today? Then drying goes fast.',
     but: 'Daydreams over the herbs, so fizz takes longer.',
     play: 'Take the flowers. No flowers? Take the towels.',
   },
@@ -110,9 +110,9 @@ export const TRAITS = {
     name: 'Cocoa',
     tag: 'chocolate lab, water dog',
     pace: { towel: 0.7, dryer: 0.8 },
-    text: 'Swims straight across streams. Guests Cocoa leads to a pool hop in quickly and soak faster.',
+    text: 'Guests Cocoa leads to a pool hop in quickly and soak faster. Swims straight across any stream.',
     but: 'Always dripping, so drying takes longer.',
-    play: 'Look after the pools and forget the bridges.',
+    play: 'Look after the pools.',
   },
 };
 export const APRON_EXTRA = 0.5; // what an apron adds to the jobs it is for
@@ -136,7 +136,8 @@ export const GIFT = {
   soothe: 1.25, // Juniper: baths and drying nearby
   water: 1.15, // Cocoa: the bath he led somebody to
   hop: 0.6, // and how long the hop in or out takes them
-  dry: 1.4, // Patches, where nothing grows
+  dry: 1.4, // Patches, where nobody wants a crown
+  embers: 1.5, // a Herbalist's fire
 };
 // [species, variant, name, scent, crown]
 export const REGULARS = [

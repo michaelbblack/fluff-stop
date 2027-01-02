@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { bakeSpecies, B, NB, PARENT, BONES } from './chars-bake.js';
 import { SPECIES as BASE, col } from './chars-species.js';
-import { CATS } from './cat-sculpt.js';
+import { STAFF as CREW } from './staff-looks.js';
 import { catFurMaterial, catDepthMaterial, catAttributes } from './cat-fur.js';
 import { catEyes, buildCatFace, catFaceMaterial, buildEarHair, buildTailTip, hairMaterial } from './cat-face.js';
 import { furTexture, buildAttributes, buildCoat, furMaterial, furDepthMaterial } from './chars-fur.js';
@@ -12,7 +12,7 @@ import { placeFace, buildFace, faceMaterial, buildApron, apronMaterial } from '.
 
 const { sin, cos, abs, min, max, PI, sqrt, exp } = Math,
   clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const SPECIES = { ...BASE, ...CATS };
+const SPECIES = { ...BASE, ...CREW };
 let TEX = null,
   Q = 2,
   thrift = 1,
@@ -453,7 +453,7 @@ const DUCKP = {
   },
 };
 
-// ------------------------------------------------------------------ manners: how each of the three named cats holds themselves. i = 0..1 idle amount, x = 0..1 excitement, s = 0..1 startled
+// ------------------------------------------------------------------ manners: how everybody who works here holds themselves. i = 0..1 idle amount, x = 0..1 excitement, s = 0..1 startled
 const MOOD = {
   bee(c, i, x, s) {
     const k = sin(c.t * 5.2),
@@ -475,6 +475,71 @@ const MOOD = {
     rot(head, -0.03, 0, sin(c.t * 0.9) * 0.12 * i);
     wag(c.t, 5, 0.3 + 0.2 * x);
     ears(0.03, 0.04);
+  },
+  // pleased with everything, and in no hurry
+  marmalade(c, i, x) {
+    const a = sin(c.t * 0.8);
+    rot(body, 0, 0, a * 0.03 * i);
+    rot(head, 0.06 * i + max(0, sin(c.t * 0.31)) * 0.08 * i, 0, a * 0.07 * i);
+    ears(-0.08, -0.06);
+    rot(t3, 0, sin(c.t * 1.2) * 0.4);
+    scl(chest, 0.012 * a * i, 0.01 * a * i, 0.014 * a * i);
+    wag(c.t, 2, 0.1 + 0.25 * x);
+  },
+  // looks at her work from one side, then from the other
+  patches(c, i, x) {
+    const q = sin(c.t * 0.55);
+    rot(head, 0.03, q * 0.22 * i, clamp(q * 3, -1, 1) * 0.11 * i);
+    rot(t2, 0, sin(c.t * 2.2) * 0.2);
+    rot(t3, 0, sin(c.t * 2.2 - 0.9) * 0.3);
+    ears(0.05, 0.05 + 0.08 * x);
+  },
+  // hardly moves, and the tail writes slow letters
+  juniper(c, i) {
+    rot(head, -0.02, sin(c.t * 0.29) * 0.1 * i, 0);
+    rot(t1, 0, sin(c.t * 0.9) * 0.16);
+    rot(t2, 0, sin(c.t * 0.9 - 0.9) * 0.26);
+    rot(t3, 0, sin(c.t * 0.9 - 1.8) * 0.4);
+    ears(0.02, 0.06);
+  },
+  sunny(c, i, x) {
+    const a = sin(c.t * 6.5);
+    rot(body, 0, a * 0.07 * (0.4 + x) * i, 0);
+    rot(head, -0.05, 0, sin(c.t * 1.1) * 0.1 * i);
+    wag(c.t, 6.5, 0.35 + 0.3 * x);
+  },
+  // bounces on the spot: the legs are short, the day is not
+  crumpet(c, i, x) {
+    const u = abs(sin(c.t * 5));
+    mov(body, 0, u * (0.014 + 0.02 * x) * i, 0);
+    scl(body, -0.01 * u * i, 0.016 * u * i, 0);
+    rot(body, 0, sin(c.t * 10) * 0.05 * i * (0.5 + x), 0);
+    rot(head, -0.06, 0, sin(c.t * 1.3) * 0.08 * i);
+    rot(t1, 0, sin(c.t * 14) * 0.4);
+    ears(0.05, 0.02);
+  },
+  koda(c, i, x) {
+    const q = sin(c.t * 0.47);
+    rot(head, -0.03, 0, clamp(q * 4, -1, 1) * 0.14 * i);
+    rot(t1, 0, 0, sin(c.t * 4) * 0.12);
+    wag(c.t, 4, 0.14 + 0.25 * x);
+    ears(0.04, 0.03);
+  },
+  cocoa(c, i, x) {
+    const a = c.t * 5.5;
+    rot(body, 0, sin(a) * 0.05 * i, 0);
+    rot(head, 0.02, 0, sin(c.t * 0.7) * 0.06 * i);
+    rot(t1, 0, sin(a) * (0.3 + 0.3 * x));
+    rot(t2, 0, sin(a - 0.4) * 0.25);
+  },
+  // counts heads
+  ranger(c, i) {
+    const q = clamp(sin(c.t * 0.6) * 2.2, -1, 1);
+    rot(head, -0.03, q * 0.3 * i, 0);
+    rot(chest, -0.03 * i, q * 0.05 * i, 0);
+    rot(t1, 0, sin(c.t * 2.6) * 0.16);
+    rot(earL, 0.05, 0, -0.06 + 0.1 * max(0, q) * i);
+    rot(earR, 0.05, 0, 0.06 + 0.1 * min(0, q) * i);
   },
   kiko(c, i, x) {
     const a = c.t * 4.4,
@@ -761,7 +826,10 @@ function make(L, coat, apronColor, who) {
   }
 
   const flair = who && createFlair(who);
-  if (flair) headO.add(flair);
+  if (flair) {
+    flair.position.y = -0.02; // a hat sits on the head, not on the ends of the fur
+    headO.add(flair);
+  }
 
   const seed = (serial++ * 2.399) % 6.28;
   const S = {
@@ -839,7 +907,7 @@ function make(L, coat, apronColor, who) {
   for (let i = 0; i < NB; i++) M.push(new THREE.Matrix4());
   const W = new Float32Array(names.length);
   W[0] = 1;
-  const c = { t: 0, wp: 0, busy: 0, sp, dog: L.key[0] === 'd' && staff, sitP: 0, soakP: 0, side: 1 };
+  const c = { t: 0, wp: 0, busy: 0, sp, dog: !!sp.dog, sitP: 0, soakP: 0, side: 1 };
   if (sp.kind === 'quad') {
     c.sitP = -Math.asin(min(0.95, (-sp.pose.sitY + 0.015) / (sp.piv.armL[2] - sp.piv.body[2]))) + (sp.pose.sitX || 0);
     c.soakP = min(c.sitP, -0.62);
@@ -1126,21 +1194,9 @@ const STAFF_NAMES = {
   cat: ['marmalade', null, 'patches', 'juniper'],
   dog: ['sunny', 'crumpet', 'koda', 'cocoa', 'ranger'],
 };
-export const createStaff = (kind, coat = 0, apronColor = '#ff7a6b') =>
-  make(
-    lib(CATS[kind] ? kind : kind === 'cat' ? 'cat' : coat === 1 || coat === 2 || coat === 4 ? 'dogP' : 'dogF'),
-    CATS[kind] ? 0 : coat % (kind === 'dog' ? 5 : 4),
-    apronColor,
-    CATS[kind] ? kind : STAFF_NAMES[kind][coat],
-  );
-export const COATS = {
-  cat: SPECIES.cat.coats.map(c => c.name),
-  dog: SPECIES.dogF.coats.map(c => c.name),
-  bunny: SPECIES.bunny.coats.map(c => c.name),
-  duck: SPECIES.duck.coats.map(c => c.name),
-  sheep: SPECIES.sheep.coats.map(c => c.name),
-  capybara: SPECIES.capybara.coats.map(c => c.name),
-  panda: SPECIES.panda.coats.map(c => c.name),
+export const createStaff = (kind, coat = 0, apronColor = '#ff7a6b') => {
+  const who = CREW[kind] ? kind : STAFF_NAMES[kind][coat];
+  return make(lib(who), 0, apronColor, who);
 };
 export const _debug = () =>
   Object.fromEntries(Object.entries(LIB).map(([k, l]) => [k, l.hi ? [l.bk.tri, l.hi.tri] : l.bk.tri]));

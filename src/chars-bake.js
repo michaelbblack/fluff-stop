@@ -108,10 +108,10 @@ function dist(q, x, y, z) {
   return (l - r) * (q.f < 1 ? F + (1 - F) * (l > 1e-5 ? Math.sqrt(x * x + y * y) / l : 0) : 1);
 }
 function field(P) {
-  return (x, y, z) => {
+  const at = (A, x, y, z) => {
     let d = 10;
-    for (let i = 0; i < P.length; i++) {
-      const q = P[i],
+    for (let i = 0; i < A.length; i++) {
+      const q = A[i],
         bx = x - q.cx,
         by = y - q.cy,
         bz = z - q.cz,
@@ -132,7 +132,26 @@ function field(P) {
     }
     return d;
   };
+  // Only the parts close by have a say, so space is cut into cubes that each remember theirs, worked out the first time one is asked
+  const near = new Map(),
+    here = (X, Y, Z) => {
+      const x = (X + 0.5) * CUBE,
+        y = (Y + 0.5) * CUBE,
+        z = (Z + 0.5) * CUBE,
+        reach = Math.max(0, at(P, x, y, z)) + 1.8 * CUBE;
+      return P.filter(q => q.sub || Math.hypot(x - q.cx, y - q.cy, z - q.cz) - q.R - 1.5 * q.k < reach);
+    };
+  return (x, y, z) => {
+    const X = Math.floor(x / CUBE),
+      Y = Math.floor(y / CUBE),
+      Z = Math.floor(z / CUBE),
+      key = ((X + 512) * 1024 + Y + 512) * 1024 + Z + 512;
+    let A = near.get(key);
+    if (!A) near.set(key, (A = here(X, Y, Z)));
+    return at(A, x, y, z);
+  };
 }
+const CUBE = 0.08;
 
 // fine = [y, k]: rows above y are k times as tall, so ears get more detail for few triangles
 function surfaceNets(f, lo, hi, s, fine) {

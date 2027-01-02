@@ -67,11 +67,11 @@ for (const m of ['denied', 'full']) {
   store['fluff.best4.regulars'] = JSON.stringify({ score: 3000, splits: [], roles: [] });
   const now = exportSaves(),
     { version } = JSON.parse(now);
-  ok('a page from before the plans turns it down instead of losing half of it (it takes only 1 and 2)', version === 3);
+  ok('a page from before the plans turns it down instead of losing half of it (it takes only 1 to 3)', version === 4);
   store = {};
   const got = importSaves(now);
   ok('this one takes all of it', got.found === 1 && JSON.parse(store['fluff.kept']).springs >= 3);
-  for (const v of [4, 0, 1.5, undefined, '2', null])
+  for (const v of [5, 0, 1.5, undefined, '2', null])
     ok(
       `but not version ${v}`,
       /newer version/.test(words(() => importSaves(JSON.stringify({ ...JSON.parse(now), version: v })))),
@@ -136,15 +136,74 @@ for (const m of ['denied', 'full']) {
     }),
   );
   ok(
-    'a save from yesterday brings them along too, and what did not change comes as it was',
+    'a save from yesterday brings them along too',
     keptStars().nap === 4 && keptStars().springs >= 2 && lamps().includes('nap') && got.found === 1 && got.old,
   );
+  ok('a day off comes in today’s points', JSON.parse(store['fluff.best5.ribbon.regulars']).score === 1800);
+  carryOver();
   const again = JSON.stringify(store);
   carryOver();
-  carryOver();
   ok('starting again and again changes nothing', JSON.stringify(store) === again);
-  store = { 'fluff.best4.nap.regulars': run(8900) };
+  store = { 'fluff.evened': '1', 'fluff.best5.nap.regulars': run(2900) };
   carryOver();
   ok('a new score lights no old lantern and earns no old stars', !lamps().length && !keptStars().nap);
+}
+{
+  // everything brought to one size: days off count in bigger or smaller points, goals and doors moved, and nobody loses by it
+  const run = (score, splits = []) => JSON.stringify({ score, splits, roles: [] }),
+    before = {
+      'fluff.kept': '{}',
+      'fluff.lamps': '[]',
+      'fluff.best4.regulars': run(2700), // three stars then
+      'fluff.best3.snowday.regulars': run(820, [[10, 80]]), // three
+      'fluff.best4.nap.dropins': run(9600), // three
+      'fluff.best3.ribbon.regulars': run(940), // four, and the lantern
+      'fluff.best4.square.regulars': run(4650), // four, and the lantern
+    },
+    check = how => {
+      const k = keptStars(),
+        at = key => JSON.parse(store['fluff.' + key] || 'null');
+      ok(
+        `${how}: stars stay ${JSON.stringify(k)}`,
+        [k.springs, k.snowday, k.nap, k.ribbon, k.square].join() === '3,3,3,4,4',
+      );
+      ok(`${how}: so do lanterns`, lamps().sort().join() === 'ribbon,square');
+      ok(
+        `${how}: days off in today’s points`,
+        at('best5.snowday.regulars').score === 3280 &&
+          at('best5.nap.dropins').score === 3200 &&
+          at('best5.ribbon.regulars').score === 5640,
+      );
+      ok(`${how}: and so is the way there`, at('best5.snowday.regulars').splits.join() === '10,320');
+      ok(
+        `${how}: every garden that was open still is`,
+        ['maple', 'neon', 'beach', 'hotel'].every(id => doors().includes(id)),
+      );
+    };
+  store = { ...before };
+  carryOver();
+  check('at the first start');
+  const now = exportSaves();
+  store = { 'fluff.kept': '{}', 'fluff.lamps': '[]' };
+  carryOver();
+  importSaves(now);
+  check('in a save from today');
+  store = { 'fluff.kept': '{}', 'fluff.lamps': '[]' };
+  carryOver();
+  importSaves(
+    JSON.stringify({
+      game: 'fluff-stop',
+      version: 3,
+      best: Object.fromEntries(
+        Object.entries(before)
+          .filter(([k]) => k.includes('best'))
+          .map(([k, v]) => [k.slice(6), JSON.parse(v)]),
+      ),
+      kept: {},
+      lamps: [],
+      doors: [],
+    }),
+  );
+  check('in a save from yesterday');
 }
 process.exit(f ? 1 : 0);

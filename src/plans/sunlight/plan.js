@@ -69,6 +69,8 @@ const joining = S =>
 export default {
   hook: 'Three times a day the low sun turns pictures to gold.',
   words: 'No pictures until the light comes. Get six ready, then it’s picture, picture, picture.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Wait for the golden light. Then press as soon as one guest is ready',
   trick: {
     icon: 'sunlight',
     name: 'Golden light',

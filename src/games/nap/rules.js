@@ -19,7 +19,6 @@
 //   fullQuilt {pts}, taken {p}, undo {p,g}, handOver {p,from,g}, home {p,g}
 // Worth counting: S.tucks, S.pays[0..3], S.missed.
 import { DT, buttons, bumpPaws, clamp, ev, newDay, tickEnd, tickStart, walk } from '../common.js';
-import { gave } from '../../sim/events.js';
 import { cellAt } from './grid.js';
 import { CUSHIONS, NAP, guest, linesFor, makeGuest, stepGuest, stepPorch } from './guests.js';
 import { stepPaws } from './paws.js';
@@ -118,18 +117,11 @@ export function step(S, I) {
   const solid = besideCushions(S);
   S.players.forEach((p, i) => {
     const b = buttons(p, I?.[i] || {}),
-      free = p.trait === 'kiko',
-      x = p.x;
+      free = p.trait === 'juniper'; // so quiet that nobody stirs
     stepPaws(S, p, b);
     if (p.cheer > 0.45) p.vx = p.vz = 0;
     walk(S, p, b, { speed: 4.4 * (p.tip && !free ? 0.6 : 1), dash: !p.tip || free, still: !!p.work, solid });
     if (p.tip && !free && p.dash > 0) p.dash = 0;
-    // Kiko: a dash across the middle, and off he goes
-    if (p.trait === 'kiko' && p.dash > 0 && x * p.x <= 0 && x !== p.x && !(p.buff > 4)) {
-      p.buff = 7;
-      ev(S, 'zoom', p, { p: i });
-      gave(S, p, p);
-    }
     tiptoe(S, p);
   });
   bumpPaws(S, p => !p.work);

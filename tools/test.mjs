@@ -11,6 +11,7 @@ const jobs = [
   'rules',
   'review',
   'saves',
+  'staff',
   'hooks',
   'shed',
   'playtest',

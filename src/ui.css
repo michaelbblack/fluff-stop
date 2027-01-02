@@ -439,9 +439,15 @@ body {
   column-gap: 1.6em;
   margin-left: 0.4em;
 }
+.glist.long {
+  row-gap: 0.32em;
+}
+.glist.long .gi {
+  padding-block: 0.1em;
+}
 .glist.long .por {
-  width: 2.5em;
-  height: 2.5em;
+  width: 2.4em;
+  height: 2.4em;
 }
 .kinds {
   display: grid;
@@ -552,6 +558,34 @@ body {
 .i.off {
   --sf: #eadcc4;
   opacity: 0.75;
+}
+.crew {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 0 1.9em 1em;
+}
+.book:not(.off) .pages {
+  padding-bottom: 0.9em;
+}
+.crew p {
+  margin: 0;
+  padding: 0.45em 0.9em 0.5em;
+  border-radius: 1em;
+  background: var(--paper2);
+  box-shadow: inset 0.4em 0 0 var(--pc);
+  padding-left: 1.2em;
+  line-height: 1.35;
+}
+.crew span {
+  display: block;
+}
+.crew .dot {
+  margin-right: 0.35em;
+}
+.book.off .crew {
+  margin: 0.8em 0 0;
+  font-size: 1.1em;
 }
 .foot {
   display: flex;

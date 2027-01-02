@@ -30,6 +30,9 @@ export const spared = (p, job, secs, role) => {
   return secs / base - secs / (base + k - 1);
 };
 
+/** How long a fire lasts that p has lit. */
+export const embers = p => (p.role === 'herbalist' ? GIFT.embers : 1);
 export const brewRate = p => (p ? rate(p, 'brew', p.role === 'herbalist') : 1);
+/** Where nobody holds a towel, whoever seats a guest decides how soon they are dry. */
 export const dryerRate = p => rate(p, 'dryer', p.role === 'fluffer');
 export const dryerTime = g => SPECIES[g.species].dry * timeOf('dryer');

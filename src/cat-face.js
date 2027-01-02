@@ -13,7 +13,8 @@ export function catEyes(sp) {
     const N = V(s * 0.3, 0.05, 1).normalize(),
       X = V(0, 1, 0).cross(N).normalize(),
       Y = N.clone().cross(X);
-    return { c: V(s * 0.099 * o.head, 0.93, sp.eyes.z ?? 0.104), N, X, Y, r, s };
+    const [x, y] = o.eyeAt || [0.099 * o.head, 0.93];
+    return { c: V(s * x, y, sp.eyes.z ?? 0.104), N, X, Y, r, s };
   });
 }
 
@@ -97,16 +98,18 @@ export function buildCatFace(bk, coat) {
       grid(9, 26, (v, u) => vert(V(u * 2 - 1, v, 0), O, V(0, 0, 1), col(coat.lidc), u * 2 - 1, v, part, s)); // placed by the vertex shader
   }
   // nose leather: a height field with commas for nostrils and a groove down the middle
-  const nc = bk.front(0, 0.877),
+  const nose = sp.nose || {},
+    ny = nose.y ?? 0.877,
+    nc = bk.front(0, ny),
     Z = nc.n
       .clone()
       .add(V(0, 0.06, 0.9))
       .normalize(),
     X = V(1, 0, 0),
     Y = Z.clone().cross(X),
-    W = 0.0275 * m,
-    HN = 0.0185 * m,
-    D = 0.0165,
+    W = nose.w ?? 0.0275 * m,
+    HN = nose.h ?? 0.0185 * m,
+    D = nose.d ?? 0.0165,
     base = col(coat.nose),
     dark = col(coat.noseDark);
   const prof = t => (t > 0.15 ? 1 - 0.3 * ((t - 0.15) / 0.85) ** 2 : 1 - 0.86 * ss(0.15, -1, t) ** 1.25),
@@ -155,9 +158,9 @@ export function buildCatFace(bk, coat) {
   });
   // philtrum and lips
   const lip = col(coat.lip),
-    y0 = 0.877 - HN * 0.92,
-    y1 = 0.838,
-    w = 0.052 * m,
+    y0 = ny - HN * 0.92,
+    y1 = sp.mouth.y ?? 0.838,
+    w = sp.mouth.w ?? 0.052 * m,
     frown = sp.mouth.frown;
   tube(
     u => at(0, y0 + (y1 - y0) * u, 0.0035),
@@ -214,7 +217,7 @@ export function buildCatFace(bk, coat) {
     for (let i = 0; i < wk.n; i++) {
       const row = i % 3,
         k = (i / 3) | 0,
-        p = at(s * (0.036 + 0.0115 * k) * m, 0.851 - row * 0.0095 - k * 0.002, -0.002),
+        p = at(s * (0.036 + 0.0115 * k) * m, y1 + 0.013 - row * 0.0095 - k * 0.002, -0.002),
         L = wk.len * (0.62 + 0.38 * sin((i * 1.7 + 1) % 3.1)) * (row === 1 ? 1.08 : 0.92);
       hair(
         p,
@@ -226,7 +229,7 @@ export function buildCatFace(bk, coat) {
     }
     for (let i = 0; i < wk.brow; i++)
       hair(
-        at(s * (0.068 + 0.011 * i) * sp.o.head, 1.004 + 0.003 * (i % 2), 0),
+        at(s * (0.068 + 0.011 * i) * sp.o.head, (sp.o.eyeAt?.[1] ?? 0.93) + 0.074 + 0.003 * (i % 2), 0),
         V(s * (0.12 + 0.24 * i + rnd() * 0.1), 0.95 - 0.12 * i, 0.3).normalize(),
         wk.browLen * (0.75 + 0.3 * rnd()),
         0.28,
@@ -360,8 +363,8 @@ export function buildTailTip(sp, coat) {
     Y = T.clone().cross(X),
     bush = sp.o.tail.bush,
     R = sp.o.tail.r * 0.6 + sp.o.tail.fur * 0.3,
-    len = bush ? 0.2 : 0.085,
-    base = col(coat.A),
+    len = sp.o.tail.tip || (bush ? 0.2 : 0.085),
+    base = col(coat.brush || coat.A),
     N = bush ? 420 : 200;
   seed = 21;
   for (let i = 0; i < N; i++) {

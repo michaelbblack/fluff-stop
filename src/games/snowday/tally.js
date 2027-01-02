@@ -1,4 +1,5 @@
 // What the day came to.
+import { EARLY } from './rules.js';
 import { BALL, CUDDLE, DUO, VISIT, WHOLE } from './friends.js';
 
 export function tally(S) {
@@ -39,7 +40,7 @@ export function tally(S) {
   // six lines at most: on a day with everything the gifts share a line with the cuddles
   const full = S.extra && S.cuddles && lines.length + (S.early ? 1 : 0) > 4;
   if (S.cuddles) lines.push([full ? 'Cuddles and gifts' : 'Cuddles', `+${S.cuddles * CUDDLE + (full ? S.extra : 0)}`]);
-  if (S.early) lines.push([`Done with ${clock(S.early / 3)} to spare`, `+${S.early}`]);
+  if (S.early) lines.push([`Done with ${clock(S.early / EARLY)} to spare`, `+${S.early}`]);
   if (S.extra && !full) lines.push(['From your gifts', `+${S.extra}`]);
   return {
     title: S.cat?.done

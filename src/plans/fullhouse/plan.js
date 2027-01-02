@@ -13,6 +13,8 @@ const short = S => posing(S) < places() && S.dayLength - S.time > LAST_CALL;
 export default {
   hook: 'Four friends fit under the arch. A full picture pays far more.',
   words: 'Two of yours, two of mine, and nobody presses the camera until all four are there.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Wait for four. Only this garden pays more for a full picture',
   trick: {
     icon: 'fullhouse',
     name: 'Full house',

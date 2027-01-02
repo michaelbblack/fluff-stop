@@ -120,6 +120,8 @@ const ready = S => S.guests.filter(g => g.state === 'spot' || g.state === 'toSpo
 export default {
   hook: 'Dress the arch, then open the fair. Full rows pay all day.',
   words: 'You weave, I get the first guests washed and dry, and we open together when the third row is up.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'None before the fair opens. After that, take it as soon as one guest is ready',
   trick: {
     icon: 'garland',
     name: 'Dress the arch',

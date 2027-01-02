@@ -5,12 +5,15 @@ import { LEVEL as L } from '../../level.js';
 import { RAD, RING, SIZES, growing } from './balls.js';
 import { GATE } from './snow.js';
 
+// Points in every garden are about the same size: three stars are about three thousand. UNIT: what one point of old is worth now
+export const UNIT = 4;
 export const STACK = { duck: [0, 0], bunny: [1, 0], capybara: [2, 1], panda: [2, 1, 0], cat: [1, 1] }, // ball sizes, from the ground up
-  BALL = [10, 25, 50],
-  WHOLE = { duck: 10, bunny: 15, capybara: 35, panda: 40, cat: 45 }, // on top, when a friend is finished
-  DUO = 20, // on top, for a large ball brought home by two
-  CUDDLE = 3,
-  VISIT = { duck: 5, bunny: 8, capybara: 17, panda: 20, cat: 0 }, // for every road that is open when a friend wakes: about half as much again
+  BALL = [40, 100, 200],
+  WHOLE = { duck: 40, bunny: 60, capybara: 140, panda: 160, cat: 180 }, // on top, when a friend is finished
+  DUO = 80, // on top, for a large ball brought home by two
+  CUDDLE = 12,
+  KNACK = 12, // what a gift adds: to a cuddle, or to a friend they helped build
+  VISIT = { duck: 20, bunny: 32, capybara: 68, panda: 80, cat: 0 }, // for every road that is open when a friend wakes: about half as much again
   OPEN = 4, // spots open at once
   MORE = 20, // with at least this many seconds left when everybody is awake, there is time for the snow cat
   FRONT = { x: 0, z: 4.5 }, // its place, in front of them all
@@ -222,10 +225,10 @@ export function wake(S, f) {
   ev(S, 'friend', f, { f: f.id, species: f.species });
   f.by.forEach((had, i) => {
     const p = S.players[i];
-    if (!had || !['patches', 'ranger'].includes(p.trait)) return;
-    S.extra += 3;
-    S.score += 3;
-    gave(S, p, f, { pts: 3 });
+    if (!had || !['patches', 'ranger', 'juniper'].includes(p.trait)) return;
+    S.extra += KNACK;
+    S.score += KNACK;
+    gave(S, p, f, { pts: KNACK });
   });
   inspire(S, f.slots[0].size === 2 ? 1 : 0.6);
   if (f === S.cat) return;
@@ -251,7 +254,7 @@ export function cuddle(S, p, f) {
   S.cuddles++;
   p.heading = Math.atan2(f.x - p.x, f.z - p.z);
   p.cheer = 0.6;
-  const more = p.trait === 'pj' ? 3 : 0;
+  const more = p.trait === 'pj' ? KNACK : 0;
   S.extra += more;
   earn(S, CUDDLE + more, f, { y: clearOf(S, f, 1.7) });
   if (more) gave(S, p, f, { pts: more });

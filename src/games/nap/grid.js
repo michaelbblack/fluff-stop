@@ -11,8 +11,8 @@ export const SHAPES = {
   sheep: { w: 2, h: 2, size: 1.75 },
   capybara: { w: 3, h: 2, size: 2.1 },
 };
-export const PAY = [5, 10, 30, 300], // what somebody without a gap beside them pays, by hearts
-  FULL = 300; // the quilt is full
+export const PAY = [2, 5, 10, 100], // what somebody without a gap beside them pays, by hearts
+  FULL = 100; // the quilt is full
 export const at = (c, r) => r * NX + c,
   midX = c => X0 + (c + 0.5) * CELL,
   midZ = r => Z0 + (r + 0.5) * CELL,

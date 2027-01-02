@@ -1,10 +1,49 @@
-// Bee, PJ and Kiko: anatomy, grooming and markings, worked from photographs. Rest pose, metres, facing +Z, +X = the cat's left.
+// Anatomy and grooming for everyone who works here, and Bee, PJ and Kiko themselves, worked from photographs. The other cats are in
+// cat-friends.js, the dogs in dog-sculpt.js. Rest pose, metres, facing +Z, +X = the animal's left.
 import { E, C } from './chars-bake.js';
 import { col, ell, ss, mix } from './chars-species.js';
 const { abs, max, min, sin, hypot, sign } = Math,
   NO = -0.2;
 
-// o: head width, muzzle, cheek fullness, paws, feet, ears {base, tip, r}, tail {r, pts}, build
+// skull, brows, cheeks, long nose bridge, whisker pads, chin
+const catHead = (H, j, m) => [
+  E('head', 'head', [0, 0.965, -0.03], [0.212 * H, 0.178, 0.2], { k: 0.06 }),
+  E('head', 'head', [0.118 * H, 0.872, 0.035], [0.118 * j, 0.108, 0.125], { m: 1, k: 0.09 }),
+  C('head', 'head', [0.045, 1.012, 0.135], [0.15 * H, 0.992, 0.098], 0.046, 0.04, { m: 1, k: 0.05 }),
+  C('head', 'bridge', [0, 1.0, 0.125], [0, 0.892, 0.222], 0.056, 0.037 * m, { k: 0.05 }),
+  E('head', 'muzzle', [0.036 * m, 0.838, 0.205], [0.05 * m, 0.041 * m, 0.05 * m], { m: 1, k: 0.028 }),
+  E('head', 'muzzle', [0, 0.794, 0.178], [0.043 * m, 0.034, 0.046], { k: 0.03 }),
+  E('head', 'head', [0.099 * H, 0.93, 0.2], [0.05, 0.042, 0.05], { m: 1, k: 0.045, sub: 1 }),
+];
+function cup(e) {
+  const [bx, by, bz] = e.base,
+    [tx, ty, tz] = e.tip,
+    L = (a, b, u) => a + (b - a) * u;
+  return [
+    C('earL', 'ear', [bx, by, bz], [L(bx, tx, 0.55), L(by, ty, 0.55), L(bz, tz, 0.55)], e.r, e.r * 0.58, {
+      m: 1,
+      k: 0.05,
+      flat: 0.5,
+    }),
+    C('earL', 'ear', [L(bx, tx, 0.5), L(by, ty, 0.5), L(bz, tz, 0.5)], [tx, ty, tz], e.r * 0.63, 0.012, {
+      m: 1,
+      k: 0.02,
+      flat: 0.5,
+    }),
+    C(
+      'earL',
+      'ear',
+      [L(bx, tx, 0.16) + 0.004, L(by, ty, 0.16), bz + 0.052],
+      [L(bx, tx, 0.8) + 0.004, L(by, ty, 0.8), L(bz, tz, 0.8) + 0.026],
+      e.r * 0.66,
+      0.012,
+      { m: 1, k: 0.014, flat: 0.62, sub: 1 },
+    ),
+  ];
+}
+
+// o: head width, muzzle, cheek fullness, paws, feet, ears {base, tip, r}, tail {r, pts}, build, belly (hangs low between short legs),
+// skull (the primitives of a head that is not a cat's), noseAt [y, z], lips (y), eyeAt [x, y]
 function anatomy(o) {
   const w = o.build,
     P = [],
@@ -28,6 +67,7 @@ function anatomy(o) {
       E('body', 'torso', [0.104 * u, 0.31, -0.085 * u], [0.15 * u, 0.146, 0.158 * u], { m: 1, k: 0.03 }),
       E('body', 'torso', [0, 0.35, -0.1 * u], [0.15 * u, 0.13, 0.14 * u], { k: 0.08 }),
     );
+  if (o.belly) P.push(E('body', 'torso', [0, 0.25, 0.01], [0.17 * w, o.belly, 0.165 * w], { k: 0.07 }));
   // arms: shoulder, forearm, wrist, palm and four toes (modelled held out, chars.js rests them)
   P.push(
     C('armL', 'arm', [0.128, 0.612, 0.0], [0.262, 0.528, 0.022], 0.066 * w, 0.05 * w, { m: 1, k: 0.05 }),
@@ -78,41 +118,11 @@ function anatomy(o) {
         { m: 1, k: 0.007 * f },
       ),
     );
-  // skull, brows, cheeks, long nose bridge, whisker pads, chin
-  P.push(
-    E('head', 'head', [0, 0.965, -0.03], [0.212 * H, 0.178, 0.2], { k: 0.06 }),
-    E('head', 'head', [0.118 * H, 0.872, 0.035], [0.118 * j, 0.108, 0.125], { m: 1, k: 0.09 }),
-    C('head', 'head', [0.045, 1.012, 0.135], [0.15 * H, 0.992, 0.098], 0.046, 0.04, { m: 1, k: 0.05 }),
-    C('head', 'bridge', [0, 1.0, 0.125], [0, 0.892, 0.222], 0.056, 0.037 * o.muz, { k: 0.05 }),
-    E('head', 'muzzle', [0.036 * o.muz, 0.838, 0.205], [0.05 * o.muz, 0.041 * o.muz, 0.05 * o.muz], { m: 1, k: 0.028 }),
-    E('head', 'muzzle', [0, 0.794, 0.178], [0.043 * o.muz, 0.034, 0.046], { k: 0.03 }),
-    E('head', 'head', [0.099 * H, 0.93, 0.2], [0.05, 0.042, 0.05], { m: 1, k: 0.045, sub: 1 }),
-  );
+  if (o.skull) P.push(...o.skull);
+  else P.push(...catHead(H, j, o.muz));
   // ears: a leaning blade, hollowed from the front into a cup
-  const [bx, by, bz] = e.base,
-    [tx, ty, tz] = e.tip,
-    L = (a, b, u) => a + (b - a) * u;
-  P.push(
-    C('earL', 'ear', [bx, by, bz], [L(bx, tx, 0.55), L(by, ty, 0.55), L(bz, tz, 0.55)], e.r, e.r * 0.58, {
-      m: 1,
-      k: 0.05,
-      flat: 0.5,
-    }),
-    C('earL', 'ear', [L(bx, tx, 0.5), L(by, ty, 0.5), L(bz, tz, 0.5)], [tx, ty, tz], e.r * 0.63, 0.012, {
-      m: 1,
-      k: 0.02,
-      flat: 0.5,
-    }),
-    C(
-      'earL',
-      'ear',
-      [L(bx, tx, 0.16) + 0.004, L(by, ty, 0.16), bz + 0.052],
-      [L(bx, tx, 0.8) + 0.004, L(by, ty, 0.8), L(bz, tz, 0.8) + 0.026],
-      e.r * 0.66,
-      0.012,
-      { m: 1, k: 0.014, flat: 0.62, sub: 1 },
-    ),
-  );
+  if (!e.drop) P.push(...cup(e));
+  else P.push(...e.drop);
   // tail: one smooth curve through three bones
   const B3 = ['t1', 't1', 't2', 't2', 't3', 't3', 't3'],
     q = t.pts;
@@ -125,7 +135,8 @@ function anatomy(o) {
   return P;
 }
 const ear = (o, c) => {
-  // [0..1 up the ear, signed distance inside the cup]
+  // [0..1 up the ear, signed distance inside the cup]. An ear that hangs down shows none of it
+  if (o.ear.drop) return [0, NO, 0];
   const { base: a, tip: b, r } = o.ear,
     dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -141,14 +152,17 @@ const ear = (o, c) => {
     min(1, max(0, (u - 0.004 + hw) / (2 * hw))),
   ];
 };
-const EYE = o => [0.099 * o.head, 0.93],
+const EYE = o => o.eyeAt || [0.099 * o.head, 0.93],
   eyeD = (o, c) => {
     const [x, y] = EYE(o);
     return hypot((abs(c.x) - x) / 1.12, c.y - y);
   };
 
-const cat = (o, x) => {
+/** Somebody who works here: the numbers of their anatomy, and what else makes them who they are. */
+export const sculpt = (o, x) => {
   const q = o.tail.pts,
+    [ny, nz] = o.noseAt || [0.885, 0.245],
+    ly = o.lips || 0.826,
     sp = {
       kind: 'staff',
       real: 1,
@@ -163,7 +177,7 @@ const cat = (o, x) => {
         body: [0, 0.3, 0],
         chest: [0, 0.46, 0],
         head: [0, 0.74, -0.01],
-        earL: [o.ear.base[0], o.ear.base[1] - 0.01, o.ear.base[2]],
+        earL: o.ear.hinge || [o.ear.base[0], o.ear.base[1] - 0.01, o.ear.base[2]],
         armL: [0.128, 0.612, 0],
         foreL: [0.262, 0.528, 0.022],
         legL: [0.1, 0.28, 0],
@@ -186,9 +200,10 @@ const cat = (o, x) => {
         l +=
           hd *
             (0.026 +
-              0.03 * ss(0.1, 0.22, abs(c.x)) * ss(1.02, 0.9, c.y) -
+              0.03 * (o.ruff || 1) * ss(0.1, 0.22, abs(c.x)) * ss(1.02, 0.9, c.y) -
               0.013 * front * ss(0.2, 0.05, abs(c.x)) * ss(1.06, 0.98, c.y)) +
           t.muzzle * -0.004;
+        if (o.ear.drop) l += t.ear * (o.ear.fur || 0.006);
         const [v, ins, across] = ear(o, c);
         if (t.ear > 0.3) {
           l *= 1 - 0.45 * ss(0.6, 1, v);
@@ -196,9 +211,9 @@ const cat = (o, x) => {
         }
         const ed = eyeD(o, c);
         if (hd > 0.3 && c.nz > 0) l *= 0.26 + 0.74 * ss(sp.eyes.r * 0.92, sp.eyes.r * 1.55, ed);
-        const nd = hypot(c.x * 1.1, c.y - 0.885, c.z - 0.245);
+        const nd = hypot(c.x * 1.1, c.y - ny, c.z - nz);
         if (nd < 0.1) l *= 0.3 + 0.7 * ss(0.03, 0.09, nd);
-        if (hd > 0.3 && c.nz > 0.2) l *= 0.45 + 0.55 * ss(0.008, 0.03, abs(c.y - 0.826) + max(0, abs(c.x) - 0.055) * 2); // short along the lips
+        if (hd > 0.3 && c.nz > 0.2) l *= 0.45 + 0.55 * ss(0.008, 0.03, abs(c.y - ly) + max(0, abs(c.x) - 0.055) * 2); // short along the lips
         const behind = o.rump ? ss(0.0, -0.1, c.z) * ss(0.47, 0.4, c.y) * (t.torso + t.leg) : 0;
         if (t.torso + t.arm > 0.4 && c.y < 0.71 && c.y > 0.2 && abs(c.x) < 0.2)
           l *= 1 - (1 - behind) * (o.waist ? ss(0.58, 0.48, c.y) : ss(0.71, 0.64, c.y)) * (c.nz > -0.5 ? 0.74 : 0.4); // pressed flat by the apron
@@ -217,7 +232,7 @@ const cat = (o, x) => {
           if (o.rump) l *= 0.4 + 0.6 * ss(0.06, 0.3, hypot(c.x - q[0][0], c.y - q[0][1], c.z - q[0][2])); // slim where it leaves the rump
         } // brush the tail to a point
         if (hd > 0.3 && c.nz > 0)
-          l = l + (0.0032 - l) * ss(1.25, 0.85, hypot(c.x / (0.036 * o.muz), (c.y - 0.81) / 0.034)); // room for a smile
+          l = l + (0.0032 - l) * ss(1.25, 0.85, hypot(c.x / (0.036 * o.muz), (c.y - ly + 0.016) / 0.034)); // room for a smile
         r.len = l * (o.coat || 1) * (t.paw + t.foot > 0.5 ? 0.9 : 1);
         r.gain = 0.5 * (1 - t.torso);
         r.thin = t.ear * ss(0, 0.35, v);
@@ -252,18 +267,19 @@ const cat = (o, x) => {
         if (hd > 0.02) {
           const up = ss(0.86, 0.93, c.y),
             dx = c.x * (1.6 - 0.8 * up),
-            dy = c.y - (up > 0.5 ? 0.86 : 0.87),
-            dz = c.z - 0.25,
+            dy = c.y - (up > 0.5 ? 0.86 : 0.87) - ny + 0.885,
+            dz = c.z - nz - 0.005,
             l = hypot(dx, dy, dz) || 1;
           g.x += (dx / l) * hd;
           g.y += (dy / l - 0.22 * (1 - up)) * hd;
           g.z += (dz / l) * hd;
         }
-        if (t.ear > 0.1) {
+        if (o.ear.drop) g.y -= 2.4 * t.ear;
+        else if (t.ear > 0.1) {
           g.x += s * (o.ear.tip[0] - o.ear.base[0]) * 4 * t.ear;
           g.y += (o.ear.tip[1] - o.ear.base[1]) * 4 * t.ear;
         }
-        if (t.ear > 0.3) {
+        if (t.ear > 0.3 && !o.ear.drop) {
           const [, ins, a] = ear(o, c);
           if (ins > 0) {
             g.x += s * 1.6 * (1 - a);
@@ -280,9 +296,9 @@ const cat = (o, x) => {
     };
   return sp;
 };
-const lit = (r, c, o, p) => {
-  // shared colouring: skin inside the ears, paler lips
-  if (c.t.ear > 0.2) {
+/** Shared colouring: skin inside the ears. */
+export const lit = (r, c, o, p) => {
+  if (c.t.ear > 0.2 && !o.ear.drop) {
     const [, d, a] = ear(o, c);
     r.C = mix(col(p.skin), col(p.earHair), 0.85 * (1 - a) ** 1.6);
     r.f2 = d - 0.006;
@@ -313,7 +329,7 @@ const bo = {
     ],
   },
 };
-export const BEE = cat(bo, {
+export const BEE = sculpt(bo, {
   mood: 'bee',
   eyes: { r: 0.072, up: 0.46, lo: 0.7, tilt: 0.1, slant: 0.24, pupil: 0.62 },
   mouth: { frown: 1 },
@@ -386,13 +402,13 @@ const jo = {
     ],
   },
 };
-const solid = (p, r) => {
+export const solid = (p, r) => {
   r.A = col(p.A);
   r.B = col(p.B);
   r.C = col(p.C);
   r.f1 = r.f2 = NO;
 };
-export const PJ = cat(jo, {
+export const PJ = sculpt(jo, {
   mood: 'pj',
   waistApron: true,
   eyes: { r: 0.077, up: 0.58, lo: 0.7, tilt: 0.12, slant: 0.06, pupil: 0.66 },
@@ -452,7 +468,7 @@ const ko = {
     ],
   },
 };
-export const KIKO = cat(ko, {
+export const KIKO = sculpt(ko, {
   mood: 'kiko',
   sunny: 0.25,
   eyes: { r: 0.081, up: 0.74, lo: 0.74, tilt: 0.1, slant: 0, pupil: 0.68 },
@@ -485,4 +501,3 @@ export const KIKO = cat(ko, {
     lit(r, c, ko, p);
   },
 });
-export const CATS = { bee: BEE, pj: PJ, kiko: KIKO };

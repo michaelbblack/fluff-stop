@@ -167,6 +167,8 @@ const NTH = ['first', 'second', 'third'],
 export default {
   hook: 'Three tickets for every tram. Who is still missing?',
   words: 'We have two bunnies already. The capybara is on this tram: ask them first!',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'postcards',
     name: 'Postcards',

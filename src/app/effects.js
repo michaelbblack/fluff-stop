@@ -57,7 +57,7 @@ const SAYS = {
   sunny: ['Good catch!', () => 'Zoomies for both'],
   marmalade: ['Sunny spot!', e => (e.sec ? saved(e) : 'Drying all by themselves')],
   patches: ['Work of art!', e => (e.pts ? `+${e.pts}${e.hearts ? ' and a heart' : ''}` : saved(e))],
-  juniper: ['So calm…', () => 'Baths and drying go faster near Juniper'],
+  juniper: ['So calm…', e => (e.pts ? `+${e.pts} from Juniper` : 'Baths and drying go faster near Juniper')],
   crumpet: ['Heel!', () => 'Trotting faster'],
   ranger: ['Everyone in!', e => `+${e.pts} from Ranger`],
   koda: ['', null],

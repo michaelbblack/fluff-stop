@@ -1,8 +1,14 @@
 // What there is to do and what it is worth: every ball still missing, the roads, cuddles, a big ball to lean on. The helper picks from it, and so do the hints.
 import { clamp, dist } from '../common.js';
 import { NEED, ballOf, growing, pace } from './balls.js';
-import { BALL, VISIT, WHOLE, openOnes, ringOf } from './friends.js';
+import * as pays from './friends.js';
+import { UNIT, openOnes, ringOf } from './friends.js';
 import { far, field, starts, white, whiteness } from './plan.js';
+// the weights below were found with small numbers, and only their ratio counts
+const small = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v / UNIT])),
+  BALL = small(pays.BALL),
+  WHOLE = small(pays.WHOLE),
+  VISIT = small(pays.VISIT);
 
 // Which of the two is a bot was last seen on which tick, and what size it is after. Kept beside the day, so the day itself stays clean.
 const driven = new WeakMap();

@@ -5,7 +5,7 @@ import { ev, gave, guestById } from './events.js';
 import { REST, cap, follow, followersOf, inviteable, needOf, parade, say } from './guests.js';
 import { CS, GW, GX0, GZ0, cell, inPool, openCell, solid } from './paths.js';
 import { askFriends, stepUp } from './friends.js';
-import { brewRate, dryerRate, dryerTime, knack, spared } from './gifts.js';
+import { brewRate, dryerRate, dryerTime, embers, knack, spared } from './gifts.js';
 import { GIFT, RULES, SPECIES, timeOf } from './rules.js';
 import { empty, filled } from './state.js';
 import { snapTo } from './tick.js';
@@ -570,6 +570,7 @@ export function doA(S, p, t) {
       return;
     case 'stoke':
       S.pools[t.i].warm = 1;
+      S.pools[t.i].embers = embers(p);
       p.item = null;
       ev(S, 'stoke', L.pools[t.i], { p: p.i, i: t.i });
       return;
@@ -890,6 +891,7 @@ export function land(S, t) {
     for (let i = 0; i < L.pools.length; i++)
       if (inPool(L.pools[i], t.x, t.z, 0.3) && has('stove')) {
         S.pools[i].warm = 1;
+        S.pools[i].embers = embers(S.players[t.by]);
         return ev(S, 'stoke', L.pools[i], { p: t.by, i });
       }
   for (let i = 0; i < S.belts.length; i++) {

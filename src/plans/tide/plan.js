@@ -2,9 +2,9 @@
 // its highest row, tummy-deep one row lower and chin-deep below that. Where somebody sits is what pays.
 import { LEVEL as L } from '../../level.js';
 import { ev, guestById } from '../../sim/events.js';
-import { followersOf } from '../../sim/guests.js';
+import { cap, followersOf, soothe } from '../../sim/guests.js';
 import { DT } from '../../sim/rules.js';
-import { rate } from '../../sim/gifts.js';
+import { dryerRate, rate } from '../../sim/gifts.js';
 import { startWork } from '../../sim/actions.js';
 
 export const LIKES = { bunny: 1, panda: 2, sheep: 2, duck: 3, capybara: 3 }, // which depth is just right
@@ -67,6 +67,8 @@ const suits = (S, g, r) => nextAt(S, r)?.depth === LIKES[g.species];
 export default {
   hook: 'Toes, tummy or chin? The sea decides how deep, you decide where.',
   words: 'The sea comes up to the starfish. Bunnies there, sheep one row lower, ducks below that.',
+  /** When to press the camera, for the plan page: this is where the gardens differ most. */
+  when: 'Take it as soon as one guest is ready. Company adds nothing here',
   trick: {
     icon: 'tide',
     name: 'The tide',
@@ -211,7 +213,7 @@ export default {
     });
   },
   /** Nobody minds waiting for the sea. */
-  dries: (S, g) => rate(S.players[g.sat ?? 0], 'dryer') / DRY[g.species],
+  dries: (S, g) => (dryerRate(S.players[g.sat ?? 0]) * soothe(S, g)) / DRY[g.species],
   on(S, e) {
     if (e.type === 'out') guestById(S, e.g).log.out = S.time;
     if (e.type === 'photo') {
@@ -293,7 +295,7 @@ export default {
       } else if (sea.dig.has(k) && n.in > DIG + 2 && !(o.work?.kind === 'dig' && o.work.i === k))
         add(fl.some(g => !g.soaked && suits(S, g, q.r)) ? 88 : 62, J(at.x, at.z - 0.7, 'a', ['dig'], 0.35, at));
     });
-    const room = (p.role === 'host' ? 3 : 2) - fl.length;
+    const room = cap(p) - fl.length;
     if (room <= 0) return;
     for (const g of S.guests) {
       if (g.state === 'plot' && g.free && g.soaked && S.mats.some(m => m === null || guestById(S, m)?.wet === 0))

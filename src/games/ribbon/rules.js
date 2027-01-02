@@ -72,7 +72,7 @@ import { arrive, stepGuests } from './guests.js';
 import { len } from './lines.js';
 import { mender } from './plan.js';
 import { BELL, POSTS, RUGS, STANDS, nightOf } from './night.js';
-import { EARLY, emptySky, FIRST, PTS } from './sky.js';
+import { EARLY, emptySky, FIRST, PTS, UNIT } from './sky.js';
 export { createBot } from './bot.js';
 export { lesson } from './lesson.js';
 export { hint, tally } from './words.js';
@@ -193,7 +193,7 @@ const bellOpen = S =>
 const earlyPts = S =>
   S.sky.asleep.length < EARLY.pairs
     ? 0
-    : Math.min(EARLY.most, Math.floor(Math.max(0, S.dayLength - S.time) / 10 + 1e-6) * PTS.early);
+    : Math.min(EARLY.most, Math.floor(Math.max(0, S.dayLength - S.time) / 10 + 1e-6) * PTS.early) * UNIT;
 const atHome = (S, q) => S.ribbons[q.ribbon]?.ends.some(E => E.at === 'stand');
 const rugFor = (S, p) => S.rugs.find(q => q.here && !q.asleep && dist(p, q) < 1.7);
 
@@ -240,7 +240,7 @@ function doWork(S, p, b) {
     p.work = null;
     return;
   }
-  w.p += DT * rate(p, w.act === 'pet' ? 'pet' : 'weave');
+  w.p += DT * rate(p, w.act === 'pet' ? 'pet' : 'weave') * (w.act !== 'pet' && p.trait === 'ranger' ? GIFTS.knots : 1);
   p.workP = Math.min(1, w.p / w.need);
   if (w.p < w.need) return;
   p.work = null;
