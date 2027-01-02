@@ -25,7 +25,7 @@ function cup(e) {
       k: 0.05,
       flat: 0.5,
     }),
-    C('earL', 'ear', [L(bx, tx, 0.5), L(by, ty, 0.5), L(bz, tz, 0.5)], [tx, ty, tz], e.r * 0.63, 0.012, {
+    C('earL', 'ear', [L(bx, tx, 0.5), L(by, ty, 0.5), L(bz, tz, 0.5)], [tx, ty, tz], e.r * 0.63, e.point || 0.012, {
       m: 1,
       k: 0.02,
       flat: 0.5,

@@ -115,7 +115,8 @@ export function catAttributes(bk) {
     N.set(c.nx, c.ny, c.nz);
     g.normalize().addScaledVector(N, -g.dot(N));
     if (sp.o.tail.bush) g.multiplyScalar(1 - 0.5 * c.t.tail);
-    g.multiplyScalar(1 - 0.72 * c.t.ear - 0.4 * c.t.arm * (Math.abs(c.x) < 0.2 ? 1 : 0));
+    // it stands up more where the body bends: fur that lies flat across a joint ends up under the skin once the joint moves
+    g.multiplyScalar(1 - 0.72 * c.t.ear - 0.6 * (c.t.arm + (c.t.paw || 0)) - 0.5 * (c.t.bridge || 0));
     const l = g.length();
     if (l > 0.92) g.multiplyScalar(0.92 / l);
     fur.set([g.x, g.y, g.z, o.len], v * 4);
