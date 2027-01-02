@@ -9,7 +9,7 @@ import { startWork } from '../../sim/actions.js';
 
 export const LIKES = { bunny: 1, panda: 2, sheep: 2, duck: 3, capybara: 3 }, // which depth is just right
   DEPTH = ['', 'toes', 'tummy', 'chin'],
-  RIGHT = 130;
+  RIGHT = 150;
 // The sea stands high from each of these times for STAND seconds. It takes UP to get there and DOWN to go out again.
 export const HIGH = [36, 76, 116, 156, 196],
   UP = 6,
@@ -70,7 +70,7 @@ export default {
   trick: {
     icon: 'tide',
     name: 'The tide',
-    text: 'Dig a hollow in the sand and seat a guest before the sea comes. At the depth they like best they pay 130 more.',
+    text: 'Dig a hollow in the sand and seat a guest before the sea comes. At the depth they like best they pay 150 more.',
   },
   visit: [
     ['tide', 'Look how far the sea will come'],

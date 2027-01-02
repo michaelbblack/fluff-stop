@@ -4,7 +4,7 @@ import { createRequire } from 'module';
 import path from 'path';
 const { chromium } = createRequire('/')('playwright');
 const only = process.argv[2],
-  LAPS = +(process.argv[3] || 42);
+  LAPS = +(process.argv[3] || 54);
 const b = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
@@ -599,7 +599,7 @@ async function loops() {
   }
   ok(`${LAPS} gardens, three stars or more in each ${lost}`, !lost.length);
   ok(`no shader comes late ${tardy}`, !tardy.length);
-  if (rows.length < 6) return ok('at least 42 of them, to compare', false);
+  if (rows.length < 6) return ok('at least 54 of them, to compare', false);
   // after three laps every day of every garden has been seen once. From then on each lap is held against the same days three laps before
   for (const n in rows[0]) {
     // animals wait to be used again, so a busier day than any before may still add a few of them
