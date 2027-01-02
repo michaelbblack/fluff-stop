@@ -11,12 +11,12 @@ export const LIKES = { bunny: 1, panda: 2, sheep: 2, duck: 3, capybara: 3 }, // 
   DEPTH = ['', 'toes', 'tummy', 'chin'],
   RIGHT = 130;
 // The sea stands high from each of these times for STAND seconds. It takes UP to get there and DOWN to go out again.
-const HIGH = [36, 76, 116, 156, 196],
+export const HIGH = [36, 76, 116, 156, 196],
   UP = 6,
   STAND = 7,
   DOWN = 8,
-  LOW = 5.9, // where the edge of the water rests in between
   DIG = 4.5;
+export const LOW = 5.9; // where the edge of the water rests in between
 // How far up each of the five comes: the row it just reaches. Never two in a row that have something for everybody.
 const DAYS = [
   [2, 4, 1, 3, 2],
@@ -26,13 +26,14 @@ const DAYS = [
 ];
 const hash = book => book.slice(0, 12).reduce((a, g) => (a * 31 + g[2].length * 7 + g[2].charCodeAt(0)) % 9973, 7);
 export const topsOf = book => DAYS[hash(book) % DAYS.length];
-const rowZ = r => L.sand.rows[r - 1],
+export const rowZ = r => L.sand.rows[r - 1],
   edgeAt = top => rowZ(top) - 0.55;
 const smooth = u => u * u * (3 - 2 * u);
 /** Where the edge of the water is at this time of the day: the smaller z, the further up the beach. */
 export function seaAt(S, t = S.time) {
-  for (let k = 0; k < HIGH.length; k++) {
-    const u = t - HIGH[k];
+  const H = S.tide.high;
+  for (let k = 0; k < H.length; k++) {
+    const u = t - H[k];
     if (u < -UP || u > STAND + DOWN) continue;
     const full = edgeAt(S.tide.tops[k]),
       q = u < 0 ? 1 + u / UP : u < STAND ? 1 : 1 - (u - STAND) / DOWN;
@@ -44,13 +45,13 @@ export function seaAt(S, t = S.time) {
 export const deepAt = (S, z) => Math.max(0, (z - S.tide.sea) / 1.15 + 0.52) * (z > S.tide.sea ? 1 : 0);
 /** The next time the sea comes over this row, or null: { k, depth, in: seconds until it is there }. */
 export function nextAt(S, r, from = S.time) {
-  for (let k = 0; k < HIGH.length; k++)
-    if (S.tide.tops[k] <= r && from < HIGH[k] - 1.5)
-      return { k, depth: r - S.tide.tops[k] + 1, in: HIGH[k] - 1.5 - from };
+  const H = S.tide.high;
+  for (let k = 0; k < H.length; k++)
+    if (S.tide.tops[k] <= r && from < H[k] - 1.5) return { k, depth: r - S.tide.tops[k] + 1, in: H[k] - 1.5 - from };
   return null;
 }
 /** The one on the post: the next high water that is still to come. */
-export const coming = S => HIGH.findIndex(h => S.time < h + STAND);
+export const coming = S => S.tide.high.findIndex(h => S.time < h + STAND);
 const spots = () => L.sand.spots,
   spotZ = q => rowZ(q.r),
   dryNow = (S, r) => S.tide.sea > rowZ(r) + 0.5;
@@ -71,21 +72,110 @@ export default {
     name: 'The tide',
     text: 'Dig a hollow in the sand and seat a guest before the sea comes. At the depth they like best they pay 130 more.',
   },
+  visit: [
+    ['tide', 'Look how far the sea will come'],
+    ['dig', 'Dig a hollow on the right row'],
+    ['tummy', 'Seat a guest before the wave'],
+    ['sun', 'Dry them in the sun'],
+    ['camera', 'Then the photo'],
+  ],
   pay: { base: 40, heart: 20, crown: 0, group: [0] },
   labels: { right: 'Just the right depth' },
+  drying: 'sun',
+  kinds: {
+    bunny: 'Likes wet toes. Dries in no time.',
+    panda: 'Likes it up to the tummy.',
+    sheep: 'Likes it up to the tummy. So much wool to dry!',
+    duck: 'Likes it up to the chin, of course.',
+    capybara: 'Likes it up to the chin. Very zen about waiting.',
+  },
   rules: { dryer: 1.15 },
   pace: { room: 5, most: 7 },
   bonus: (S, g) => ({ right: g.right ? RIGHT : 0 }),
   guests: book => book.map(([species, variant, name]) => [species, variant, name, null, null]),
 
+  /** High water, on the clock. */
+  dial: S => (S.tide?.high === HIGH ? HIGH.map(h => [(h - 1.5) / S.dayLength, (h + STAND) / S.dayLength]) : []),
+  results(S) {
+    const n = S.served.filter(g => g.parts.right).length;
+    return S.served.length ? [['Just the right depth', `${n} of ${S.served.length}`]] : [];
+  },
+  missed(S) {
+    const lost = S.served.filter(g => !g.parts.right).length * RIGHT;
+    return lost ? [[lost, 'guests at another depth']] : [];
+  },
+  next(S, { gap, star }) {
+    const no = S.served.filter(g => !g.parts.right),
+      dry = no.filter(g => !g.bath).length;
+    return (
+      (dry * 2 > no.length
+        ? `${dry} guest${dry > 1 ? 's' : ''} had the warm pool instead of the sea. Dig for the next wave as soon as one goes out.`
+        : `The right depth pays ${RIGHT} more, and ${no.length} guest${no.length === 1 ? '' : 's'} sat on another row.`) +
+      ` ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`
+    );
+  },
+  praise: S =>
+    S.served.filter(g => g.parts.right).length * 2 < S.served.length
+      ? null
+      : 'Nearly everybody had just the depth they like.',
+  tips: {
+    wait: null, // they wait for the sea, and that is no trouble to anybody
+    pool: null,
+    photo: { text: 'dry, waiting for a photo', tip: 'Nobody pays more for company here. Take the photo at once.' },
+  },
+  cheer: (e, S) => {
+    const now = S.served.filter(g => g.photo === S.photos.at(-1)?.time);
+    return [
+      `${now.length && now.every(g => g.parts.right) ? 'Just right!' : 'Lovely!'} +${e.total}`,
+      e.bonus ? 'Both of you in it!' : '',
+    ];
+  },
+  album: q => (q.right ? 'tide' : null),
+  /** The depth they like, until they have had it. */
+  want(S, g) {
+    if (!g.soaked) return [DEPTH[LIKES[g.species]], ['', 'Toes deep', 'Tummy deep', 'Chin deep'][LIKES[g.species]]];
+    return g.wet > 0 ? ['sun', 'Dry in the sun'] : null;
+  },
+  bubble(S, g) {
+    if (g.state === 'plot') {
+      if (g.soaked) return { icon: 'sun', text: 'Into the sun' };
+      if (g.bath) return false;
+      return { icon: DEPTH[LIKES[g.species]], cls: 'small' };
+    }
+    if (g.state === 'toPlot') return { icon: DEPTH[LIKES[g.species]], cls: 'small' };
+    if (g.soaked || !['wait', 'idle', 'follow', 'arrive'].includes(g.state)) return null;
+    const d = LIKES[g.species];
+    return g.state === 'idle'
+      ? { icon: DEPTH[d], text: ['', 'Toes', 'Tummy', 'Chin'][d] }
+      : { icon: DEPTH[d], cls: 'small' };
+  },
+  look: (S, g) => (g.state === 'plot' && !g.bath ? { x: g.x, y: 0, z: 12 } : null),
+  /** How much higher than the sand they sit: a little down in a hollow, and up to where they like it in the sea. */
+  stand(S, g, ch) {
+    if (g.state !== 'plot') return 0;
+    const sand = -L.slope.k * (g.z - L.slope.z0),
+      sea = -L.slope.k * (S.tide.sea - L.slope.z0);
+    if (!g.bath || g.soaked || S.tide.sea > g.z) return -0.07;
+    return sea - sand - ch.waterline * [0, 0.26, 0.62, 1, 0.8][g.bath] + 0.02 * Math.sin(S.time * 1.9 + g.id);
+  },
+  say(S, i, j) {
+    const a = j.acts?.[0],
+      n = Number.isFinite(j.fz) ? nextAt(S, L.sand.rows.findIndex(z => z === j.fz) + 1) : null;
+    if (a === 'dig' && n) return `Dig here: the next wave is ${DEPTH[Math.min(3, n.depth)]} deep on this row`;
+    if (a === 'seat' && n) return 'Seat them here before the sea comes';
+    return null;
+  },
+  why: () => 'The sea is on its way. Somebody can sit in the warm pool meanwhile',
+
   begin(S) {
-    S.tide = { tops: topsOf(S.book), sea: LOW, dug: spots().map(() => 0), who: spots().map(() => null) };
+    S.tide = { high: HIGH, tops: topsOf(S.book), sea: LOW, dug: spots().map(() => 0), who: spots().map(() => null) };
   },
   tick(S) {
     const T = S.tide,
       was = T.sea;
     T.sea = seaAt(S);
     const up = T.sea < was;
+    if (up && was >= LOW) ev(S, 'tide', { x: 0, z: LOW }, { top: T.tops[coming(S)] });
     spots().forEach((q, i) => {
       const z = spotZ(q),
         g = guestById(S, T.who[i]);
@@ -121,9 +211,17 @@ export default {
     });
   },
   /** Nobody minds waiting for the sea. */
-  dries: (S, g) => (rate(S.players[g.sat ?? 0], 'dryer') * 1) / DRY[g.species],
+  dries: (S, g) => rate(S.players[g.sat ?? 0], 'dryer') / DRY[g.species],
   on(S, e) {
     if (e.type === 'out') guestById(S, e.g).log.out = S.time;
+    if (e.type === 'photo') {
+      const q = S.photos.at(-1);
+      q.right = S.served.filter(g => g.photo === q.time).every(g => g.parts.right);
+    }
+    if (e.type === 'place') {
+      const g = guestById(S, S.mats[L.mats.findIndex(m => m.x === e.x && m.z === e.z)]);
+      if (g) g.sat = e.p; // whose towel it was
+    }
   },
 
   actions(S, p, c, near, button) {
@@ -163,7 +261,7 @@ export default {
     return true;
   },
   busy: { dig: 'Digging' },
-  strokes: { dig: { gap: 0.42, rumble: 0.35, bits: 'sand' } },
+  strokes: { dig: { gap: 0.42, rumble: [0.3, 0.14, 80], bits: 'dash', sound: 'towel' } },
   work(S, p, w) {
     if (w.kind !== 'dig') return false;
     const T = S.tide;
@@ -262,8 +360,8 @@ function sortOut(S) {
       if (T.dug[best[1]] < 1) dig.add(best[1]);
     } else {
       // no place of theirs in the next wave or two: a later one, if it comes soon enough, or the warm pool
-      const later = HIGH.findIndex((h, k) => h - 8 > S.time && T.tops[k] + LIKES[g.species] - 1 <= 4),
-        soon = later >= 0 && HIGH[later] - S.time < 50;
+      const later = T.high.findIndex((h, k) => h - 8 > S.time && T.tops[k] + LIKES[g.species] - 1 <= 4),
+        soon = later >= 0 && T.high[later] - S.time < 50;
       if (!soon || here.length > 5) pool.add(g.id);
     }
   }

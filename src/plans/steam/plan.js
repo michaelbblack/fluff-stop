@@ -50,8 +50,72 @@ export default {
   },
   pay: { base: 40, heart: 20, crown: 0, group: [0] },
   labels: { steam: 'Dried in the steam', bloom: 'Every bud used' },
+  drying: 'steam',
+  /** The same for everybody: what their bath gives, and what their coat needs. */
+  kinds: Object.fromEntries(
+    Object.keys(BUDS).map(k => [k, `Bath gives ${BUDS[k]} buds of steam. Coat needs ${NEEDS[k]}.`]),
+  ),
   rules: { press: 2.5 },
   pace: { room: 5, most: 7 },
+  visit: [
+    ['water', 'Seat a guest under a damp one'],
+    ['fizz', 'Pour, and the steam rises'],
+    ['steam', 'It dries whoever is on the sofa'],
+    ['camera', 'Then the photo on the roof'],
+  ],
+  results(S) {
+    const all = S.served.length,
+      n = S.served.filter(g => g.parts.steam).length,
+      b = S.served.filter(g => g.parts.bloom).length;
+    return all
+      ? [
+          ['Dried in the steam', `${n} of ${all}`],
+          ['Lilies in full bloom', `${b}`],
+        ]
+      : [];
+  },
+  missed(S) {
+    const fire = S.served.filter(g => !g.parts.steam),
+      waste = S.steam.wasted || 0;
+    return [
+      [fire.reduce((a, g) => a + NEEDS[g.species] * PER, 0), 'coats dried without steam'],
+      [waste * PER, 'steam that dried nobody'],
+    ].filter(q => q[0] > 0);
+  },
+  next(S, { gap, star }) {
+    const w = S.steam.wasted || 0;
+    return (
+      (w > 4
+        ? `${w} buds of steam dried nobody. Have somebody on the sofa before you pour.`
+        : `Look for a bath and coats with the same number of buds: using them all pays ${BLOOM} more.`) +
+      ` ${star[0].toUpperCase()}${star.slice(1)} was ${gap} away.`
+    );
+  },
+  praise: S =>
+    S.served.filter(g => g.parts.steam).length * 3 < S.served.length * 2 ? null : 'Hardly any steam was lost.',
+  tips: {
+    pool: null,
+    wet: null, // waiting on a sofa for the right bath is what this house is for
+    photo: { text: 'dry, waiting for a photo', tip: 'Nobody pays more for company here. Take the photo at once.' },
+  },
+  cheer: (e, S) => {
+    const now = S.served.filter(g => g.photo === S.photos.at(-1)?.time);
+    return [
+      `${now.some(g => g.parts.bloom) ? 'In full bloom!' : 'Lovely!'} +${e.total}`,
+      e.bonus ? 'Both of you in it!' : '',
+    ];
+  },
+  album: q => (q.bloom ? 'steam' : null),
+  want(S, g) {
+    if (g.soaked && g.wet > 0) return ['steam', `Needs ${NEEDS[g.species]} buds`];
+    return null;
+  },
+  /** What a coat needs stands in the world as a row of buds (stage.js). */
+  bubble(S, g) {
+    if (g.soaked && g.wet > 0 && g.state !== 'soak') return false;
+    if (!g.soaked && g.state === 'follow') return { icon: g.scent, cls: 'small side', x: g.x + 0.42, y: 0.62 };
+    return null;
+  },
   bonus: (S, g) => ({ steam: (g.buds || 0) * PER, bloom: g.bloom ? BLOOM : 0 }),
   seated: true, // fizz goes in with somebody in the water, never before
   guests: book => {
@@ -84,7 +148,12 @@ export default {
         Object.assign(T, { by: b.id, n: BUDS[b.species], t: BUDS[b.species] * BUD + GRACE, used: 0, g: null });
         ev(S, 'steam', L.pools[i], { i, n: T.n });
       }
-      if (T.t > 0 && (T.t = Math.max(0, T.t - DT)) === 0) T.end = S.time;
+      if (T.t > 0 && (T.t = Math.max(0, T.t - DT)) === 0) {
+        T.end = S.time;
+        S.steam.wasted =
+          (S.steam.wasted || 0) +
+          Math.max(0, T.n - T.used - (T.g === null ? 0 : NEEDS[guestById(S, T.g)?.species] || 0));
+      }
       const on = guestById(S, T.g);
       if (T.g !== null && (!on || on.state !== 'mat' || on.wet === 0)) {
         if (on?.wet === 0 && !on.buds) {
@@ -113,7 +182,16 @@ export default {
     const i = over(g.spot);
     if (i >= 0 && S.steam[i].g === g.id) return 1 / (NEEDS[g.species] * BUD);
     if (i >= 0 && !lastCall(S)) return 0;
-    return rate(S.players[0], 'dryer') / (i < 0 ? FIRE : 9);
+    return rate(S.players[g.sat ?? 0], 'dryer') / (i < 0 ? FIRE : 9);
+  },
+  on(S, e) {
+    if (e.type === 'photo') {
+      const q = S.photos.at(-1);
+      q.bloom = S.served.some(g => g.photo === q.time && g.parts.bloom);
+    }
+    if (e.type !== 'place') return;
+    const g = guestById(S, S.mats[L.mats.findIndex(m => m.x === e.x && m.z === e.z)]);
+    if (g) g.sat = e.p;
   },
   early(S, p, t) {
     if (t.act !== 'pour' || lastCall(S)) return null;
@@ -125,8 +203,40 @@ export default {
   },
   /** The fizz starts a bath, so it takes somebody in the water. With nobody there yet, whoever is behind you goes first. */
   offer(S, p, t) {
-    if (t.act !== 'pour' || bather(S, t.i)) return t;
-    return whoEnters(S, p, t.i).length ? { ...t, act: 'pool', label: 'Hop in' } : null;
+    if (t.act === 'mat') return { ...t, label: this.fitsOn(S, p, t) || t.label, words: true };
+    if (t.act !== 'pool' && (t.act !== 'pour' || bather(S, t.i))) return t;
+    const g = whoEnters(S, p, t.i)[0];
+    if (!g) return t.act === 'pool' ? t : null;
+    const on = onSofa(S, t.i)
+        .filter(q => S.steam[t.i].g !== q.id)
+        .map(q => NEEDS[q.species]),
+      n = BUDS[g.species],
+      used = Math.round(best(n, on)[1]);
+    // what this bath would do for whoever lies over it
+    const fits = !on.length
+      ? 'Hop in: sofa empty'
+      : used === n
+        ? `Hop in: all ${n} buds!`
+        : `Hop in: ${used} of ${n} buds`;
+    return {
+      ...t,
+      act: 'pool',
+      label: t.act === 'pool' && t.label === 'Swap' ? fits.replace('Hop in', 'Swap') : fits,
+      words: true,
+    };
+  },
+  /** The same from the other side: a damp guest and a sofa with a bath already going under it. */
+  fitsOn(S, p, t) {
+    const i = over(t.i),
+      g = followersOf(S, p.i).find(g => needOf(g) === 'dry');
+    if (!g) return null;
+    if (i < 0) return 'By the fire';
+    const b = bather(S, i);
+    if (!b || S.steam[i].by === b.id) return null;
+    const on = onSofa(S, i).map(q => NEEDS[q.species]),
+      n = BUDS[b.species],
+      used = Math.round(best(n, [...on, NEEDS[g.species]])[1]);
+    return used === n ? `Sit here: all ${n} buds!` : `Sit here: ${used} of ${n} buds`;
   },
   actions(S, p, c, near, button) {
     if (button !== 'a' || followersOf(S, p.i).length >= (p.role === 'host' ? 3 : 2)) return;

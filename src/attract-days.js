@@ -198,6 +198,33 @@ export const WORDS = {
     ],
     trio('One last photo, and it glows.', S => posing(S).some(g => g.lit || g.litCrown)),
   ],
+  beach: [
+    [
+      { after: 1, text: 'The sea comes in five times a day and does the washing.' },
+      { on: 'dug', text: 'They dig hollows before the next wave gets there.' },
+    ],
+    [
+      {
+        after: 0.8,
+        if: S => S.tide.sea > 5.5,
+        text: 'The big starfish shows how far the next wave will come.',
+      },
+      { on: 'wave', if: (S, e) => e.right, text: 'Bunnies like wet toes. Ducks want to be chin deep.' },
+      { on: 'photo', if: S => photo(S).right, text: 'Just the right depth pays far more than any other.' },
+    ],
+    [{ after: 1, text: 'The last wave has gone, and everyone dries in the sun.' }],
+  ],
+  hotel: [
+    [
+      { after: 1, text: 'Steam from a bath dries whoever is on the sofa above it.' },
+      { on: 'steam', text: 'Every lit bud is a bit of steam, until the bath is over.' },
+    ],
+    [
+      { after: 0.8, text: 'Drops show how much steam a coat needs to get dry.' },
+      { on: 'pressed', if: (S, e) => e.bloom, text: 'Every bud used! The lily blooms, and that pays the most.' },
+    ],
+    [{ after: 3.5, if: S => left(S) < 26, text: 'Near closing the whole house is warm, and everyone gets dry.' }],
+  ],
 };
 
 /* ---- the days ---- */

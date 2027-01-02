@@ -189,6 +189,24 @@ export const ICON = {
   sunlight: S(
     `<g ${O}><path d="M24 4v6M7 11l5 5M41 11l-5 5" stroke-width="3.400"/><path d="M11 28a13 13 0 0 1 26 0Z" fill="#ffc62e"/><path d="M3 28h42" stroke-width="3.400"/><path d="M10 35h28M16 42h16" stroke="#ff9a4d" stroke-width="4"/></g>`,
   ),
+  tide: S(
+    `<path d="M24 4l5.500 11.500 12.500 1.500-9.300 8.600 2.500 12.400L24 32l-11.200 6 2.500-12.400L6 17l12.500-1.500Z" fill="#ff8a68" ${O}/><circle cx="20.500" cy="19.500" r="1.700" fill="#4a2c22"/><circle cx="27.500" cy="19.500" r="1.700" fill="#4a2c22"/><path d="M3 41c4-4 8-4 12 0s8 4 12 0 8-4 18 0" fill="none" stroke="#4a2c22" stroke-width="8" stroke-linecap="round"/><path d="M3 41c4-4 8-4 12 0s8 4 12 0 8-4 18 0" fill="none" stroke="#4fc4d2" stroke-width="4" stroke-linecap="round"/>`,
+  ),
+  dig: S(
+    `<g ${O}><path d="M31 5l12 12-4 4-4-4L23 29l-4-4 12-12-4-4Z" fill="#c98a5c"/><path d="M14 20l14 14c-4 8-12 10-22 8-2-10 0-18 8-22Z" fill="#ff8a68"/></g>`,
+  ),
+  toes: S(
+    `<path d="M15 15C12 2 19 2 20 13h8C29 2 36 2 33 15c3 3 4 7 2 11-2 3-5 4-5 4 5 3 7 8 6 15H12c-1-7 1-12 6-15 0 0-3-1-5-4-2-4-1-8 2-11Z" fill="#fff3df" ${O}/><circle cx="19" cy="21" r="1.900" fill="#4a2c22"/><circle cx="29" cy="21" r="1.900" fill="#4a2c22"/><path d="M2 38c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0V46H2Z" fill="#3fc0cf" fill-opacity=".82"/><path d="M2 38c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0" fill="none" stroke="#1d5f74" stroke-width="3.2" stroke-linecap="round"/>`,
+  ),
+  tummy: S(
+    `<path d="M15 15C12 2 19 2 20 13h8C29 2 36 2 33 15c3 3 4 7 2 11-2 3-5 4-5 4 5 3 7 8 6 15H12c-1-7 1-12 6-15 0 0-3-1-5-4-2-4-1-8 2-11Z" fill="#fff3df" ${O}/><circle cx="19" cy="21" r="1.900" fill="#4a2c22"/><circle cx="29" cy="21" r="1.900" fill="#4a2c22"/><path d="M2 31c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0V46H2Z" fill="#3fc0cf" fill-opacity=".82"/><path d="M2 31c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0" fill="none" stroke="#1d5f74" stroke-width="3.2" stroke-linecap="round"/>`,
+  ),
+  chin: S(
+    `<path d="M15 15C12 2 19 2 20 13h8C29 2 36 2 33 15c3 3 4 7 2 11-2 3-5 4-5 4 5 3 7 8 6 15H12c-1-7 1-12 6-15 0 0-3-1-5-4-2-4-1-8 2-11Z" fill="#fff3df" ${O}/><circle cx="19" cy="21" r="1.900" fill="#4a2c22"/><circle cx="29" cy="21" r="1.900" fill="#4a2c22"/><path d="M2 25c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0V46H2Z" fill="#3fc0cf" fill-opacity=".82"/><path d="M2 25c4-4 8-4 11 0s7 4 11 0 7-4 11 0 7 4 11 0" fill="none" stroke="#1d5f74" stroke-width="3.2" stroke-linecap="round"/>`,
+  ),
+  steam: S(
+    `<g ${O}><path d="M24 5c8 7 8 15 0 21-8-6-8-14 0-21Z" fill="#ffd0e0"/><path d="M8 12c9 1 14 6 16 14C14 28 8 22 8 12ZM40 12c-9 1-14 6-16 14 10 2 16-4 16-14Z" fill="#ff9dbf"/><path d="M12 31q4 5 0 11M24 31q4 5 0 11M36 31q4 5 0 11" fill="none" stroke="#4fb5b0" stroke-width="4"/></g>`,
+  ),
   rings: S(
     `${puff(28.5, 17, 5.6)}${puff(17.5, 12, 4.2)}${puff(8, 7, 2.8)}<path d="M4 41c4-3 8-3 12 0s8 3 12 0 8-3 16 0" fill="none" stroke="#4a2c22" stroke-width="7.600" stroke-linecap="round"/><path d="M4 41c4-3 8-3 12 0s8 3 12 0 8-3 16 0" fill="none" stroke="#5fd0de" stroke-width="3.600" stroke-linecap="round"/>`,
   ),

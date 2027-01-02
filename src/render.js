@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEVEL } from './level.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -110,11 +111,12 @@ export function createRenderer(canvas, { quality = 2, shadows = true } = {}) {
 }
 // The in-game camera. Frames the whole play area at 16:9; pulls back on narrower screens.
 export function placeGameCamera(cam) {
-  const k = Math.max(1, 1.72 / (cam.aspect || 1.78));
+  const v = LEVEL.view || { back: 1, z: 0.25 }, // a house with an upstairs is looked at from a little further off
+    k = Math.max(1, 1.72 / (cam.aspect || 1.78)) * v.back;
   cam.fov = 30;
   cam.near = 1;
   cam.far = 260;
-  cam.position.set(0, 18.2 * k, 16.2 * k + 0.2);
-  cam.lookAt(0, 0, 0.25);
+  cam.position.set(0, 18.2 * k, 16.2 * k - 0.05 + v.z);
+  cam.lookAt(0, 0, v.z);
   cam.updateProjectionMatrix();
 }

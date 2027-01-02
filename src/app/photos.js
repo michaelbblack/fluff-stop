@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { createGuest } from '../chars.js';
-import { LEVEL as L } from '../level.js';
+import { LEVEL as L, floorAt } from '../level.js';
 import { ITEM_KEYS } from '../props-items.js';
 import { createItem } from '../props.js';
 import { R, camera, game, quality, scene, ui } from './context.js';
@@ -70,8 +70,9 @@ function aim(e) {
       back = Math.min(back, Math.max(3.3, (b - a + 1.7) / 0.8));
     }
   }
-  photoCam.position.set(x, 1.35, A.z + 1 + back);
-  photoCam.lookAt(x, 0.82, A.z + 0.6);
+  const up = floorAt(A.x, A.z);
+  photoCam.position.set(x, up + 1.35, A.z + 1 + back);
+  photoCam.lookAt(x, up + 0.82, A.z + 0.6);
   photoCam.updateProjectionMatrix();
 }
 export async function takePhoto(e) {

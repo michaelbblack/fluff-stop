@@ -373,7 +373,7 @@ export function terrain(quality) {
 export function groundMaterial() {
   const wet = LEVEL.theme === 'neon',
     m = new THREE.MeshStandardMaterial({ roughness: wet ? 0.55 : 0.9 });
-  m.customProgramCacheKey = () => 'ground' + wet + (RICH.on ? 'r' : '');
+  m.customProgramCacheKey = () => 'ground' + wet + !!LEVEL.slope + (RICH.on ? 'r' : '');
   m.onBeforeCompile = s => {
     for (const k of ['uTime', 'uNoise', 'uGlow', 'uGround', 'uData', 'uLamp', 'uTexel', 'uSunCol', 'uNight', 'uNeon'])
       s.uniforms[k] = U[k];
@@ -389,7 +389,7 @@ export function groundMaterial() {
       .replace(
         '#include <color_fragment>',
         `vec2 guv=(vWP.xz-DOM.xy)/DOM.zw; vec4 gt=texture2D(uGround,guv); diffuseColor.rgb=gt.rgb*gt.rgb; gH=gt.a;
-        { float wet=smoothstep(-.08,-.3,vWP.y); diffuseColor.rgb*=mix(1.,.8,wet); float st=smoothstep(.75,.5,normalize(vNormal).y); }`,
+        { float wet=${LEVEL.slope ? '0.' : 'smoothstep(-.08,-.3,vWP.y)'}; diffuseColor.rgb*=mix(1.,.8,wet); float st=smoothstep(.75,.5,normalize(vNormal).y); }`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -398,7 +398,7 @@ export function groundMaterial() {
       .replace(
         '#include <emissivemap_fragment>',
         `{ float gl=texture2D(uData,guv).a; float lm=dot(diffuseColor.rgb,vec3(.3,.6,.1)); totalEmissiveRadiance+=(mix(diffuseColor.rgb,vec3(1.35,1.,.8)*lm,.55)*1.2*mix(1.,.55,smoothstep(.0,.07,diffuseColor.g-diffuseColor.r))+.015)*uLamp*gl*uGlow;
-        if(vWP.y<-.12&&vWP.z>-6.4){ vec2 cp=vWP.xz*.42; float a=texture2D(uNoise,cp+vec2(uTime*.021,uTime*.013)).b; float b=texture2D(uNoise,cp*1.23-vec2(uTime*.017,-uTime*.019)+.37).b; float ca=smoothstep(.2,.02,max(a,b)*.75+min(a,b)*.25); totalEmissiveRadiance+=vec3(.75,1.,.9)*(uSunCol*.35+uLamp*uGlow*.22)*ca*diffuseColor.rgb*1.6*smoothstep(-.12,-.35,vWP.y); } }${wet ? WET : ''}${wet && RICH.on ? WETSSR : ''}`,
+        if(vWP.y<${LEVEL.slope ? '-9.' : '-.12'}&&vWP.z>-6.4){ vec2 cp=vWP.xz*.42; float a=texture2D(uNoise,cp+vec2(uTime*.021,uTime*.013)).b; float b=texture2D(uNoise,cp*1.23-vec2(uTime*.017,-uTime*.019)+.37).b; float ca=smoothstep(.2,.02,max(a,b)*.75+min(a,b)*.25); totalEmissiveRadiance+=vec3(.75,1.,.9)*(uSunCol*.35+uLamp*uGlow*.22)*ca*diffuseColor.rgb*1.6*smoothstep(-.12,-.35,vWP.y); } }${wet ? WET : ''}${wet && RICH.on ? WETSSR : ''}`,
       );
   };
   return m;

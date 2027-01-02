@@ -827,6 +827,28 @@ const SFX = {
       N(o, sr, 0.16, 79, 0.18, 0.16);
     },
   ],
+  // the sea sets out: a long breath of water that grows and runs up the sand
+  wave: [
+    3.2,
+    0.3,
+    0.5,
+    0.9,
+    (o, sr, r) => {
+      noise(
+        o,
+        sr,
+        0,
+        3,
+        0.5,
+        x => 260 + 900 * Math.sin(Math.min(1, x / 0.7) * 1.57),
+        0.5,
+        'lp',
+        x => Math.sin(Math.min(1, x / 0.62) * 1.57) ** 2 * (1 - x) ** 0.7,
+        r,
+      );
+      noise(o, sr, 1.5, 1.5, 0.16, 3600, 0.5, 'hp', bell, r);
+    },
+  ],
   // all five: frost settling, like a very small glass bell
   crystal: [
     1.7,
@@ -994,6 +1016,29 @@ const LOOPS = {
     (o, sr, r) => {
       noise(o, sr, 0, o.length / sr, 0.5, x => 650 + 200 * Math.sin(x * 37), 0.6, 'lp', one, r);
       for (let i = 0; i < 70; i++) plop(o, sr, r() * (o.length / sr - 0.2), 300 + r() * 600, 0.03 + r() * 0.09);
+    },
+  ],
+  waves: [
+    13,
+    0.13,
+    (o, sr, r) => {
+      for (const [t, d, a] of [
+        [0.2, 4, 0.6],
+        [4.6, 3.6, 0.45],
+        [8.7, 4, 0.55],
+      ])
+        noise(
+          o,
+          sr,
+          t,
+          d,
+          a,
+          x => 300 + 800 * Math.sin(x * 3.1),
+          0.5,
+          'lp',
+          x => Math.sin(x * Math.PI) ** 2,
+          r,
+        );
     },
   ],
   birds: [

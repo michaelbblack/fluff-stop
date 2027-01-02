@@ -1896,8 +1896,8 @@ kbd {
 
 .gardens {
   top: 41.5%;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  width: 88em;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: 96em;
 }
 .gardens .gcard {
   padding: 0.5em 0.5em 0.6em;

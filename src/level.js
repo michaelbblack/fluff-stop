@@ -676,6 +676,7 @@ export const LEVELS = {
     stars: [700, 1700, 2600, 3500],
     lantern: 4300,
     theme: 'hotel',
+    view: { back: 1.14, z: -1.3 },
     sofas: true, // the house brings its own places to dry (hotel-build.js)
     water: 'none',
     tricks: ['steam'],
@@ -732,7 +733,7 @@ export const LEVELS = {
     stone: 99,
     deck: bare.deck,
     photo: { ...arch(7.6, -4.5, 0.9), camera: { x: 7.6, z: -2.5 } },
-    frontX: 0,
+    frontX: -5.6,
     starts: [
       { x: -4.4, z: 2.4 },
       { x: -1.2, z: 3.2 },

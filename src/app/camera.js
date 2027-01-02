@@ -49,7 +49,7 @@ export function frameShots() {
   placeGameCamera(c);
   const old = game.shots;
   game.shots = {
-    game: { p: c.position.clone(), l: new THREE.Vector3(0, 0, 0.25), f: c.fov },
+    game: { p: c.position.clone(), l: new THREE.Vector3(0, 0, L.view?.z ?? 0.25), f: c.fov },
     practice: { p: c.position.clone().add(new THREE.Vector3(0, 0.9, 2.1)), l: new THREE.Vector3(0, 0, 1.35), f: c.fov },
     title: shot(TITLE_CAM.pos, TITLE_CAM.look, TITLE_CAM.fov),
     choose: shot([L.frontX, 1.25, 7.4], [L.frontX, 0.95, 1.6], 30),

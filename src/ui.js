@@ -15,6 +15,8 @@ import t7 from './thumbs/neon.jpg';
 import t8 from './thumbs/snowday.jpg';
 import t9 from './thumbs/nap.jpg';
 import t10 from './thumbs/ribbon.jpg';
+import t11 from './thumbs/beach.jpg';
+import t12 from './thumbs/hotel.jpg';
 import { GAMES } from './games/index.js';
 import { partLabels, planHere, planOf } from './plans/index.js';
 import { TRICKS } from './tricks.js';
@@ -33,6 +35,8 @@ const THUMB = {
   snowday: t8,
   nap: t9,
   ribbon: t10,
+  beach: t11,
+  hotel: t12,
 };
 const ic = (n, c = '', st = '') => `<span class="i ${c}" style="${st}">${ICON[n]}</span>`;
 
@@ -65,6 +69,10 @@ const TINT = {
   shy: '#ffd3dc',
   rings: '#d3ecff',
   snow: '#d3ecff',
+  toes: '#ffe9c0',
+  tummy: '#c9f1ee',
+  chin: '#9fe0ee',
+  steam: '#ffdbe8',
 };
 const WORD = {
   water: 'Any bath',
@@ -75,13 +83,14 @@ const WORD = {
   zzz: 'Asleep',
   brush: 'Brush me',
   dryer: 'Dryer',
+  steam: 'Steam',
   shy: 'Shy: pet me',
 };
 for (const k in SCENT) WORD[k] = SCENT[k].name + ' bath';
 for (const k in FLOWER) WORD[k] = FLOWER[k].name + ' crown';
 const stepsOf = g => [
   ['soak', g.scent || 'water'],
-  ['dry', LV.tricks.includes('dryer') ? 'dryer' : SPECIES[g.species].selfDry ? 'sun' : 'towel'],
+  ['dry', planHere().drying || (LV.tricks.includes('dryer') ? 'dryer' : SPECIES[g.species].selfDry ? 'sun' : 'towel')],
   ...(g.wantCrown ? [['crown', g.wantCrown]] : []),
   ['photo', 'camera'],
 ];
@@ -410,7 +419,7 @@ export function createUI() {
         kinds = Object.entries(SPECIES)
           .map(
             ([k, s]) =>
-              `<div class="quirk">${por(k, 0)}<p>${(LV.tricks.includes('dryer') && s.warmAir) || s.quirk}</p></div>`,
+              `<div class="quirk">${por(k, 0)}<p>${planHere().kinds?.[k] || (LV.tricks.includes('dryer') && s.warmAir) || s.quirk}</p></div>`,
           )
           .join(''),
         plain = g.every(q => !q[3] && !q[4]), // everybody just wants a bath: nothing to say about it

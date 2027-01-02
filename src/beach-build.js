@@ -263,7 +263,7 @@ export function beach(k) {
     [-76, -48, 26, 7, '#a5cfac'],
   ])
     k.add(new THREE.SphereGeometry(1, 28, 14), mat(x, -1, z, 0, 0, 0, a, b, 14), { c, c2: '#cfe3bf', noShadow: true });
-  k.cyl(-22, 3, -46, 1.1, 1.7, 11, { c: WHITE, seg: 18, noShadow: true });
+  k.cyl(-22, -2, -46, 1.1, 1.9, 16, { c: WHITE, seg: 18, noShadow: true });
   for (const y of [5, 9]) k.cyl(-22, y, -46, 1.42, 1.56, 1.6, { c: '#ff7a6b', seg: 18, noShadow: true });
   k.cyl(-22, 14, -46, 0.9, 0.9, 1.6, { c: '#ffe7a8', emis: 0.7, seg: 14, noShadow: true });
   k.cyl(-22, 15.6, -46, 0.1, 1.2, 1, { c: '#e8735f', seg: 14, noShadow: true });

@@ -5,7 +5,9 @@ import glowbelt from './glowbelt/lesson.js';
 import postcards from './postcards/lesson.js';
 import rings from './rings/lesson.js';
 import scarves from './scarves-lesson.js';
+import steam from './steam/lesson.js';
 import sunlight from './sunlight/lesson.js';
+import tide from './tide/lesson.js';
 import trail from './trail/lesson.js';
 export const PLAN_LESSONS = {
   ...fullhouse,
@@ -14,6 +16,8 @@ export const PLAN_LESSONS = {
   ...postcards,
   ...rings,
   ...scarves,
+  ...steam,
   ...sunlight,
+  ...tide,
   ...trail,
 };
