@@ -109,19 +109,21 @@ function inspire(S, n) {
 const stageOf = g =>
   g.state === 'arrive'
     ? 'late'
-    : g.asleep
-      ? 'asleep'
-      : ['in', 'soak', 'ready'].includes(g.state)
-        ? 'bath'
-        : !g.soaked
-          ? 'waiting'
-          : g.wet > 0
-            ? 'wet'
-            : g.poof
-              ? 'poof'
-              : g.wantCrown && !g.crown
-                ? 'crown'
-                : 'photo';
+    : g.state === 'plot' && !g.soaked
+      ? 'bath'
+      : g.asleep
+        ? 'asleep'
+        : ['in', 'soak', 'ready'].includes(g.state)
+          ? 'bath'
+          : !g.soaked
+            ? 'waiting'
+            : g.wet > 0
+              ? 'wet'
+              : g.poof
+                ? 'poof'
+                : g.wantCrown && !g.crown
+                  ? 'crown'
+                  : 'photo';
 export function step(S, inputs) {
   if (S.over) return;
   S.tick++;

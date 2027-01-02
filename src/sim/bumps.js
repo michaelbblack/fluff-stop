@@ -7,9 +7,9 @@ import { DT, GIFT } from './rules.js';
 /* ---------- nobody walks through anybody ---------- */
 export const WIDE = { bunny: 0.27, duck: 0.28, sheep: 0.37, capybara: 0.37, panda: 0.33 },
   PR = 0.32,
-  WALK = { arrive: 1, idle: 1, follow: 1, toMat: 1, toSpot: 1, wave: 1, leave: 1 },
-  SEAT = { wait: 1, mat: 1, spot: 1 },
-  GOING = { toMat: 1, toSpot: 1, leave: 1 };
+  WALK = { arrive: 1, idle: 1, follow: 1, toMat: 1, toSpot: 1, toPlot: 1, wave: 1, leave: 1 },
+  SEAT = { wait: 1, mat: 1, spot: 1, plot: 1 },
+  GOING = { toMat: 1, toSpot: 1, toPlot: 1, leave: 1 };
 export const free = (x, z) => !solid[cell(x, z)],
   wet = (x, z) => inStream(x, z, -0.15) || L.pools.some(P => ((x - P.x) / P.rx) ** 2 + ((z - P.z) / P.rz) ** 2 < 0.8);
 export function nudge(o, dx, dz) {

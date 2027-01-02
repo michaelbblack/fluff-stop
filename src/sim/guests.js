@@ -6,6 +6,7 @@ import { CS, GW, GX0, GZ0, cell, openCell, solid, steer, turn } from './paths.js
 import { SIZE } from './friends.js';
 import { DT, GIFT, RULES, SPECIES, shyAt, timeOf } from './rules.js';
 import { finishDry } from './work.js';
+import { planHere } from '../plans/index.js';
 export const parade = (S, i) => {
   let n = 0;
   for (const g of S.guests) if ((g.state === 'follow' || g.state === 'out') && g.leader === i) n++;
@@ -19,7 +20,12 @@ export const needOf = g =>
   !g.soaked ? 'soak' : g.wet > 0 ? 'dry' : g.poof ? 'brush' : g.wantCrown && !g.crown ? 'crown' : 'photo';
 export const REST = { wait: 1, idle: 1, mat: 1, spot: 1 }; // resting on land; can be petted
 export const inviteable = g =>
-  !g.shy && !g.aboard && (g.state === 'wait' || g.state === 'idle' || (g.state === 'mat' && g.wet === 0 && !g.poof));
+  !g.shy &&
+  !g.aboard &&
+  (g.state === 'wait' ||
+    (g.state === 'plot' && g.free) ||
+    g.state === 'idle' ||
+    (g.state === 'mat' && g.wet === 0 && !g.poof));
 
 function guestOf(S, [species, variant, name, scent, crown], slot) {
   return {
@@ -374,7 +380,13 @@ export function stepGuest(S, g) {
       face(0);
       g.speed = 0;
       S.use.mat += DT;
-      if (g.wet > 0 && has('dryer')) {
+      if (g.wet > 0 && planHere().dries) {
+        // a plan can say how fast somebody dries where they sit, 0 for not at all (plans/: dries)
+        const k = planHere().dries(S, g);
+        g.dryP += DT * k;
+        if (k) g.log.dry0 ??= S.time;
+        if (g.dryP >= 1 - 1e-9) finishDry(S, g);
+      } else if (g.wet > 0 && has('dryer')) {
         g.dryP += (DT * (g.dryK || 1) * soothe(S, g)) / (sp.dry * timeOf('dryer'));
         g.log.dry0 ??= S.time;
         if (g.dryP >= 1) {
@@ -407,6 +419,18 @@ export function stepGuest(S, g) {
           ev(S, 'poof', g, { g: g.id, species: g.species });
         }
       }
+      break;
+    // a place the plan owns, out in the open (plans/: plot). Whoever sits there is the plan's to look after
+    case 'toPlot':
+      if (steer(g, g.plot.x, g.plot.z, sp.walk, 0.1)) {
+        g.state = 'plot';
+        g.t = 0;
+        ev(S, 'settle', g);
+      }
+      break;
+    case 'plot':
+      face(0);
+      g.speed = 0;
       break;
     case 'toSpot': {
       const m = L.photo.spots[g.spot];

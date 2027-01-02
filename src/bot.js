@@ -218,7 +218,7 @@ function spaBot(
           if (!P.scent) {
             const w = P.seats.filter(id => guestById(S, id)?.scent === it.type).length;
             const mine = S.guests.some(g => !g.soaked && g.scent === it.type);
-            if (w || (mine && P.seats.every(s => s === null)))
+            if (w || (mine && !planHere().seated && P.seats.every(s => s === null)))
               add(80 + w * 30, { ...J(L.pools[k].door.x, L.pools[k].door.z, 'a', ['pour'], 0.3, L.pools[k]) });
           }
         });
@@ -477,7 +477,7 @@ function spaBot(
     if (!stroll || (stroll.t -= DT) < 0) {
       const A = own.stroll
         ? own.stroll(S, p, i)
-        : [...L.pools.map(q => q.door), L.photo.camera, L.tables[0]].filter(Boolean);
+        : [...L.pools.filter(q => !q.off).map(q => q.door), L.photo.camera, L.tables[0]].filter(Boolean);
       if (!A?.length) return; // this one stays where it is
       const k = ((S.tick / 97) | 0) % A.length,
         q = Math.hypot(A[k].x - p.x, A[k].z - p.z) < 1.6 ? A[(k + 1) % A.length] : A[k];

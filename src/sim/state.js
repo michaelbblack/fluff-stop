@@ -81,7 +81,7 @@ export function createSim({
       scent: null,
       last: null,
       mix: 0,
-      seats: p.seats.map(() => null),
+      seats: p.off ? [] : p.seats.map(() => null), // a pool that is not in this garden has no room for anybody
       warm: 1 - i * 0.22,
       wakeP: 0,
     })),

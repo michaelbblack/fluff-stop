@@ -7,10 +7,12 @@ import garland from './garland/plan.js';
 import glowbelt from './glowbelt/plan.js';
 import postcards from './postcards/plan.js';
 import rings from './rings/plan.js';
+import steam from './steam/plan.js';
 import sunlight from './sunlight/plan.js';
+import tide from './tide/plan.js';
 import trail from './trail/plan.js';
 
-export const PLANS = { fullhouse, garland, glowbelt, postcards, rings, sunlight, trail };
+export const PLANS = { fullhouse, garland, glowbelt, postcards, rings, steam, sunlight, tide, trail };
 const NONE = {};
 /** The plan of the garden everyone is standing in. Always an object: on a day off it is an empty one. */
 export const planHere = () => PLANS[LEVEL.plan] || NONE;
