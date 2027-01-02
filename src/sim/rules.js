@@ -28,7 +28,7 @@ export const HANDS = new Set(['press', 'weave', 'towel', 'brush', 'mop']);
 export const TRAITS = {
   bee: {
     name: 'Bee',
-    tag: 'big sister, always upset',
+    tag: 'tuxedo cat, always upset',
     pace: { hands: 1.6, brew: 1.5, dryer: 1.5, walk: 0.88 },
     text: 'Huge paws do every hands-on job much faster. Kettles and dryers too.',
     but: 'Stomps everywhere, so she walks slower.',
@@ -36,7 +36,7 @@ export const TRAITS = {
   },
   pj: {
     name: 'PJ',
-    tag: 'middle child, sweetheart',
+    tag: 'black cat, total sweetheart',
     pace: { pet: 2, wake: 2, hands: 0.8 },
     text: 'Quick cuddles that cheer up everyone nearby. Each guest he pets scores 15 extra.',
     but: 'Easily distracted, so hands-on jobs take longer.',
@@ -44,7 +44,7 @@ export const TRAITS = {
   },
   kiko: {
     name: 'Kiko',
-    tag: 'baby cousin, proud of his rump',
+    tag: 'fluffy black cat, proud of his rump',
     pace: { hands: 0.8 },
     text: 'Bunnies, ducks and red pandas ride on his back, even over streams. Where towels hang, he takes two. Dash into each other for a hip bump: zoomies for both.',
     but: 'Baby paws are slow at hands-on jobs without the zoomies.',
