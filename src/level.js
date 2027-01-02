@@ -675,7 +675,7 @@ export const LEVELS = {
     hints: 'button',
     book: 57,
     stars: [650, 1800, 3000, 3700],
-    lantern: 4500,
+    lantern: 4700,
     theme: 'hotel',
     view: { back: 1.16, z: -1.75 },
     sofas: true, // the house brings its own places to dry (hotel-build.js)

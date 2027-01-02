@@ -119,7 +119,7 @@ if (part === 'unlock') {
   await tap(0, 15);
   ok('Snow Day is shut', /1 more star/.test(await text('.gcard.sel')));
   await tap(0, 13);
-  ok('down goes to the row below', /Ribbon Night/.test(await text('.gcard.sel h2')));
+  ok('down goes to the row below', /Snowdrop Ridge/.test(await text('.gcard.sel h2')));
   await tap(0, 12);
   ok('and up comes back', /Snow Day/.test(await text('.gcard.sel h2')));
   await tap(0, 0);
