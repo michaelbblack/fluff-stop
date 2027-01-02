@@ -1,6 +1,6 @@
 // Willow Springs: terrace, water, plants, sky and the light of the day.
 import * as THREE from 'three';
-import { LEVEL } from './level.js';
+import { LEVEL, floorAt } from './level.js';
 import { U, getNoiseTex, solidMaterial, clamp, season } from './env-core.js';
 import { theme } from './theme.js';
 import { RICH } from './render-rich.js';
@@ -16,7 +16,10 @@ export { WATER_Y };
 export const TITLE_CAM = { pos: [5.1, 4.25, 12.3], look: [-2.1, 2.35, -4], fov: 40 };
 
 // Walking height: 0 everywhere in play except the gently arched bridge decks.
-export function groundY(x, z) {
+/** The ground under somebody's feet: the floor and, where there is one, the bridge. */
+export const groundY = (x, z) => floorAt(x, z) + bridgeY(x, z);
+/** How far a bridge lifts them over the floor. */
+export function bridgeY(x, z) {
   if (LEVEL.water === 'tram') return 0;
   for (const st of LEVEL.streams) {
     const u = (x - st.x) / (st.half + 0.43);

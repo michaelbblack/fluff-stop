@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { setFurDetail } from '../chars.js';
 import { createKeepup } from '../keepup.js';
-import { LEVEL as L, ORDER } from '../level.js';
+import { LEVEL as L, ORDER, floorAt } from '../level.js';
 import { save } from '../saves.js';
 import { DT, bustle, neglect, step } from '../sim.js';
 import { createSmooth } from '../smooth.js';
@@ -78,7 +78,7 @@ function simulate(dt, devs) {
 }
 const v3 = new THREE.Vector3(),
   project = (x, y, z, o) => {
-    v3.set(x, y, z).project(camera);
+    v3.set(x, y + floorAt(x, z), z).project(camera);
     o.x = (v3.x * 0.5 + 0.5) * innerWidth;
     o.y = (-0.5 * v3.y + 0.5) * innerHeight;
     return o;

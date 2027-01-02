@@ -25,6 +25,7 @@ const ROCKS = [
 ];
 onLevel(() => {
   W.uSeat.value = LEVEL.pools.flatMap(p => p.seats.map(s => new THREE.Vector3(s.x, s.z, 0)));
+  while (W.uSeat.value.length < 5) W.uSeat.value.push(new THREE.Vector3(999, 999, 0)); // the water always asks for five
   STONES.length = 0;
   if (!LEVEL.city)
     for (const st of LEVEL.streams)

@@ -1,5 +1,5 @@
 // Events from the rules become sound, sparkle and words.
-import { groundY } from '../env.js';
+import { bridgeY as groundY } from '../env.js'; // pictures and words add the floor by themselves
 import { FLOWER, LEVEL as L, SCENT, has, hearthOf } from '../level.js';
 import { load, save } from '../saves.js';
 import { planHere } from '../plans/index.js';

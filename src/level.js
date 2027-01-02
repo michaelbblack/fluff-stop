@@ -605,6 +605,7 @@ export const LEVELS = {
   // The sea is at the front and comes up the sand: rows of places to sit, the first one nearest the boardwalk.
   beach: {
     ...same,
+    city: true,
     name: 'Starfish Bay',
     line: 'Summer. The sea does the washing.',
     opening: 'Look at the starfish post: that is how far the sea will come.',
@@ -638,6 +639,7 @@ export const LEVELS = {
     pegs: [],
     // deckchairs in the sun
     mats: [...row(-3.9, 0.3, 1.9, 3.5), ...row(-2.1, 0.3, 1.9, 3.5)],
+    slope: { z0: -0.6, k: 0.13 },
     sand: {
       rows: [0.9, 2.05, 3.2, 4.35],
       spots: [
@@ -663,6 +665,7 @@ export const LEVELS = {
   // A house cut open: baths below, sofas on the balcony right above them, and a roof garden for the picture.
   hotel: {
     ...same,
+    city: true,
     name: 'Hotel Waterlily',
     line: 'Evening. Warm steam, soft sofas.',
     opening: 'Somebody is on the sofa already. Who goes under them?',
@@ -673,6 +676,7 @@ export const LEVELS = {
     stars: [700, 1700, 2600, 3500],
     lantern: 4300,
     theme: 'hotel',
+    sofas: true, // the house brings its own places to dry (hotel-build.js)
     water: 'none',
     tricks: ['steam'],
     fresh: ['steam'],
@@ -877,7 +881,20 @@ export const LEVELS = {
     finale: { p: [0, 19, 8], l: [0, 0, 0], f: 34 },
   },
 };
-export const ORDER = ['springs', 'lagoon', 'snowday', 'maple', 'square', 'nap', 'rooftop', 'ribbon', 'snow', 'neon', 'beach', 'hotel'];
+export const ORDER = [
+  'springs',
+  'lagoon',
+  'snowday',
+  'maple',
+  'square',
+  'nap',
+  'rooftop',
+  'ribbon',
+  'snow',
+  'neon',
+  'beach',
+  'hotel',
+];
 /** The gardens with a spa in them; the others are days off. */
 export const SPAS = ORDER.filter(id => !LEVELS[id].game);
 export const has = t => LEVEL.tricks.includes(t);
@@ -895,6 +912,18 @@ export const onLevel = f => {
   f();
 };
 setLevel('springs');
+/** How high the floor is here, before any bridge: 0 nearly everywhere. floors: storeys and stairs of a house. slope: a beach going down to the sea. */
+export function floorAt(x, z) {
+  const q = LEVEL.slope;
+  if (q) return z <= q.z0 ? 0 : -q.k * (z - q.z0) * Math.min(1, (z - q.z0) / 1.2);
+  if (LEVEL.floors)
+    for (const f of LEVEL.floors)
+      if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1) {
+        const t = f.along === 'x' ? (x - f.x0) / (f.x1 - f.x0) : (z - f.z0) / (f.z1 - f.z0);
+        return f.y0 + (f.y1 - f.y0) * t;
+      }
+  return 0;
+}
 // Shared colour identity: every scent/flower has a colour AND a distinct shape (colour-blind safe)
 export const SCENT = {
   lavender: { color: '#a678f0', deep: '#7a4fd0', name: 'Lavender' },

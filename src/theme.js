@@ -139,6 +139,59 @@ export const THEMES = {
       return k;
     },
   },
+  beach: {
+    // high noon from morning to closing: the clock is in the tide
+    snow: 0,
+    tod: t => 0.3 + 0.26 * t,
+    leaf: null,
+    air: { shape: 'dust', cols: ['#ffffff', '#fff6e0', '#ffffff'], rate: 0.35, size: 0.7 },
+    key: k => {
+      mixAll(k, {
+        top: ['#2f93dc', 0.6],
+        mid: ['#a9e2f4', 0.6],
+        hor: ['#e9f7f2', 0.5],
+        mist: ['#d8f0ee', 0.5],
+        fog: ['#d3eef0', 0.6],
+        sunC: ['#fff6e4', 0.6],
+        hemG: ['#f0d9b0', 0.5],
+        lit: ['#ffffff', 0.5],
+        wA: ['#8ff0e0', 0.6],
+        wB: ['#1fa9b8', 0.5],
+        fn: 1.8,
+        ff: 1.6,
+        sunI: 1.02,
+        hemI: 1.02,
+      });
+      k.sun = new THREE.Vector3(-0.42, 0.84, 0.34).normalize();
+      return k;
+    },
+  },
+  hotel: {
+    // dusk outside, warm lamps inside: bright enough for dark cats
+    snow: 0,
+    tod: t => 0.8 + 0.2 * t,
+    leaf: null,
+    air: { shape: 'dust', cols: ['#ffe2b0', '#fff0d0', '#ffd0a0'], rate: 0.5, size: 0.6 },
+    key: k => {
+      mixAll(k, {
+        top: ['#26406f', 0.5],
+        mid: ['#a06f9c', 0.4],
+        hor: ['#f7a87e', 0.5],
+        mist: ['#50688a', 0.6],
+        fog: ['#5d6c90', 0.5],
+        sunC: ['#ffe0b8', 0.75],
+        hemS: ['#ffe6cc', 0.55],
+        hemG: ['#d69a86', 0.5],
+        wA: ['#9ff0dc', 0.4],
+        wB: ['#2a8f94', 0.4],
+        glow: 0.95,
+      });
+      k.sunI = 1.75;
+      k.hemI = 1.55;
+      k.sun = new THREE.Vector3(-0.34, 0.8, 0.5).normalize();
+      return k;
+    },
+  },
   neon: {
     // lantern light, with a bright moon so that black cats still show
     snow: 0,

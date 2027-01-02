@@ -4,7 +4,7 @@ import f2 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-500-norm
 import f3 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-700-normal.woff2';
 import f4 from '@fontsource/zen-maru-gothic/files/zen-maru-gothic-latin-900-normal.woff2';
 import { ICON, heartRow } from './icons.js';
-import { LEVEL as LV, LEVELS, SCENT, FLOWER, APRON, hearthOf } from './level.js';
+import { LEVEL as LV, LEVELS, SCENT, FLOWER, APRON, floorAt, hearthOf } from './level.js';
 import t1 from './thumbs/springs.jpg';
 import t2 from './thumbs/maple.jpg';
 import t3 from './thumbs/snow.jpg';
@@ -1440,7 +1440,8 @@ export function createUI() {
         e.innerHTML = txt ? `<span>${txt}</span>` : '';
       }
       if (txt) {
-        project(p.x, 0, LV.hintZ ?? p.z + 0.62, out);
+        const fz = LV.hintZ ?? p.z + 0.62; // below the feet, even if the floor ends there
+        project(p.x, floorAt(p.x, p.z) - floorAt(p.x, fz), fz, out);
         const o = S.players[1 - i],
           w = e._w && e._n === txt ? e._w : ((e._n = txt), (e._w = e.offsetWidth)),
           x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, out.x));

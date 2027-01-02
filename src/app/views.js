@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createGuest, createStaff } from '../chars.js';
 import { WATER_Y, groundY } from '../env.js';
 import { BELT_Y } from '../gadgets.js';
-import { APRON, LEVEL as L } from '../level.js';
+import { APRON, LEVEL as L, floorAt } from '../level.js';
 import { createItem } from '../props.js';
 import { planHere } from '../plans/index.js';
 import { REST } from '../sim.js';
@@ -282,6 +282,10 @@ export function syncViews(dt, al) {
       gy += (sinkY - gy) * (g.sink || 0);
       if (g.state === 'soak' || g.state === 'ready') gy += Math.sin(game.time * 1.6 + g.id) * 0.018;
     }
+    // a plan can seat somebody higher or lower than the ground: on a sofa, in a hollow with the sea around them
+    const own = planHere().stand?.(game.day, g, v.ch) ?? 0;
+    v.own = (v.own || 0) + (own - (v.own || 0)) * Math.min(1, dt * 7);
+    gy += v.own;
     v.ch.group.position.set(x, gy + y, z);
     v.ch.group.rotation.y = h;
     st.t += dt;
@@ -303,7 +307,7 @@ export function syncViews(dt, al) {
           ? 'wave'
           : (game.mode === 'outro' || (game.mode === 'attract' && game.day.over)) && REST[g.state]
             ? 'wave'
-            : g.state === 'soak'
+            : g.state === 'soak' || (g.state === 'plot' && g.bath && !g.soaked)
               ? 'soak'
               : g.state === 'ready'
                 ? g.asleep
@@ -319,7 +323,7 @@ export function syncViews(dt, al) {
                       : 'sit'
                     : g.state === 'wave'
                       ? 'wave'
-                      : g.ride || ((g.state === 'wait' || g.state === 'idle') && g.speed < 0.1)
+                      : g.ride || ((g.state === 'wait' || g.state === 'idle' || g.state === 'plot') && g.speed < 0.1)
                         ? 'sit'
                         : 'stand');
     let lk = null;
@@ -389,7 +393,7 @@ export function syncViews(dt, al) {
       v.ch.group.rotation.z = Math.sin(game.time * 7.5) * 0.13 * v.hey;
     }
     v.ch.update(dt, st);
-    heights.set(g.id, gy + y + v.ch.height * big + (g.ride ? 0.45 : v.crown ? 0.3 : inW ? 0.32 : 0.2));
+    heights.set(g.id, gy - floorAt(x, z) + y + v.ch.height * big + (g.ride ? 0.45 : v.crown ? 0.3 : inW ? 0.32 : 0.2));
   }
   for (const [id, v] of gv)
     if (!seen.has(id)) {
@@ -413,7 +417,8 @@ export function syncViews(dt, al) {
   };
   for (const f of game.day.floor)
     show(f, f.item, f.x, groundY(f.x, f.z) + 0.02 + 0.03 * Math.sin(game.time * 3 + f.id), f.z, game.time * 0.6);
-  for (const f of game.day.tosses) show(f, f.item, f.x, f.y, f.z, f.spin);
+  for (const f of game.day.tosses)
+    show(f, f.item, f.x, f.y + (f._fy = (f._fy ?? floorAt(f.x, f.z)) * 0.8 + floorAt(f.x, f.z) * 0.2), f.z, f.spin);
   game.day.belts.forEach((B, i) => {
     for (const q of B) show(q, q.item, q.x, BELT_Y, L.belts[i].z, 0.3);
   });

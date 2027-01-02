@@ -1,6 +1,6 @@
 // The ground of the city levels: outline, height, paving (baked like the garden's) and the coloured light that lies on wet stone.
 import * as THREE from 'three';
-import { LEVEL } from './level.js';
+import { LEVEL, floorAt } from './level.js';
 import { DOM, DOM_GLSL, clamp, sstep } from './env-core.js';
 
 const STREET = [
@@ -28,9 +28,16 @@ const TOP = [
   [-12.5, 0.95],
   [-10.7, 0.95],
 ];
-export const cityLoop = () => (LEVEL.theme === 'rooftop' ? TOP : STREET);
+// the hall of the hotel ends where its front wall would stand
+const HALL = [
+  [-10.3, -6.3],
+  [12, -6.3],
+  [12, 5.9],
+  [-10.3, 5.9],
+];
+export const cityLoop = () => ({ rooftop: TOP, hotel: HALL })[LEVEL.theme] || STREET;
 export function cityH(x, z) {
-  let y = 0;
+  let y = LEVEL.slope ? floorAt(x, z) : 0;
   const st = LEVEL.streams[0],
     R = LEVEL.rails;
   if (R) y = -0.05 * sstep(R.half - 0.02, R.half - 0.1, Math.abs(x - R.x));
@@ -69,17 +76,38 @@ const FLOORS = {
       float bd1=smoothstep(.035,.02,abs(p.y+5.5)); c=mix(c,vec3(.30,.72,.74),bd1); }
     { float sx1=abs(p.x-(${F(LEVEL.streams[0].x)}))-${F(LEVEL.streams[0].half)}; if(sx1<.62){ vec2 q=vec2(sx1/.31,p.y/.31); vec2 id=floor(q),f=fract(q); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*.31; float ck=mod(id.x+id.y,2.); vec3 s=mix(vec3(.18,.42,.50),vec3(.56,.52,.64),ck)*(.9+.16*br); c=mix(vec3(.16,.15,.27),s,smoothstep(.006,.02,e)); h=.6+.2*smoothstep(0.,.03,e); } }`,
 };
+Object.assign(FLOORS, {
+  // dry sand with the ripples of the wind, darker and smoother where the sea comes, and a boardwalk in front of the huts
+  beach: () => `
+    { float rip=nz(p*vec2(.35,2.2)+n1.ra*.25).a; float wetz=smoothstep(-.4,2.2,p.y+.5*(n1.r-.5)); c=mix(vec3(.93,.82,.60),vec3(.99,.91,.72),n2.r*.6+br*.4); c*=.95+.10*rip*(1.-wetz)+.05*(n4.a-.5); c=mix(c,c*vec3(.93,.90,.88),wetz*.6); h=.5+.22*rip*(1.-.7*wetz)+.06*n4.a;
+      vec2 q=p/.33; vec2 id=floor(q),f=fract(q)-.5; vec2 hh=h2(id+5.); float d=length(f-(hh-.5)*.6); float sp=smoothstep(.07,.04,d)*step(.9,hh.x); c=mix(c,mix(vec3(1.,.96,.90),vec3(.86,.62,.52),hh.y),sp); h+=.15*sp;
+      float in1=min(-5.3-p.y,p.y+6.8)+.04*(n3.a-.5); if(in1>0.){ vec4 w=plank(p.yx,.3,9.); c=mix(c,w.rgb,smoothstep(0.,.05,in1)); h=w.a; } }`,
+  // small cream tiles with green stems that swing through them, gold where they cross, and water lilies between
+  hotel: () => `
+    { float sz=.118; vec2 q=p/sz; vec2 id=floor(q),f=fract(q); vec2 hh=h2(id+7.); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*sz; vec2 t=(id+.5)*sz; vec3 s=mix(vec3(.95,.85,.68),vec3(.99,.92,.78),hh.x);
+      float w1=t.y-1.9-.62*sin(t.x*.95)-.16*sin(t.x*2.1+1.),w2=t.y-2.25+.62*sin(t.x*.95+.4)+.14*sin(t.x*1.7); vec3 GR=vec3(.24,.52,.43),PL=vec3(.56,.27,.44),GO=vec3(.90,.68,.32);
+      s=mix(s,GR,step(abs(w1),.075)); s=mix(s,mix(GR,vec3(.45,.68,.55),.5),step(abs(w2),.07)); s=mix(s,GO,step(abs(w1),.14)*step(abs(w2),.14));
+      vec2 lc=vec2(mod(t.x+1.65,3.307)-1.653,t.y-(mod(floor((t.x+1.65)/3.307),2.)<.5?3.3:.95)); float la=atan(lc.y,lc.x),lr=length(lc); float pet=.30+.13*abs(cos(la*4.)); s=mix(s,mix(vec3(.97,.72,.78),vec3(1.,.93,.90),step(lr,.24)),step(lr,pet)); s=mix(s,GO,step(lr,.11)); s=mix(s,PL,step(abs(lr-pet-.05),.055)*step(lr,.56));
+      float bd=min(min(t.x+10.05,11.75-t.x),5.72-t.y); s=mix(s,GR,step(bd,.56)*step(.33,bd)); s=mix(s,mix(PL,GO,step(.5,fract((t.x+t.y)*1.06))),step(bd,.33)*step(.12,bd)); s=mix(s,GR,step(bd,.12));
+      s*=.93+.12*hh.y+.05*(br-.5); c=mix(s*.55,s,smoothstep(.003,.012,e)); h=.55+.2*smoothstep(0.,.02,e); }`,
+});
 const PLAZA = {
+  beach: ['vec3(.97,.90,.74)', 'vec3(.96,.62,.52)', 'vec3(.99,.80,.46)', 'vec3(.44,.74,.72)'],
+  hotel: ['vec3(.95,.85,.68)', 'vec3(.56,.27,.44)', 'vec3(.90,.68,.32)', 'vec3(.24,.52,.43)'],
   rooftop: ['vec3(.92,.76,.54)', 'vec3(.80,.38,.27)', 'vec3(.95,.66,.30)', 'vec3(.24,.55,.55)'],
   square: ['vec3(.90,.82,.68)', 'vec3(.36,.55,.62)', 'vec3(.80,.46,.38)', 'vec3(.92,.72,.38)'],
   neon: ['vec3(.50,.44,.62)', 'vec3(.60,.27,.50)', 'vec3(.22,.50,.58)', 'vec3(.74,.50,.34)'],
 };
 const MOSAIC = {
+  beach: ['vec3(.72,.62,.52)', 'vec3(.82,.73,.62)', 'vec3(.93,.88,.78)'],
+  hotel: ['vec3(.24,.52,.43)', 'vec3(.50,.72,.60)', 'vec3(.97,.90,.76)'],
   rooftop: ['vec3(.16,.52,.56)', 'vec3(.42,.76,.74)', 'vec3(.93,.90,.80)'],
   square: ['vec3(.20,.42,.62)', 'vec3(.46,.68,.80)', 'vec3(.93,.90,.82)'],
   neon: ['vec3(.30,.22,.52)', 'vec3(.30,.60,.72)', 'vec3(.86,.62,.80)'],
 };
 const DECK = {
+  beach: ['vec3(.74,.62,.48)', 'vec3(.86,.76,.62)'],
+  hotel: ['vec3(.55,.33,.20)', 'vec3(.70,.47,.30)'],
   rooftop: ['vec3(.55,.33,.20)', 'vec3(.70,.47,.30)'],
   square: ['vec3(.60,.36,.21)', 'vec3(.74,.50,.31)'],
   neon: ['vec3(.52,.27,.20)', 'vec3(.68,.40,.28)'],
@@ -110,7 +138,7 @@ void main(){
   // round the tub: a ring of tiles
   { float r=length(p-vec2(${F(T.x)},${F(T.z)})); if(r<1.42){ float a=atan(p.y-(${F(T.z)}),p.x-(${F(T.x)}))/6.2831853+.5; float ct=28.; float id=floor(a*ct),fa=fract(a*ct); float e=min(min(fa,1.-fa)*6.28318*r/ct,1.42-r); vec3 s=mix(${mo[1]},${mo[2]},mod(id,2.))*(.9+.16*br); c=mix(s*.35,s,smoothstep(.004,.016,e)); h=.55+.25*smoothstep(0.,.03,e); } }
   float pe=min(ell(p,${V(LEVEL.pools[0])}),ell(p,${V(LEVEL.pools[1])})),te=length(p-vec2(${F(T.x)},${F(T.z)}))-.72; float sx=${!S0 ? '9.' : `abs(p.x-(${F(S0.x)}))-${F(S0.half)}`};
-  if(pe<.66){ vec4 m=mosaic(p,.165); c=m.rgb*(.92+.14*br); h=m.a; c=mix(c,${mo[2]},smoothstep(.60,.62,pe)); }
+  if(pe<${th === 'beach' ? '.0' : th === 'hotel' ? '.34' : '.66'}){ vec4 m=mosaic(p,.165); c=m.rgb*(.92+.14*br); h=m.a; c=mix(c,${mo[2]},smoothstep(${th === 'hotel' ? '.29,.30' : '.60,.62'},pe)); }
   ${th === 'rooftop' ? 'if(sx<.36&&p.y>-6.4){ vec4 m=mosaic(p,.18); c=m.rgb; h=m.a; c=mix(c,vec3(.90,.84,.72),smoothstep(.29,.30,sx)); }' : ''}
   { float fl=min(min(pe,te),sx+.04${th === 'rooftop' ? '+(p.y<-6.4?9.:0.)' : ''}); if(fl<.03){ vec4 m=mosaic(p+.07,.2); c=mix(m.rgb,vec3(.55,.80,.78),.35); h=m.a; } }
   float ao=D.b; ao=1.-(1.-ao)*(1.-.4*smoothstep(.2,-.02,abs(pe-.08)-.1)); c*=mix(vec3(1.),vec3(.44,.40,.56),ao); ${th === 'rooftop' ? 'c*=mix(vec3(1.),vec3(.72,.66,.76),smoothstep(.45,.0,D.r));' : ''}

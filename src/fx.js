@@ -2,7 +2,7 @@
 // alpha, so soft, solid and glowing sprites share a draw call. Two pools: ambient (steam, bubbles, petals, fireflies) and bursts.
 import * as THREE from 'three';
 import { theme } from './theme.js';
-import { LEVEL, SCENT } from './level.js';
+import { LEVEL, SCENT, floorAt } from './level.js';
 
 const SH = {
   steam: 0,
@@ -666,6 +666,7 @@ export function createFx(scene, { quality = 2 } = {}) {
   }
   const NOOPT = {};
   function burst(kind, x, y, z, opts) {
+    y += floorAt(x, z);
     const f = KIND[kind];
     if (f) f(x, y, z, opts || NOOPT, Q);
   }

@@ -1,6 +1,8 @@
 // The three city levels: a roof terrace at sunset, a town square with a tram, a lantern alley by a canal.
 import * as THREE from 'three';
-import { LEVEL } from './level.js';
+import { LEVEL, floorAt } from './level.js';
+import { beach } from './beach-build.js';
+import { hotel } from './hotel-build.js';
 import { KIND, mat, rng, lerp } from './env-core.js';
 import { photoArch } from './env-build.js';
 import { ROOF } from './city-ground.js';
@@ -33,10 +35,10 @@ export function buildCity(quality) {
     [LEVEL.mats, 0.55, 0.3],
     [LEVEL.pegs, 0.15, 0.25],
   ])
-    for (const p of list) k.shade(p.x, p.z, s, a);
+    for (const p of list) if (floorAt(p.x, p.z) < 1) k.shade(p.x, p.z, s, a); // upstairs is not on the painted ground
   k.shade(LEVEL.photo.camera.x, LEVEL.photo.camera.z, 0.25, 0.35);
   pools(k, LEVEL.pools, { rooftop: ['bath', 'cloud'], square: ['fish', 'bath'], neon: ['moon', 'bath'] }[th]);
-  {
+  if (LEVEL.deck.x < 100) {
     const D = LEVEL.deck,
       c = { ...WOOD, c: th === 'neon' ? '#8a4a3c' : '#a9683f', c2: '#6f412c', r: 0.025 };
     for (const s of [-1, 1]) {
@@ -47,7 +49,7 @@ export function buildCity(quality) {
   k.L.keep = true;
   photoArch({ B: k.B, Cl: k.Cl, L: k.L, r: k.r, ao: k.ao, lamps: k.lamps, paper: k.paper });
   k.L.keep = false;
-  ({ rooftop, square, neon })[th](k, quality);
+  ({ rooftop, square, neon, beach, hotel })[th](k, quality);
   return {
     solid: k.B.build(),
     cloth: k.Cl.build(),

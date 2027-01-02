@@ -1,6 +1,6 @@
 // Stations and items for The Fluff Stop. See DESIGN.md "Module contracts".
 import * as THREE from 'three';
-import { LEVEL, SCENT, onLevel, has as rule } from './level.js';
+import { LEVEL, SCENT, floorAt, onLevel, has as rule } from './level.js';
 import { kettleStand, dryerPad } from './gadgets.js';
 import {
   Builder,
@@ -77,9 +77,9 @@ function cushion(b, i, x, z) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(ix);
   g.computeVertexNormals();
-  const trim = ['#ff7a6b', '#1f8f9c', '#f08a2c', '#6a4cc4'][i],
-    back = ['#ffe6d2', '#2a9a9a', '#f3b23a', '#8468d2'][i];
-  b.at(M(x, 0, z, 0, [0.08, -0.1, 0.06, -0.07][i], 0), b => {
+  const trim = ['#ff7a6b', '#1f8f9c', '#f08a2c', '#6a4cc4'][i % 4],
+    back = ['#ffe6d2', '#2a9a9a', '#f3b23a', '#8468d2'][i % 4];
+  b.at(M(x, 0, z, 0, [0.08, -0.1, 0.06, -0.07][i % 4], 0), b => {
     b.add(g, '#ffffff', { cell: CELL.cush0 + i, uv: 'xz', rough: 0.95, fuzz: 0.7, vary: 0.015 });
     const lo = warp(g.clone(), v => {
       v.y = 0.115 - (v.y - H * 0.42) * 0.62;
@@ -762,8 +762,8 @@ function sunMat(b, m, i) {
     ['#ff7a6b', '#ff9a88'],
     ['#38b3b0', '#6fd6cf'],
     ['#f0a02c', '#ffc65a'],
-  ][i];
-  b.at(M(m.x, 0, m.z, 0, [0.03, -0.025, 0.02][i], 0), b => {
+  ][i % 3];
+  b.at(M(m.x, 0, m.z, 0, [0.03, -0.025, 0.02][i % 3], 0), b => {
     const e = rbox(1.46, 0.06, 1.16, 0.028, 2);
     b.add(e, c[0], { m: M(0, 0.03, 0), cell: CELL.linen, uv: 'xz', rough: 0.95, fuzz: 0.4 });
     b.add(rbox(1.22, 0.03, 0.92, 0.012, 2), '#ffffff', {
@@ -1217,18 +1217,19 @@ export function createProps(scene, { quality = 2 } = {}) {
   };
   const L = LEVEL;
   const b = new Builder(); // two merged halves (left / right) keep culling useful in close-ups
-  L.cushions.forEach((c, i) => cushion(b, i, c.x, c.z));
-  L.herbs.forEach(h => herbBed(b, h));
+  const on = (q, f) => b.at(M(0, floorAt(q.x, q.z), 0), f); // on whatever floor that is
+  L.cushions.forEach((c, i) => on(c, b => cushion(b, i, c.x, c.z)));
+  L.herbs.forEach(h => on(h, b => herbBed(b, h)));
   L.mortars.forEach((m, i) => (rule('kettle') ? kettleStand(b, m) : mortarStand(b, m, i)));
   const left = mk(b.build());
   L.flowers.forEach(f => flowerBed(b, f));
   L.benches.forEach((w, i) => weaveBench(b, w, i));
-  L.tables.forEach((t, i) => sideTable(b, t, i));
+  L.tables.forEach((t, i) => on(t, b => sideTable(b, t, i)));
   const mid = mk(b.build());
-  L.mats.forEach((m, i) => (rule('dryer') ? dryerPad(b, m, i) : sunMat(b, m, i)));
+  if (!L.sofas) L.mats.forEach((m, i) => (rule('dryer') ? dryerPad(b, m, i) : sunMat(b, m, i)));
   clothesline(b);
   const right = mk(b.build());
-  photoCamera(b);
+  on(L.photo.camera, b => photoCamera(b));
   const tripod = mk(b.build());
   void left;
   void mid;
@@ -1358,7 +1359,11 @@ export function createProps(scene, { quality = 2 } = {}) {
     roughness: 0.25,
   });
   const lamp = new THREE.Mesh(ball(0.075, 18, 12), lampM);
-  lamp.position.set(L.photo.camera.x, PHOTO_LAMP.y + 0.02, L.photo.camera.z + PHOTO_LAMP.z);
+  lamp.position.set(
+    L.photo.camera.x,
+    PHOTO_LAMP.y + 0.02 + floorAt(L.photo.camera.x, L.photo.camera.z),
+    L.photo.camera.z + PHOTO_LAMP.z,
+  );
   // no shadow of its own: nobody would see it, and in a garden without stoves it was the first of its kind mid-day (a hitch)
   root.add(lamp);
   const ringG = ringGeometry();
@@ -1391,7 +1396,7 @@ export function createProps(scene, { quality = 2 } = {}) {
       h.set(f[0], f[1], f[2], 0);
     }
     r.m.material.uniforms.pull.value = t.kind === 'pool' ? 0.6 : 0.12;
-    r.m.position.set(x, t.y || 0, z);
+    r.m.position.set(x, (t.y || 0) + floorAt(x, z), z);
   };
   const ease = (v, to, k, dt) => v + (to - v) * (1 - Math.exp(-k * dt));
   const backOut = x => {

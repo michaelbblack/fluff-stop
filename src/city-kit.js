@@ -1,5 +1,6 @@
 // Building blocks for the city: everything goes into the environment's own bags, placed through a movable frame of reference.
 import * as THREE from 'three';
+import { LEVEL } from './level.js';
 import { Bag, KIND, cyl, rbox, mat, rng, clamp, lerp, limb } from './env-core.js';
 
 import { Leaves, CELL } from './env-plants.js';
@@ -606,11 +607,12 @@ const SP = new THREE.SphereGeometry(1, 12, 8),
 export const POOLS = {
   rooftop: { cope: ['#f6ead6', '#eadbc2'], tile: '#38b0ae', tub: ['#fbf4e8', '#ee7d62', '#f2c24e'] },
   square: { cope: ['#efe4d2', '#e2cfb8'], tile: '#5b9cc6', tub: ['#f2f0e8', '#4d8fb8', '#f0b84e'] },
+  hotel: { cope: ['#fff1d6', '#e9c8a4'], tile: '#3f8f7a', tub: ['#fff6e6', '#c9688f', '#f0c26a'] },
   neon: { cope: ['#cbbede', '#a99cc8'], tile: '#5a62b8', tub: ['#3a5f8c', '#ff86b8', '#7fe6e0'] },
 };
 export function pools(k, P, pics) {
   P.forEach((p, i) => {
-    if (p.kind !== 'rock') return;
+    if (p.kind !== 'rock' || p.off || !k.pal) return; // no palette: the garden sets its own stones
     const pal = k.pal,
       n = 30;
     for (let s = 0; s < n; s++) {
@@ -649,6 +651,7 @@ export function pools(k, P, pics) {
       if (s % 2) k.shade(p.x + Math.cos(a0) * p.rx * 1.2, p.z + Math.sin(a0) * p.rz * 1.24, 0.16, 0.3);
     }
     // a low tiled wall behind, with a brass spout
+    if (LEVEL.floors) return; // a house has walls of its own
     const z = p.z - 1.72,
       sx = p.x + (i ? 0.55 : -0.55);
     k.slab(p.x, -0.05, z, 2.5, 1.12, 0.3, { kind: KIND.tile, c: pal.tile, r: 0.03, jitter: 0 });
@@ -669,7 +672,7 @@ export function pools(k, P, pics) {
     for (const s of [-1, 1])
       k.pot(p.x + s * 1.05, 1.13, z, 0.5, s > 0 ? '#ee8a6e' : '#f2c867', { fl: s > 0 ? ['#ffd0de', '#f290b4'] : null });
   });
-  {
+  if (!P[2].off) {
     const p = P[2],
       [c, b, g] = k.pal.tub,
       pr = [

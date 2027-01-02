@@ -71,11 +71,11 @@ function starsFrom(read, era, goalsOf) {
   return got;
 }
 const starsIn2 = read => starsFrom(read, 2, id => OLD_STARS[id]),
-  starsIn3 = read => starsFrom(read, 3, id => BEFORE[id].stars || LEVELS[id].stars);
+  starsIn3 = read => starsFrom(read, 3, id => BEFORE[id] && (BEFORE[id].stars || LEVELS[id].stars));
 /** The gardens that many stars had opened. */
 function doorsFrom(got) {
   const n = Object.values(got).reduce((a, b) => a + b, 0);
-  return ORDER.filter(id => BEFORE[id].need > 0 && BEFORE[id].need <= n);
+  return ORDER.filter(id => BEFORE[id]?.need > 0 && BEFORE[id].need <= n);
 }
 // Golden lanterns that moved while the scores stayed comparable, or whose scores started again: where they hung before, and which
 // scores tell. Whoever had reached one keeps it.

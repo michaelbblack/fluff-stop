@@ -1,6 +1,6 @@
 // Architecture, rocks, trees: fills a solid Bag, a cloth Bag and the leaf-card batch.
 import * as THREE from 'three';
-import { LEVEL } from './level.js';
+import { LEVEL, floorAt } from './level.js';
 import { U, Bag, KIND, mat, rng, lerp, sstep, limb } from './env-core.js';
 import { H, HOUSE, loop, edgeDist, cliffs, streamHalf } from './env-ground.js';
 import { Leaves, CELL } from './env-plants.js';
@@ -142,7 +142,8 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
     const A = LEVEL.photo.arch,
       rx = 1.92,
       ry = 1.5,
-      y0 = 0.42;
+      up = floorAt(A.x, A.z),
+      y0 = 0.42 + up;
     const pt = (a, k = 1) => [A.x + Math.cos(a) * rx * k, y0 + Math.sin(a) * ry * k, A.z];
     for (const [dz, k] of [
       [-0.11, 1],
@@ -225,7 +226,7 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
       const x = A.x + s * 1.9;
       rockAt?.(x + s * 0.15, A.z - 0.15, 0.2);
       ao.push([x, A.z, 0.38, 0.5]);
-      L.blob(x + s * 0.08, 0.16, A.z + 0.02, 0.34, 0.24, 0.3, {
+      L.blob(x + s * 0.08, up + 0.16, A.z + 0.02, 0.34, 0.24, 0.3, {
         n: 60,
         cell: CELL.leaf,
         c: '#8cc25e',
@@ -234,7 +235,7 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
         sway: 0.015,
       });
       if (bare) continue;
-      L.blob(x + s * 0.05, 0.3, A.z + 0.1, 0.27, 0.2, 0.25, {
+      L.blob(x + s * 0.05, up + 0.3, A.z + 0.1, 0.27, 0.2, 0.25, {
         n: 24,
         cell: CELL.hydra,
         c: s > 0 ? '#ffb1cc' : '#fff0e6',
@@ -243,7 +244,7 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
         sway: 0.015,
       });
     }
-    lamps.push({ x: A.x, y: 1.2, z: A.z + 0.7, p: 1.2 });
+    lamps.push({ x: A.x, y: up + 1.2, z: A.z + 0.7, p: 1.2 });
     if (bare) return;
     // bunting under the crown of the arch
     const bun = (a, b, sag, n) => {
@@ -265,9 +266,9 @@ export function photoArch({ B, Cl, L, r, ao, lamps, paper, rockAt }) {
         });
       }
     };
-    bun([A.x - 1.45, 1.42, A.z + 0.16], [A.x + 1.45, 1.42, A.z + 0.16], 0.22, 13);
+    bun([A.x - 1.45, up + 1.42, A.z + 0.16], [A.x + 1.45, up + 1.42, A.z + 0.16], 0.22, 13);
     if (A.x > 5 && !LEVEL.city) bun([A.x + 1.75, 1.0, A.z], [10.25, 1.5, -0.1], 0.16, 8);
-    paper.push([A.x - 1.02, 1.36, A.z + 0.12, 0.2, 2], [A.x + 1.02, 1.36, A.z + 0.12, 0.2, 0]);
+    paper.push([A.x - 1.02, up + 1.36, A.z + 0.12, 0.2, 2], [A.x + 1.02, up + 1.36, A.z + 0.12, 0.2, 0]);
   }
 }
 export function buildAll(quality) {
